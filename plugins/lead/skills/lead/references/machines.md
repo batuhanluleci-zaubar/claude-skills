@@ -24,6 +24,9 @@ tools' SSH targets and presets, Remote Control sessions on other computers. Writ
   device run is one command, the next build is ready when the slot frees, the lead hands the slot on at once.
 - A machine without the build cache, cook or dependencies gets a lane-setup task first (sync, one full build), so
   later workers there do incremental builds.
+- Device-free proof first: each arm is proved on the development machine (simulator or twin, offline render, unit
+  tests, cross-compile and link) before it asks for the device or GPU; those arms queue by the machine's capacity,
+  the rest start at once in their own worktrees, and the device gets one integrated pass at the end.
 - A worker on another machine uses its own worktree there and never switches that machine's main checkout.
 - Re-measure every machine (load, disk, what runs) at each wave and report; the next build goes to the least loaded
   machine with a lane. A machine busy with another lead's work is not taken; check again next wave.
