@@ -69,7 +69,7 @@ Speed:
 - Start every ready task in the same turn, across all machines; independent tool calls go in one message.
 - Independent arms run as MANY parallel workers (5 to 10 when that many are ready and the capacity count in
   `machines.md` allows), each in its own git worktree and branch, never queued behind one worker; the lead merges
-  each arm as soon as its gate passes. When the user wants speed, too few workers is the failure: widen first. Huge
+  each arm as soon as its gate passes (where merging is permitted, section 1). When the user wants speed, too few workers is the failure: widen first. Huge
   LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
 - Prove every arm on the development machine first, without the shared device: a simulator or twin, offline renders,
   unit tests, a cross-compile and link. The scarce device (or GPU) gets ONE integrated pass at the end. Arms that
