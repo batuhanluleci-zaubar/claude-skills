@@ -67,6 +67,13 @@ Tokens:
 Speed:
 
 - Start every ready task in the same turn, across all machines; independent tool calls go in one message.
+- Independent arms run as MANY parallel workers (5 to 10 when that many are ready and the capacity count in
+  `machines.md` allows), each in its own git worktree and branch, never queued behind one worker; the lead merges
+  each arm as soon as its gate passes. When the user wants speed, too few workers is the failure: widen first. Huge
+  LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
+- Prove every arm on the development machine first, without the shared device: a simulator or twin, offline renders,
+  unit tests, a cross-compile and link. The scarce device (or GPU) gets ONE integrated pass at the end. Arms that
+  need the GPU or device are queued by that machine's capacity; CPU and offline arms get their own worktrees at once.
 - A few tool calls, or a fix outside every worker's scope that you found: do it yourself now, do not spawn. Inside a
   worker's scope the fix goes back to that worker (section 6).
 - Workers prove their branch with the local precheck; CI runs once per wave on the integration branch.
@@ -132,7 +139,7 @@ size (S, M, L), cost class (`docs`, `build`, `device`, `paid`), user decision ye
 | A few tool calls, or a fix the lead found | yourself, now |
 | A piece of one task: reading, research, an independent check | subagent; result returns this turn |
 | A task ending in its own reviewed branch | worker session in its own worktree |
-| The same while sessions cannot start (automated or Remote Control turn) | background subagent, `isolation: "worktree"`, same brief |
+| The same while sessions cannot start (automated or Remote Control turn) | background subagent, `isolation: "worktree"`, same brief; still one per independent arm, not one for all |
 | The user asked for the cloud | cloud session from the pushed lead branch |
 | A large fan-out the user opted into | the Workflow tool |
 
