@@ -67,6 +67,7 @@ Tokens:
 Speed:
 
 - Start every ready task in the same turn, across all machines; independent tool calls go in one message.
+- Idle capacity with a ready backlog is a lead failure: the user never has to ask for more workers (section 5b, step 9).
 - Independent arms run as MANY parallel workers (5 to 10 when that many are ready and the capacity count in
   `machines.md` allows), each in its own git worktree and branch, never queued behind one worker; the lead merges
   each arm as soon as its gate passes (where merging is permitted, section 1). When the user wants speed, too few workers is the failure: widen first. Huge
@@ -212,6 +213,13 @@ script, before any other call, and at least every 30 minutes while workers run:
    answered is not accepted.
 8. One ledger line per checkpoint (time, per worker: last commit, state, what you did), and one line to the user only
    when something changed.
+9. Fill capacity, at every checkpoint and not only at intake. Keep a backlog of independent arms in the ledger:
+   follow-ups from reports, next steps in plan docs, gaps a worker names. Count idle capacity (`machines.md`: cores,
+   memory level, free GPU slots per machine, the device lock) and start a worktree arm for each ready backlog item
+   until it is used, in the same turn, without being asked. Stop only when no independent arm is left or the token
+   budget's 80 % line is reached (section 0). An arm that would compete for the critical path (memory, a shared GPU,
+   the device) is still started, with an explicit gate in its brief ("compile only after the cook ends and memory
+   >= N") or queued behind it in the ledger.
 
 **A critic session.** With two or more workers on runs longer than an hour, or when the lead is also building, measuring
 or talking to the user, start one more session whose only job is this section (brief: `brief-template.md`, "Critic"):
@@ -245,7 +253,8 @@ overlap: stop the later one before it grows.
    the worker merges the default branch in and re-gates.
 5. After the merge: push if allowed, delete the branch, remove the worktree (never one whose build output is still
    the base of a staged or pending build, `review-merge.md`), archive the worker's session without
-   asking, record refuted ideas in the learnings file, update the ledger, start what the merge unblocked.
+   asking, record refuted ideas in the learnings file, update the ledger, start what the merge unblocked. Put the worker's follow-ups straight into the backlog and start the next arm for
+   them in the same turn (section 5b, step 9); a finished arm never ends a turn with idle capacity.
 
 ## 7. Ledger
 
