@@ -50,6 +50,7 @@ Option 1, subagents (inside this process):
 Option 2, separate processes (for long tasks):
 
 - Make the worktree yourself: `git worktree add -b feature/<topic> <worktrees dir>/<topic> <lead branch>`.
+  In a huge LFS repo prefix `GIT_LFS_SKIP_SMUDGE=1` (no content download per worktree; pull only the paths the task needs).
 - Either ask the user to open a terminal there and run `claude` with the task prompt, or run a headless worker in
   the background with Bash (`run_in_background: true`): `claude -p "<prompt>" --output-format json` from the worktree
   directory, with the permission mode the user allows (check `claude --help` for the flags of the installed
