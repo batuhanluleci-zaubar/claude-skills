@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-11-28 23:39"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-11-29 13:25"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -98,6 +98,7 @@ Speed:
 - Permissions are not assumed: merging into the default branch, pushing, PRs, deleting branches, paid usage,
   accounts, new dependencies and licences need standing permission (`CLAUDE.md`, profile, memory) or a yes in chat.
   Without it stop at "reviewed and gated" and ask once for the whole batch.
+- A release branch equals a device-tested build: if the integration branch holds untested commits, device-test a build of the integrated tree before the default branch moves. Every GPU timing on a shared machine gets a slot (owner, start, end) in the ledger and a label (machine, busy state).
 - Never two writers on the same files. Never destructive git (`reset --hard`, `push --force`, `clean -fdx`,
   `branch -D` of unmerged work) in a checkout another session uses.
 - A worker's report is a claim until you have read the diff and seen the gate.
