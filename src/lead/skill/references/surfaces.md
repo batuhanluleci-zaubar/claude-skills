@@ -62,6 +62,7 @@ Option 2, separate processes (for long tasks):
 - Desktop app: `list_start_targets` lists SSH connections and presets; start a worker there with `target: "ssh"` +
   `host` (or `preset`) and a `cwd` on that machine. Remote Control sessions on other computers show in `ListAgents`;
   message one to run a task on its computer.
+- Over Remote Control the desktop app refuses `start_session` for every machine, and `claude -p` fails "Not logged in" on a machine whose CLI never logged in (measured 2026-11-29). Fall back to background Agent arms with `isolation: "worktree"`, one per task, own branch; tell the user in one line: write from the desktop app, or run `claude /login` once per machine, to unlock real sessions.
 - A worker may also drive another machine over `ssh` (builds, cooks, measurements) from its own worktree there.
 - One attached device is one global lock across all machines: the lead hands it out ("device go" / "device free")
   and workers run nothing on it without that.
