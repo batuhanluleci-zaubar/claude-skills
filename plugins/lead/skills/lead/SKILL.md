@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-11-29 13:25"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-04 11:12"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -61,8 +61,14 @@ Tokens:
   fits and the user switches it in the model menu. Keep the lead's own turns short - delegate the reading, do not
   re-read, poll nothing.
 - A fresh-subagent second review only for large or risky diffs (`review-merge.md`), never by default.
-- No busy polling, no sleeping, no watchers stacked up: the platform wakes you when a worker ends a turn. That is not
-  supervision: a running worker is inspected at checkpoints (section 5b), which cost a few git calls each.
+- No busy polling, no sleeping, no watchers stacked up. Workers reach the lead by events, through two channels:
+  - **A worker's `SendMessage` to the lead** wakes an idle lead at once. It is the reactive channel: every brief names
+    the lead's address (the first line of the lead's `ListAgents`: "This session is <name> [<ref>]"), and every worker
+    sends its status, question or final report there (`brief-template.md`).
+  - **The turn-end note** (`<side-sessions-event>`, desktop app): the app wakes an idle lead only when NO session it
+    started is still working, and it quotes only the first 400 characters. With one long worker running, the others'
+    turn-end notes wait for the lead's next turn. Never count on it alone.
+  Events are not supervision: a running worker is inspected at checkpoints (section 5b), which cost a few git calls each.
 
 Speed:
 
@@ -165,7 +171,8 @@ Waves (`scripts/waves.py`, or by hand):
 ## 5. Brief and launch
 
 1. Write `<briefs dir>/TASKS-<YYYY-MM-DD>[b|c].md` from `brief-template.md`: table, common preface, one short block
-   per task (goal, read first, scope, checkable acceptance, tests, docs, branch, decided, stops).
+   per task (goal, read first, scope, checkable acceptance, tests, docs, branch, decided, stops). Fill the preface's
+   `<lead address>` with the lead's own address (first line of `ListAgents`); a brief without it is not sent.
 2. Commit the brief on the lead branch; start every worker from it.
 3. Start the wave as `surfaces.md` says; record id, branch, worktree, machine and the **base commit** (the commit the
    worker starts from) in the ledger at once. Every later diff is taken against that base, never `HEAD~1`.

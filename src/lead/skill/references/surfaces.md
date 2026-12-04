@@ -29,8 +29,13 @@ After starting:
 - The result names each session (`local_...` id, short name). Put them in the ledger at once.
 - Check the output style and permission mode the user expects (`get_session`; `set_session_output_style`,
   `set_session_permission_mode` only where the user's settings call for it).
-- End the turn. The app sends a `<side-sessions-event>` when a session ends a turn and none of yours is still
-  working. Its note is the first part of the report, not proof.
+- End the turn. Two event channels wake you (SKILL.md section 0):
+  - a worker's `SendMessage` to the lead's address, at once - every brief carries that address;
+  - the `<side-sessions-event>` when a session ends a turn, but the app wakes you only when NONE of yours is still
+    working; otherwise its note waits for your next turn. The note quotes the first 400 characters only: read the
+    last message in full (`get_session` / `list_events`). A note is the first part of the report, not proof.
+- `SendMessage` with `notify_when_idle: true` is NOT supported for Claude Desktop sessions (2026-12-04: "only supported
+  for Claude sessions on this machine in this release"); do not plan on it there.
 - Follow-ups: `SendMessage` to the `local_...` id. Find sessions with `list_sessions` `{"linked": true}`.
 - Link every session you mention: `[title](#local_<id>)`.
 - After the merge, archive the merged worker's session at once, without asking; before the merge keep it open.
