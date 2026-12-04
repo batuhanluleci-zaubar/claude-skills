@@ -36,6 +36,12 @@ and the schedule.
 Manifest schema 2 adds `tiers` (R / T / K per scene, default T), `kSegments`, `regionMap`, `machines` (references/stages.md
 s1); examples `Data/splats/char4d/rotrud2.json` (every tier T = the schema-1 plan, byte for byte) and `einhard_example.json`.
 Tests: `python3 Scripts/rotrud_splat/probes/char4d/test_char4d.py`.
+**Route defaults (operator 2026-12-04, `char4d.ROUTE_DEFAULTS`; `plan` prints them, manifest `routeDefaults` or `--set
+keyed.stillMin=0` turns one off):** K - `split.still_min 5` (doc 131 s8: key boundaries 11.7 -> 8.0 /s; plan stage only, a no-op under split.mode gate = the K
+route's refine, where flicker is fought by key quality = B55k oracles), `split.mean_cut
+-0.3` on mouth / eyes / hands (doc 130 W1-12: S3 mouth -0.881 -> -0.099), waist ring + 55k oracles = B55k (doc 131 s7:
+te_waist +2.47 dB, gold flicker -19 %, te / hold -0.19 / -0.16 = noise); S2a `train.py --l2-w 10` (doc 132: +0.158 /
++0.144 dB te / hold); `train4d.py` keeps `--l2-w` off. Studio's `train-keyed4d` / `train-oracle` recipes default the same.
 
 ## 0. Before you start
 
