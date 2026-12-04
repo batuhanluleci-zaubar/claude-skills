@@ -5,7 +5,8 @@ All three are the lead's decisions. Never ask the user which machine or how many
 ## Pick the machine per worker
 
 A free machine that has the task's toolchain and data: the profile's `Machines`, the user's memory, the session
-tools' SSH targets and presets, Remote Control sessions on other computers. Write the machine in the ledger row.
+tools' SSH targets and presets, Remote Control sessions on other computers. Write the machine in the row (`lead.py set <id> machine=...`); a worktree there is `wt=host:path`, which the tick
+reads over one `ssh` call per host.
 
 - Read that list at set-up, before the first brief, not when a task turns out to need it: call the start-target
   listing, read `~/.ssh/config`, and probe each host once (`ssh -o BatchMode=yes <host>`: OS, GPU, free disk, the
