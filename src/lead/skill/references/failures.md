@@ -4,6 +4,8 @@
 | --- | --- |
 | Worker silent after its turn ended without a report | message it: "report now in the brief's format" |
 | Worker idle, "waiting for my build" (its own background command) | message it: check the result now and run the rest in the foreground |
+| Worker ended its turn on a job in `screen` / `nohup` and nothing woke it (2026-12-04: a cook finished, the ship worker sat idle until the lead nudged it) | message it: arm a `Monitor` until-loop on the job's done condition (or rerun the job with `run_in_background`) and continue in the same turn when it fires; the brief's preface says so |
+| A worker's question or report sat unanswered while another worker kept running (the app wakes the lead on a turn-end note only when no started session works) | the worker sends it by `SendMessage` to the lead's address; check every brief carries `<lead address>` filled in |
 | Sessions cannot be started (turn from an automated event or another session) | run the task as a background subagent with `isolation: "worktree"` and the same brief |
 | Worker widened the scope | ask it to move the extra work to a new branch or drop it; the lead decides |
 | Worker report longer than the brief's format, or narrating | ask for the format; read only what the format asks |
