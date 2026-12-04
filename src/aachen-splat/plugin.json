@@ -1,0 +1,7 @@
+{
+  "name": "aachen-splat",
+  "description": "AachenUnreal 4D Gaussian splat characters: the MetaHuman-to-4D-splat route, the static splat pipeline, the quality gate protocol and compare-viewer links.",
+  "author": {
+    "name": "Zaubar"
+  }
+}
