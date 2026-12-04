@@ -15,7 +15,20 @@ from a script's usage / argparse or a recorded run; **"not verified"** marks wha
 python3 Scripts/rotrud_splat/char4d.py template > Saved/char4d/<Name>.json   # fill it in (references/stages.md s1)
 python3 Scripts/rotrud_splat/char4d.py plan Saved/char4d/<Name>.json         # the ordered commands; runs NOTHING
 python3 Scripts/rotrud_splat/char4d.py plan <manifest> --stage S5            # one stage
+python3 Scripts/rotrud_splat/char4d.py check <manifest>                       # every script exists, every --flag is in its source
+python3 Scripts/rotrud_splat/char4d.py run <manifest> --dry                   # each unit: TODO / DONE / FAILED / BLOCKED (by which placeholder)
+python3 Scripts/rotrud_splat/char4d.py run <manifest> [--machine mini] [--from S4 | --stage S5,S6] [--scene <id>] [--farm]
 ```
+
+`run` (doc 130 W1-09) executes the plan on ONE machine (operator 2026-12-04): `--machine mini` copies the manifest + the two
+scripts to `mini:~/char4d/<Name>/` and starts `screen char4d_<name>` there; units = a stage (per scene for S4-S8 / K1-K4);
+`<work>/.char4d/<unit>.DONE | .FAILED | .BLOCKED`, `logs/<unit>.{sh,log}`, `status.log`; a rerun resumes at the first unit
+not DONE; a `# GATE:` line stops its unit (STUTTER PASS, frags_per_px, file exists; the WG band goes to `<unit>.REVIEW`); a
+`<...>` placeholder stops it BLOCKED before it runs (S10 / S12 / R2 are leaves: the run goes on); GPU units write slot
+lines into `<editorRoot>/Saved/lead_handoff_<date>.md`. `--farm` adds the PC's oracles to K (W1-10) - never required.
+Manifest schema 2 adds `tiers` (R / T / K per scene, default T), `kSegments`, `regionMap`, `machines` (references/stages.md
+s1); examples `Data/splats/char4d/rotrud2.json` (every tier T = the schema-1 plan, byte for byte) and `einhard_example.json`.
+Tests: `python3 Scripts/rotrud_splat/probes/char4d/test_char4d.py`.
 
 ## 0. Before you start
 
