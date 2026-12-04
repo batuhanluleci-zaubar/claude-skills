@@ -26,6 +26,13 @@ scripts to `mini:~/char4d/<Name>/` and starts `screen char4d_<name>` there; unit
 not DONE; a `# GATE:` line stops its unit (STUTTER PASS, frags_per_px, file exists; the WG band goes to `<unit>.REVIEW`); a
 `<...>` placeholder stops it BLOCKED before it runs (S10 / S12 / R2 are leaves: the run goes on); GPU units write slot
 lines into `<editorRoot>/Saved/lead_handoff_<date>.md`. `--farm` adds the PC's oracles to K (W1-10) - never required.
+The one-host scheduler (doc 131 O-01): each stage holds `gpu`, `editor` and / or a `cpu` slot (`char4d_run.RES`); host locks
+`~/char4d/locks/{gpu,editor}.lock` are shared by every char4d run; a GPU unit waits for the lead's slot (`--gpu-slot
+'<slot line>'`, else exit 4), for no foreign trainer (train4d / train.py / clod / keyed4d / flk_train / oracle_win / x11_run)
+and no busy screen (`--busy-screens`, default flk_train,c1push,w1kbf), and for >= 25 GB free memory; an editor unit waits for
+a free `wt-clod-twin` twin.lock and no running editor / cook; a capture below its disk floor fails `<unit> FAILED disk`;
+`REFINE_WORKERS=3` on <= 48 GB; CPU units of one scene overlap the next scene's GPU unit. `run --dry` prints the host state
+and the schedule.
 Manifest schema 2 adds `tiers` (R / T / K per scene, default T), `kSegments`, `regionMap`, `machines` (references/stages.md
 s1); examples `Data/splats/char4d/rotrud2.json` (every tier T = the schema-1 plan, byte for byte) and `einhard_example.json`.
 Tests: `python3 Scripts/rotrud_splat/probes/char4d/test_char4d.py`.
