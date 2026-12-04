@@ -1,6 +1,6 @@
 ---
 name: splat-compare-link
-description: "Give the operator a working link to compare AachenUnreal splat sets side by side: put the sets under Saved/SplatView with a .compare.json manifest, serve them on :8793 (launch entry splat-view), and hand out the localhost deep link plus the GLASSWORKS staging link. Use whenever a splat result should be shown, compared or shared, instead of hand-made pages or loose screenshots. · v2026-12-04 12:35"
+description: "Give the operator a working link to compare AachenUnreal splat sets side by side: put the sets under Saved/SplatView with a .compare.json manifest, serve them on :8793 (launch entry splat-view), and hand out the localhost deep link plus the GLASSWORKS staging link. Use whenever a splat result should be shown, compared or shared, instead of hand-made pages or loose screenshots. · v2026-12-04 14:27"
 ---
 
 # Splat compare link
