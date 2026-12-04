@@ -9,10 +9,10 @@ git diff --stat <base>...<branch>
 git diff <base>...<branch> -- <paths that carry risk>
 ```
 
-`<base>` is the base commit the ledger recorded at launch (after a merge of the default branch into the worker's
+`<base>` is the base commit the row recorded at launch (after a merge of the default branch into the worker's
 branch, use `<default>...<branch>`). Never `HEAD~1`: it hides every commit but the last.
 
-Two stages, in this order, each with its own verdict in the ledger. The quality stage starts only after spec passes.
+Two stages, in this order, each with its own verdict in the row. The quality stage starts only after spec passes.
 
 Read the stat first, then only the hunks that carry risk (logic, security, data, concurrency, public API); skip
 generated files and pure moves.
@@ -42,13 +42,16 @@ review: a fresh subagent given the diff file (against the base) and the brief, n
 what you expect it to find (or `/code-review` if the user wants). Do not re-run tests the worker already ran on the
 same commit; the gate runs them again on the integration branch.
 
-Findings: each one is fixed by the worker, or parked with a written ruling in the ledger. None is dropped silently,
-and no task moves to `gated` with an open finding that is neither fixed nor parked.
+Findings: each one is fixed by the worker, or parked with a written ruling (`lead.py ruled`). None is dropped
+silently, and no task moves to `gated` with an open finding that is neither fixed nor parked. A gap goes back to the
+SAME worker (message its session); the lead does not patch it. Round two runs one class up (`lead.py pick <id> 1`,
+`set_session_model`); after a third failed round the lead re-plans, takes the task itself, or parks the finding with a
+ruling. Verdicts go in the row: `lead.py set <id> spec=pass quality=pass status=gated gate="..."`.
 
 ## The gate
 
 - Use the profile's gate: a local check command, CI on the pushed branch, or both, in that order.
-- CI needs the branch on the remote. Gate the integration branch, not each worker branch: one run covers the wave.
+- CI needs the branch on the remote. Gate the integration branch, not each worker branch: one run per integration batch.
   Pushing worker branches for handover must not start runs (CI on push only for the default and integration
   branches); cancel superseded runs before each gate (`gh run list`, `gh run cancel`).
 - Size the gate to the team: a small team gates each merge on the product's real targets only (a lint, the main
@@ -88,11 +91,15 @@ Only with the user's permission (profile, `CLAUDE.md`, memory, or a yes in chat)
 5. Conflict: `git -C <main> merge --abort` at once; send the conflict to the worker. Never resolve in a shared
    checkout.
 6. Push the default branch if allowed. Then delete the branch (local and remote if allowed), remove the worktree
-   (`git worktree remove <path>`, or the repo's own command), update the ledger, start what this merge unblocked.
+   (`git worktree remove <path>`, or the repo's own command), `lead.py set <id> status=merged merge=<sha>`, start
+   what this merge unblocked. The worker's follow-ups go to `lead.py backlog` and the next arm starts in the same turn:
+   a finished arm never ends a turn with idle capacity.
    Before removing a worktree, check that no staged or pending build uses its build output (a cook, `Saved/`,
    `build/`): read the build manifest's source tree. If one does, keep the worktree until that build is shipped or
    dropped (2026-11-24: removing such a worktree invalidated a staged build).
 7. Tag a release only if the repo's rules say to.
+8. The default branch moves only on a device-tested build of the integrated tree when the integration branch holds
+   commits no device has run; stream the device log (logcat) to a file for the whole pass, never clear it unsaved.
 
 Repos without merge permission: stop after step 3 with the branch reviewed and gated, and list in one message what
 is ready to merge. Never open a PR unless the repo's rules or the user allow it.
@@ -105,7 +112,7 @@ is ready to merge. Never open a PR unless the repo's rules or the user allow it.
   review fixes; a fix round rebuilds it.
 - Workers' sessions: archive each one right after its branch is merged, without asking (unless the repo's rules
   say otherwise). Keep it open until then: review fixes and CI failures go back to it. A session whose branch was
-  dropped is archived when the ledger marks it `dropped`.
+  dropped is archived when its row says `dropped`.
 - Subagent workers (`isolation: "worktree"`): the agent stops when its task ends, but its worktree
   (`.claude/worktrees/agent-*`) and branch stay; remove both after the merge.
 - Learnings: every refuted idea, with its number, into the repo's learnings file (profile), in the lead's commit.

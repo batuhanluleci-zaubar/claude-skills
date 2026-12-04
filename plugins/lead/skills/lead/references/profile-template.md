@@ -18,12 +18,13 @@ not apply, fill the rest.
 
 - Other machines for `scripts/preflight.sh --hosts`: `<host1,host2>` (or none)
 - Batch token budget default: `<N worker-sessions>` (or the skill's S = 1, M = 2, L = 4)
+- Models: `strongest=<id>` (default the Opus id); the lead may switch its own model: yes/no
 
 ## Places
 - Default branch: `main`; lead branch: `main` (or `lead/<date>`)
 - Branch prefixes: `feature/`, `fix/`, `spike/`, `docs/`
 - Worktrees directory: `<path>`
-- Briefs directory: `<path>` (TASKS files and LEDGER.md)
+- Briefs directory: `<path>` (TASKS files, handoffs); lead state: `.lead/` (default, git-excluded) or `<path>`
 - Decision records: `<path>`; learnings file: `<path>`
 - Doc ownership table: `<README section>`
 
@@ -55,4 +56,4 @@ not apply, fill the rest.
 ```
 
 Without a profile, the lead derives these from `CLAUDE.md`, CI config and build files, states the guesses in the
-ledger, and offers to save them here.
+state (`lead.py note`), and offers to save them here.
