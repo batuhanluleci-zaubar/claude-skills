@@ -21,6 +21,7 @@ Decisions for the user: <list, or "none">.
 
 ```text
 Repo: <path or remote>. Read CLAUDE.md and README.md first, then the document that owns your topic.
+The lead: <lead address> (its `ListAgents` name; a background subagent writes to `main`). Questions and reports go there by `SendMessage`.
 Load the skills <project skills>.
 
 You run in your OWN worktree on branch <prefix>/<topic>. First step: <worktree init command, or "none">.
@@ -50,14 +51,21 @@ message. Final report, at most 15 lines, in this order: a status line, exactly o
 (met, not met, simulated); check result (one line, plus the failing tail only if red); numbers with their headers;
 open questions; refuted ideas with their numbers. Nothing else: the lead reads the diff itself.
 
-Questions go to the lead, never to the user: put them FIRST in the message as `QUESTION FOR THE LEAD: <one decision,
-your recommendation>`, and keep working on whatever does not depend on the answer. Do not end a turn on a question to
-the user or an offer of choices; the lead answers in your session.
+Talk to the lead by `SendMessage` to `<lead address>` (the lead's session; it wakes the lead at once - your turn-end
+note alone may sit unread for hours while another worker runs, and it is cut to its first 400 characters):
+- a question: send `QUESTION FOR THE LEAD: <one decision, your recommendation>` as the FIRST line, then keep working on
+  whatever does not depend on the answer; the lead answers in your session;
+- the final report: send it (first line = the status) before you end the turn;
+- `BLOCKED` / `NEEDS_CONTEXT`: send it the moment you know, not at the end.
+Questions go to the lead, never to the user. Do not end a turn on a question to the user or an offer of choices.
+No `SendMessage` on this surface: put the same first line at the TOP of your last message.
 
 The user does not read your session. Never end a turn with a question box, buttons or "shall I ...": nobody will click
 them and you will sit idle. While a long job of yours runs (a training run, a build, a cook), do the work that does not
-need its result (the next step's code, the scoring script, the doc, the hand-over notes); end a turn only when nothing
-is left but waiting, and say in that last line what you wait for and until when.
+need its result (the next step's code, the scoring script, the doc, the hand-over notes). Nobody wakes a session
+whose turn ended on a job in `screen` / `nohup`: before you end a turn on a live job, arm a wake signal - a `Monitor`
+with an until-loop on the job's done condition, or the job itself run with `run_in_background` (its exit re-invokes
+you) - then go on with the next step when it fires. Say in that last line what you wait for, the signal, and until when.
 
 Stop and ask only for decisions that are the user's (scope, dependency, licence, account, paid usage, direction).
 Decide everything else, and write the reason in the commit message.
