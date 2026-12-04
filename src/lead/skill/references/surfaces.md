@@ -21,26 +21,29 @@ change with the app); what the lead decides:
   on it.
 - its own worktree, based on the lead branch that holds the committed brief.
 - prompt: "Open `<brief path>`, follow the common preface, do task X, topic T."; title: the short task name.
-- model and effort: ALWAYS set, per SKILL.md section 0's table; omitting them inherits the lead's model.
+- model and effort: ALWAYS set, from the task's class (`lead.py pick <class>`); omitting them inherits the lead's model.
 - Write a bold title line and one sentence before each start; mark a chapter before starting several.
 
 After starting:
 
-- The result names each session (`local_...` id, short name). Put them in the ledger at once.
+- The result names each session (`local_...` id, short name). Record it at once: `lead.py add <id> session=local_...
+  ...` (or `lead.py started <id> session=...` for a queued one); the tick reads that session's state and last message.
 - Check the output style and permission mode the user expects (`get_session`; `set_session_output_style`,
   `set_session_permission_mode` only where the user's settings call for it).
-- End the turn. Two event channels wake you (SKILL.md section 0):
+- End the turn. Two event channels wake you (SKILL.md, "Workers reach you"):
   - a worker's `SendMessage` to the lead's address, at once - every brief carries that address;
   - the `<side-sessions-event>` when a session ends a turn, but the app wakes you only when NONE of yours is still
-    working; otherwise its note waits for your next turn. The note quotes the first 400 characters only: read the
-    last message in full (`get_session` / `list_events`). A note is the first part of the report, not proof.
+    working; otherwise its note waits for your next turn. The note quotes the first 400 characters only; the tick
+    reads the last message (QUESTION / REPORT / IDLE flags). A note is the first part of the report, not proof.
 - `SendMessage` with `notify_when_idle: true` is NOT supported for Claude Desktop sessions (2026-12-04: "only supported
   for Claude sessions on this machine in this release"); do not plan on it there.
 - Follow-ups: `SendMessage` to the `local_...` id. Find sessions with `list_sessions` `{"linked": true}`.
 - Link every session you mention: `[title](#local_<id>)`.
 - After the merge, archive the merged worker's session at once, without asking; before the merge keep it open.
-- A turn started by another session or an automated event cannot start sessions: propose cards instead, or run the
-  task as a background subagent with `isolation: "worktree"`.
+- A turn started by another session or an automated event cannot start sessions: `lead.py queue <id>` and propose
+  the start as a card (the user may click it); the next user turn flushes the queue first (`PENDING STARTS`), after
+  `dismiss_task` on each card (skip it when the card was started). A background subagent with `isolation: "worktree"`
+  only when no user turn is expected for long: its progress notifications cost the lead a turn each.
 
 ## Claude Code CLI or IDE (no session tools)
 
@@ -91,4 +94,4 @@ You can plan and review, not run workers:
    document or a file the user downloads.
 3. The user starts the workers in Claude Code. They paste each report (or a PR link the connector can read) back
    here; review it with `references/review-merge.md` and answer with the next action.
-4. Keep the ledger as a document the user can see; update it on every report.
+4. Keep the state as a document the user can see (the shape of `lead.py resume`); update it on every report.

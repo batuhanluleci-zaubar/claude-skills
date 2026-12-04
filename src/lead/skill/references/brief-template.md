@@ -9,11 +9,11 @@ this conversation.
 
 <One paragraph: where the batch came from, which waves run now, which wait and for what.>
 
-| # | Task | Wave | Depends on | Touches | Unit | Model |
+| # | Task | Wave | Depends on | Touches | Unit | Model / effort |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | <name> | 1 | none | `src/net` | session | strong |
-| B | <name> | 2 | A reviewed | `src/auth`, `docs/auth.md` | session | strong |
-| C | <name> | 1 | none | docs only | subagent | cheap |
+| A | <name> | 1 | none | `src/net` | session | opus / medium |
+| B | <name> | 2 | A reviewed | `src/auth`, `docs/auth.md` | session | sonnet / medium |
+| C | <name> | 1 | none | docs only | subagent | haiku / low |
 
 Decisions for the user: <list, or "none">.
 
@@ -36,8 +36,10 @@ Definition of done: <build command> and <test command> pass, <check command> pri
 cover the new code, the owning doc is updated. If a step cannot run here (device, paid key, window, server), say so
 and simulate it, marked "simulated".
 
-Run builds, tests and benches in the foreground and wait for them: an idle session is not woken by its own
-background command, so a worker that backgrounds its build and ends its turn stalls until the lead nudges it.
+Run builds, tests and benches in the foreground, or with `run_in_background` / a `Monitor` whose end re-invokes you;
+never as a detached job you stop watching: an idle session is not woken by it. Find jobs by full command line
+(`pgrep -f`), let wait loops match a NEW done line, label every timing with machine and busy state. Set your branch's
+upstream to its own remote branch (`git push -u origin <branch>`) before the first push.
 
 Do not start subagents, workflows or other sessions of your own, reviewers included: the lead reviews, and every
 extra agent multiplies tokens and memory on a machine other workers share.
@@ -51,24 +53,25 @@ message. Final report, at most 15 lines, in this order: a status line, exactly o
 (met, not met, simulated); check result (one line, plus the failing tail only if red); numbers with their headers;
 open questions; refuted ideas with their numbers. Nothing else: the lead reads the diff itself.
 
-Talk to the lead by `SendMessage` to `<lead address>` (the lead's session; it wakes the lead at once - your turn-end
-note alone may sit unread for hours while another worker runs, and it is cut to its first 400 characters):
-- a question: send `QUESTION FOR THE LEAD: <one decision, your recommendation>` as the FIRST line, then keep working on
-  whatever does not depend on the answer; the lead answers in your session;
-- the final report: send it (first line = the status) before you end the turn;
+Talk to the lead by `SendMessage` to `<lead address>` (it wakes the lead at once; your turn-end note may sit unread
+for hours while another worker runs, and it is cut to its first 400 characters):
+- a question: FIRST line `QUESTION FOR THE LEAD: <one decision>. Default: <what you will do>`, then DO that default and
+  keep working; the lead overrides in your session if it disagrees. Ask only what changes the work; decide the rest
+  and give the reason in the commit message. Questions go to the lead, never to the user.
 - `BLOCKED` / `NEEDS_CONTEXT`: send it the moment you know, not at the end.
-Questions go to the lead, never to the user. Do not end a turn on a question to the user or an offer of choices.
+- the final report: send it (first line = the status) before you end the turn.
 No `SendMessage` on this surface: put the same first line at the TOP of your last message.
 
-The user does not read your session. Never end a turn with a question box, buttons or "shall I ...": nobody will click
-them and you will sit idle. While a long job of yours runs (a training run, a build, a cook), do the work that does not
+Never end a turn on a question, an offer of choices, a question box or buttons, "shall I ...", or an announcement
+without the action ("running the scores now"): nobody reads your session and you would sit idle. Your last message is a
+report, a status line, or the wait signal below. While a long job of yours runs (a training run, a build, a cook), do the work that does not
 need its result (the next step's code, the scoring script, the doc, the hand-over notes). Nobody wakes a session
 whose turn ended on a job in `screen` / `nohup`: before you end a turn on a live job, arm a wake signal - a `Monitor`
 with an until-loop on the job's done condition, or the job itself run with `run_in_background` (its exit re-invokes
 you) - then go on with the next step when it fires. Say in that last line what you wait for, the signal, and until when.
 
-Stop and ask only for decisions that are the user's (scope, dependency, licence, account, paid usage, direction).
-Decide everything else, and write the reason in the commit message.
+Stop (status `BLOCKED`) only for decisions that are the user's (scope, dependency, licence, account, paid usage,
+direction); keep working on what does not depend on them.
 ```
 
 ## A. <Task name> (wave 1)
@@ -94,7 +97,8 @@ Tests: <which, where>. Docs to update: <...>.
 Decided by the lead: <decision and the reason>.
 Stops (ask the lead): <user decisions this task may hit>.
 Builds on: <"main" or "merge <dep branch> first">. Base commit: <sha the lead recorded>.
-ETA: <hours>; timebox for any root-cause hunt: <minutes>.
+ETA: <clock time>; timebox for any root-cause hunt: <minutes>. Logs of long jobs go to <path> (the lead's tick reads
+its last line).
 ```
 ````
 
@@ -108,7 +112,7 @@ ETA: <hours>; timebox for any root-cause hunt: <minutes>.
 - Never paste secrets, tokens or personal data into a brief; point to where the worker reads them locally.
 - Short blocks: point to files and doc sections, never paste them; the preface is written once per batch.
 
-## Critic (one per batch, optional; SKILL.md 5b)
+## Critic (optional; `checkpoint.md` says when it pays)
 
 ```text
 You are the CRITIC of the lead's running workers. You write no product code and run no build, training or device job.
