@@ -38,6 +38,28 @@ prep; `$RT_i` / `$PT_i` = the joint takes'; `$RS` / `$PS` / `$SEQ` = a scene's r
 }
 ```
 
+**Schema 2** (`char4d.py template`; `--v1` prints the schema-1 one; doc 128 s3.1, doc 130 W1-01) adds:
+
+```json
+  "tiers": {"welcome": "T", "speech": "K", "walk": "R"},
+  "kSegments": {"speech": ["170-227:3"]},
+  "regionMap": "Data/splat/regions/metahuman_base_skel.json",
+  "machines": {"default": "mini", "hosts": {"mini": {"ssh": "aachen-mini", "repo": "/Users/zaubar-render/UnrealEngineProjects/AachenUnreal"},
+               "pc": {"ssh": "zaubar-win", "repo": "C:/AachenUnreal", "oracleCap": "<the PC's cap dir>"}},
+               "accelerators": {"oracles": ["pc"]}}
+```
+
+- `tiers` per scene id (missing = T). T: S4-S8 + S10-S11 per scene. R: R1 (PF2 canon + its 50k cut + prefix order), R2
+  (face basis, not built: prints only), R3 (bones-only pass -> palette -> LBS-only stream -> one `web_clip_package`). K: K1
+  writes `<work>/K/<scene>_<seg>.flags.env` and runs the X11 driver (`probes/fast10/x11_run.sh`, doc 125 s18) on ONE machine;
+  K2-K4 are gates on its oracles / keys / post-codec frames. R and K takes skip S1-S2 (their capture is R3's / K1's).
+- `kSegments`: take frames `first-last:step` inside the take; a K scene needs at least one.
+- `takes.<t>.motionCache` + `kBase` (scene or take): the K driver's motion cache / base capture; without them K1 is BLOCKED
+  (x11_run.sh still reads Rotrud's `s12_14_2789` cache - de-Rotrud W1-02).
+- `scenes[].web`: an animation's published package inputs (`{50k|300k: {set, stream}, impostor}`) used by S11 as they are;
+  `webHeight` the package height (Rotrud: 1.694; her capture `heightM` is 1.609).
+- `machines.default` = where `run` goes; the other hosts are accelerators for K's oracles only (`run --farm`).
+
 - `takes.<t>.frames` = `first-last:step` of the capture plan (the shot step; train every 4th shot frame rotated by 4,
   test views every 2nd). `rest` = a TRAIN frame with a neutral, open pose (it is the canon's rest pose); `gateFrames` =
   `a:b:c` over held-out frames (`c` a multiple of 2 x step; ~20-25 frames). A scene's take is listed in `takes` too.
@@ -95,6 +117,12 @@ prep; `$RT_i` / `$PT_i` = the joint takes'; `$RS` / `$PS` / `$SEQ` = a scene's r
 | S12 cut | `clod.py score $W/PF2@5000 ...` then `probes/set_cut.py $W/PF2@5000 <scores.npz> 50000 $W/PF2c50` (the 50k is CUT, doc 71 s8 F2), then S7 on it | set_cut usage | dev |
 | S12 clips | per animation: `rsplat.py capture --bones-only --record-cloth` -> `anim_clip.py palette $W/PF2c50 $RB <anim run> <out> [--hair-record]` -> `pack_baked.py --lbs-only <PF2c50_clod.gslbs> <out>/palette.bin <out>/lbs.json <clip>.gsb4d` | doc 71 s7, doc 84 s1 | dev |
 | S12 package | `$BC $SR/web/stream4d/web_clip_package.py <PF2c50_clod.gslbs> <out> --clip <id>:<Name>:<clip .gsb4d> ... --tier-major` (Rotrud: `demo/build_pf2_clips.sh`, 11.5 MB / 4 clips) | doc 84 s1, s7 | dev |
+| S0r | `python3 -c "...every region has >= 1 bone..." <regionMap>` (schema 2 with `regionMap`) | doc 130 W1-03 (map format: `{regions: {...}}` or flat; check again when W1-03 lands) | `claude/w1-region-temporal` |
+| R1 | S12's PF2 line, `clod.py score $W/PF2@5000`, `set_cut.py $W/PF2/@5000 ... 50000 $W/PF2c50` (set_cut joins `<dir>` + `lbs.json`: the dir ends in `/`; S12's `PF2@5000` lacks it), **NOT VERIFIED** cull + pack of PF2c50 (BLOCKED), then S7's four lines on `PF2c50/setc5@0` | doc 80 s2.2, `demo/build_pf2_clips.sh` | dev |
+| R2 | prints only: the rig-curve face basis is W2-01 | doc 128 M2 | - |
+| R3 | per R scene: `rsplat.py plan --name <c>_<scene>_bo ...` + `capture --bones-only --record-cloth --record-hair`, `anim_clip.py palette $W/PF2c50 $RB $D/<run> $W/clips/<scene> --hair-record`, `pack_baked.py ... --zstd --lbs-only`; then ONE `web_clip_package.py ... --clip <scene>:<Name>:<.gsb4d> ... --id <c>-tonce --tier-major` | doc 71 s7, doc 84 s1 / s7 | dev |
+| K1 | per K segment: `<work>/K/<scene>_<seg>.flags.env` (x11_flags_x4hold.env's candidate A, `FRAMES` = the segment, `QGATE=0`; `--farm` adds `ORACLE_REMOTE` / `_CAP`), then `TOP=<work>/K/<scene>_<seg> RESUME=<0|1> BASE=<kBase> MAN=<motionCache> zsh probes/fast10/x11_run.sh <flags>` - **MAN is not read from the env yet** (BLOCKED for any take but Rotrud's s12) | doc 125 s18 | dev |
+| K2-K4 | gates on the driver's run dir: `work/base/oracle/f*.ply` = frames, `stamps.tsv` has `refine end`, `work/postcodec/f*.ply` = frames, then `x11.py report <top>` | doc 125 s18 | dev |
 
 ## 3. Not verified - what a new character still needs
 
