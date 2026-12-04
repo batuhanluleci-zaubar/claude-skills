@@ -12,6 +12,19 @@ failed both sessions (`lfs-restore-unverified`). Branch and merge rules: `docs/t
 
 ## Make it
 
+If `Scripts/shared/light_worktree.sh` exists in the checkout (written by the repo-cleanup work, 2026-12-04), use it: it
+skips the LFS smudge, leaves `webxr-lab/media/hls` out of a sparse checkout and runs `git lfs dedup`. Read its usage
+line first (`sed -n 1,30p Scripts/shared/light_worktree.sh`); the planned form is
+
+```bash
+cd /Volumes/AachenAPFS/AachenUnreal
+git fetch -q origin development
+bash Scripts/shared/light_worktree.sh claude/<name> /Volumes/AachenAPFS/AachenUnreal-wt/<name> [--lfs "<glob>,<glob>"]
+```
+
+`--lfs` names the only LFS paths the task needs real content for. If the script is not there yet, or it fails, make the
+worktree by hand:
+
 ```bash
 cd /Volumes/AachenAPFS/AachenUnreal
 git fetch -q origin development
@@ -21,8 +34,8 @@ git -C /Volumes/AachenAPFS/AachenUnreal-wt/<name> config core.trustctime false
 
 - Check free space first (`df -h /Volumes/AachenAPFS`). If `/Volumes/AachenAPFS` is missing while the T7 is mounted,
   run `bash ~/.claude/bin/remount-aachen-apfs.sh` from a directory on the internal disk, then go on.
-- The worktree has LFS pointers, not content. A task that needs a binary asset pulls only that path:
-  `git lfs pull --include="<path>"`. A task that opens the editor on this tree is not a light-worktree task.
+- The worktree has LFS pointers, not content. A task that needs a binary asset pulls only that path (`--lfs` of the
+  script, or by hand `git lfs pull --include="<path>"`). A task that opens the editor on this tree is not a light-worktree task.
 
 ## Start the session
 
