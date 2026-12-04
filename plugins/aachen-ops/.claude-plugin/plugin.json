@@ -1,0 +1,8 @@
+{
+  "name": "aachen-ops",
+  "description": "AachenUnreal operations: ship a build to the Aura through the release store, run jobs on the Mac mini, start a session in a light worktree.",
+  "author": {
+    "name": "Zaubar"
+  },
+  "version": "2026.1204.115828"
+}
