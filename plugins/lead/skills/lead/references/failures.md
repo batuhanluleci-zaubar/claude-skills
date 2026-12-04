@@ -6,7 +6,7 @@
 | Worker idle, "waiting for my build" (its own background command) | message it: check the result now and run the rest in the foreground |
 | Worker ended its turn on a job in `screen` / `nohup` and nothing woke it (2026-12-04: a cook finished, the ship worker sat idle until the lead nudged it) | message it: arm a `Monitor` until-loop on the job's done condition (or rerun the job with `run_in_background`) and continue in the same turn when it fires; the brief's preface says so |
 | A worker's question or report sat unanswered while another worker kept running (the app wakes the lead on a turn-end note only when no started session works) | the worker sends it by `SendMessage` to the lead's address; check every brief carries `<lead address>` filled in |
-| Sessions cannot be started (turn from an automated event or another session) | run the task as a background subagent with `isolation: "worktree"` and the same brief |
+| Sessions cannot be started (turn from an automated event or another session) | `lead.py queue <id>` and propose the card; the next user turn flushes the queue first; a background subagent (`isolation: "worktree"`) only when no user turn is expected for long |
 | Worker widened the scope | ask it to move the extra work to a new branch or drop it; the lead decides |
 | Worker report longer than the brief's format, or narrating | ask for the format; read only what the format asks |
 | Gate red on a flaky test | rerun once; red again is real, back to the worker with the log |
@@ -17,7 +17,7 @@
 | CI queue long, runs waiting for runners | cancel superseded runs and every run of a worker branch; one run per integration branch; workers use the local precheck; say why in one line |
 | Main checkout dirty or mid-merge by someone else | wait and retry; never commit, abort or reset their state |
 | User decision blocks a task | park the task in the ledger, keep the rest moving, ask in one short question |
-| Context running low | update the ledger, write the handoff, continue from it |
+| Context running low, or compacted | the state is already in `.lead/`; after the compaction `lead.py resume` then `tick`; re-read SKILL.md only if its rules are gone |
 | Investigation past its timebox | stop it; the lead decides a policy or workaround now, the hunt becomes a follow-up task only if the root cause would change the fix (2026-11-24: a GPU hang was bisected for hours though the path it hit could never meet the frame budget; the policy fix was there from the start) |
 | Worker reports `NEEDS_CONTEXT` | answer with the fact or the file to read, in the same session; add it to the brief for the next batch |
 | Worker reports `BLOCKED` | a user decision: park the task and ask; a lock: schedule it; a broken plan: re-plan the task |
@@ -28,11 +28,11 @@
 | Workers queued on one device or GPU | schedule the lock in the ledger (owner, slot, hand-back); the others keep coding; one batched device pass by the lead |
 | Worker past its ETA without a status | message it: "one-line status now: done, blocked on, or new ETA" |
 | A brief says a capability is missing ("no CUDA here", "no Windows") and the user names a machine that has it | the machine list was not read at set-up: list the start targets and SSH hosts, probe them, correct the running worker with a message, add the machine to the profile |
-| The lead only waited for final reports; the user asks whether the workers are being checked | run a checkpoint now (SKILL.md 5b: commits, uncommitted files, doc, live job, locks), say honestly that it had not been done, schedule the next ones |
+| The lead only waited for final reports; the user asks whether the workers are being checked | run `lead.py tick` now (`checkpoint.md`), say honestly that it had not been done, schedule the next ones |
 | A worker sits idle: its last message ended in a question or an offer, and the lead read only the note's first lines | read its last message in full, answer it now in its session (the lead's decision, with the reason), add "questions go to the lead, first line, keep working" to the running briefs |
 | The user sees workers idle ("they are just standing there") | per idle session, its last message in full and its machine: a live job -> hand it work that does not need the result; a question -> answer it now; finished -> review, merge, next task or close; nothing alive -> status request, re-plan. Tell the user the state of each in one line |
-| The lead accepted "gate met" from tables and diff stats; the user asks for more inspection and criticism | challenge the result now (seed, baseline, noise, measured or estimated, the code behind the number); checkpoints every 10 to 15 minutes; with long runs or a busy lead start a critic session (SKILL.md 5b) and tell the workers |
-| The user says the batch burns too many tokens or takes too long | list every live worker's model and effort; move each down to what its CURRENT work needs (SKILL.md section 0 table); stop critics or watchers that find nothing; shorten the lead's own checkpoints; say in one line what changed |
+| The lead accepted "gate met" from tables and diff stats; the user asks for more inspection and criticism | challenge the result now (seed, baseline, noise, measured or estimated, the code behind the number); a tick on every wake; with long runs or a busy lead start a critic session (`checkpoint.md`) and tell the workers |
+| The user says the batch burns too many tokens or takes too long | list every live worker's model and effort; move each down to what its CURRENT work needs (`lead.py pick`); stop critics or watchers that find nothing; shorten the lead's own checkpoints; say in one line what changed |
 | User talks over Remote Control: `start_session` refused for every machine, `claude -p` headless "Not logged in" on a machine whose CLI never logged in (2026-11-29) | fall back to background Agent arms with `isolation: "worktree"`, one per task, each on its own branch; tell the user in one line how to unlock real sessions (write from the desktop app, or run `claude /login` once per machine) |
 | A GPU timing on a shared machine looks off, or a job was missed (`ps comm` truncates long venv paths and hid a train4d; a wait loop matched an announcement with the same words) | give every GPU timing a slot (owner, start, end) in the ledger; detect jobs by full command line (`pgrep -f`, args), never `ps comm`; wait loops match a NEW done line; label each number with machine and busy state; timings under load are not quoted |
 | A crash's evidence was lost on a device pass (each step cleared logcat) | stream logcat to a file for the whole pass; never clear the crash buffer without saving it first |
@@ -40,3 +40,8 @@
 | The integration branch carries commits no device has run, and the default branch is about to move | a release branch equals a device-tested build: device-test a build of the integrated tree first, then move the default branch |
 | `git lfs pull` does nothing in a clone (`lfs.fetchexclude=*`) | build scripts pull with the exclude lifted and refuse to build on pointer files |
 | A worker's branch upstream tracks another worker's branch, so a plain push could land on a peer | set the arm branch's upstream to its own remote branch (`git push -u origin <branch>`) before the first push |
+| The lead reloads the whole skill on every timed wake (`/lead:lead` as the wake prompt; 2026-12-04: 87 reloads of 22.7 KB in one AachenLeader session, 12 compactions in 36 h) | the wake prompt is `lead.py wake`'s line: a tick, no skill reload |
+| The lead reads screenshots and renders itself (2026-12-04: 18 image reads were 6.0 MB of one lead's 7.5 MB of tool results) | a `read`-class subagent looks and returns one verdict line |
+| The lead checks workers by hand with `ls`, `tail`, `ps`, `ssh`, `git log` loops (2026-12-04: 1034 Bash calls, `checkpoint.sh` used 3 times) | give each row `watch=log:...;proc:...` and run `lead.py tick`; add what it misses to the tick, not to the lead's habits |
+| A worker's last message announces work ("running the scores now") but the session is idle | the tick flags `IDLE`; "one-line status now", and the preface forbids ending on an announcement |
+| A worker started its own reviewer subagent or workflow | tell it to stop it; the lead reviews (the preface forbids it) |

@@ -12,10 +12,14 @@
 #   ]
 # }
 # size: S, M or L (default M). cost: build (default), docs, research, device, paid; docs and research do not count
-# against max_parallel. Usage: waves.py tasks.json [--json]
+# against max_parallel. class: read, docs, code (default), multi, design -> the model and effort printed per task. Usage: waves.py tasks.json [--json]
 
 import json
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from picks import pick  # noqa: E402
 
 SIZE_WEIGHT = {"S": 1, "M": 2, "L": 3}
 FREE_COSTS = {"docs", "research"}
@@ -154,8 +158,9 @@ def print_plan(result, tasks):
             t = by_id[task_id]
             needs = ", ".join(t.get("needs", [])) or "none"
             paths = ", ".join(t.get("paths", [])) or "none"
+            model, effort = pick(t.get("class", "code"))
             print(f"  {task_id}  {t.get('name', '')}  size {t.get('size', 'M')}  cost {t.get('cost', 'build')}"
-                  f"  needs {needs}  touches {paths}")
+                  f"  needs {needs}  touches {paths}  model {model}/{effort}")
     print("Critical path: " + " -> ".join(result["critical_path"]))
     for task_id, reasons in result["deferred"].items():
         for reason in reasons:

@@ -1,0 +1,47 @@
+# Checkpoint: acting on the tick
+
+`lead.py tick` is the checkpoint: git, worktrees, logs, jobs, sessions, locks, queue, budget and capacity in one call,
+one line per active worker, changed or flagged lines only (`--all` for every line). It replaces the hand-run `git log`,
+`ls`, `tail`, `ps`, `ssh` loops. Run it first on every wake, and at least every 30 minutes while workers run. Give each
+row what the tick should watch when you add it: `watch=log:<path>;proc:<full command-line pattern>` (on the worker's
+host when `wt=host:path`), or `cmd:<command>` for a non-POSIX host (one line of output is kept).
+
+## Flags and the answer (in the worker's session, in this turn)
+
+| Flag | Answer |
+| --- | --- |
+| `QUESTION "..."` | the worker stopped on a question or an offer. Decide what is the lead's (method, order, scope, variant, time box, lock) and say why in one line; relay only the user's (direction, money, accounts, a permission) and tell the worker what to do meanwhile. Never leave it idle on a question. |
+| `REPORT DONE...` / `BLOCKED` / `NEEDS_CONTEXT` | `DONE`, `DONE_WITH_CONCERNS`: review (`review-merge.md`). `NEEDS_CONTEXT`: send the fact or file now. `BLOCKED`: a user decision -> park the task (`lead.py set X status=parked`, `decide`) and ask; a lock -> schedule it; a broken plan -> re-plan. |
+| `IDLE "..."` | idle, no live job, no report: it announced work and stopped, or waits on someone. "One-line status now: done, blocked on, or new ETA", or give it the work it waits for. |
+| `SILENT Nm` | no commit for 45 min and nothing alive: "one-line status now". |
+| `DIRTY >1h` | "commit and push now". |
+| `JOB DEAD` | its job is gone: ask what happened, re-plan if needed. |
+| `BIG +N lines` | read the hunks of the named file before accepting any number it produces: every shader, kernel, concurrency or data-format hunk before its switch goes on by default. |
+| `DRIFT` / `OVERLAP` | the later branch stops at a commit and waits for the earlier merge, or moves the change; re-wave if needed. |
+| `ETA passed` | status and a new ETA, or re-plan. An investigation past its timebox gets no extension: stop the hunt, ship the fix or workaround; the hunt becomes a follow-up only if the root cause would change the fix. |
+| `MODEL` | the session runs another model than its row: fix the row or the session. |
+| `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
+| `CAPACITY` | start the backlog arm now, unasked; memory- or GPU-bound arms get an explicit gate in the brief ("compile only after the cook ends and memory >= N"). |
+| `BUDGET` | 80 %: cut the optional tracks, one line. 100 %: start nothing new, ask. |
+| lock `OVERDUE` | hand the lock on or extend it with a reason. |
+
+A worker that starts its own subagents, reviewers or workflows (against the preface) is told to stop them; the lead
+reviews. A worker waiting on its own long job (a run, a build, a cook) whose job is alive gets work that does not need the
+result: the next step's code, the scoring script, the doc, the hand-over notes. A finished worker is reviewed, merged
+and given its next task or closed. The user must never be the one who notices an idle worker.
+
+## Criticise, do not only check
+
+For every number a worker reports: which tool, data, views and seed; like for like with its baseline; inside run-to-run
+noise; measured or estimated; gate met in substance or only in its letter; does the doc claim more than the table shows.
+Read the code behind the number, not the comment above it. Send the challenge while the worker still runs; "gate met"
+without an answered challenge is not accepted. One `lead.py note` per checkpoint that changed something.
+
+## A critic session, only when it pays
+
+Start one (brief: `brief-template.md`, "Critic"; class `read` or `code`, never the strongest model) when three or more
+workers run jobs longer than an hour, or two checkpoints in a row found a method error the lead had missed. It reads
+commits, diffs, logs and last messages every ~10 minutes, keeps `CRITIC-LOG.md`, and has the lead's authority for
+corrections, method answers, "commit now" and stopping a plainly wrong run; never for tasks, scope, boxes, gates,
+locks, merges or the user's decisions. Tell every worker it exists. Stop it after two rounds in a row with no finding.
+The lead still reads each diff before a merge.
