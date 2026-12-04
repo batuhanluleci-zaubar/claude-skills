@@ -1,6 +1,6 @@
 ---
 name: splat-gate
-description: "Gate an AachenUnreal 4D splat set the project's way before any claim: post-codec te / hold against its own per-frame oracles, the region gate (worst region-frame decides), the temporal gate, n >= 8 oracles per arm for mouth and eyes, and every number labelled with set, machine, trainer and frames. Use when judging, comparing or reporting a splat set, a training change or a pack. · v2026-12-04 11:58"
+description: "Gate an AachenUnreal 4D splat set the project's way before any claim: post-codec te / hold against its own per-frame oracles, the region gate (worst region-frame decides), the temporal gate, n >= 8 oracles per arm for mouth and eyes, and every number labelled with set, machine, trainer and frames. Use when judging, comparing or reporting a splat set, a training change or a pack. · v2026-12-04 12:09"
 ---
 
 # Splat gate: the protocol behind every splat number

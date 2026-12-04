@@ -1,6 +1,6 @@
 ---
 name: character-4d-splat
-description: "Turn the NEXT MetaHuman character into a 4D Gaussian splat for the XREAL Aura, the web and Arcanum the way Rotrud 2 got there (27-29 Nov 2026), at the best measured quality and without re-deriving anything - L3 capture per take in the open editor, the Mac-only base once per character (own trainer - score growth + opacity reset, joint canon over the takes, eye re-weight), per scene the warm 4D stage (P3 / G100) and F40O (mouth + eyes protected) into the cull, keyclip and GSLBS pack, the 300k hero + 50k far sizes, the continuous-LOD prefix order, the baked Codec 1 stream, the impostor atlas, the device variant / cook / sidecars, the web stream and the Arcanum figure - each stage with its command, its time on the Mac mini, its gate and what to do on a failed gate, plus the refuted ideas and the machine rules. Driver - Scripts/rotrud_splat/char4d.py plan <manifest> prints the ordered commands (dry run). Use when asked to make a new character's splat or 4D splat, to run the 4D splat pipeline for another MetaHuman or NPC, for a character's hero / crowd / impostor splats on the Aura, a new character in the web stream or in Arcanum, or in Turkish - \"yeni karakter splat\", \"karakteri splat'e dönüştür\", \"4D splat pipeline\", \"yeni karakterin 4D splatı\". Playbook docs/splat/77, recipe docs/splat/37 s77. · v2026-12-04 11:58"
+description: "Turn the NEXT MetaHuman character into a 4D Gaussian splat for the XREAL Aura, the web and Arcanum the way Rotrud 2 got there (27-29 Nov 2026), at the best measured quality and without re-deriving anything - L3 capture per take in the open editor, the Mac-only base once per character (own trainer - score growth + opacity reset, joint canon over the takes, eye re-weight), per scene the warm 4D stage (P3 / G100) and F40O (mouth + eyes protected) into the cull, keyclip and GSLBS pack, the 300k hero + 50k far sizes, the continuous-LOD prefix order, the baked Codec 1 stream, the impostor atlas, the device variant / cook / sidecars, the web stream and the Arcanum figure - each stage with its command, its time on the Mac mini, its gate and what to do on a failed gate, plus the refuted ideas and the machine rules. Driver - Scripts/rotrud_splat/char4d.py plan <manifest> prints the ordered commands (dry run). Use when asked to make a new character's splat or 4D splat, to run the 4D splat pipeline for another MetaHuman or NPC, for a character's hero / crowd / impostor splats on the Aura, a new character in the web stream or in Arcanum, or in Turkish - \"yeni karakter splat\", \"karakteri splat'e dönüştür\", \"4D splat pipeline\", \"yeni karakterin 4D splatı\". Playbook docs/splat/77, recipe docs/splat/37 s77. · v2026-12-04 12:09"
 ---
 
 # Character 4D splat: a MetaHuman → hero + crowd 4D splats on the Aura, the web and Arcanum
@@ -15,7 +15,20 @@ from a script's usage / argparse or a recorded run; **"not verified"** marks wha
 python3 Scripts/rotrud_splat/char4d.py template > Saved/char4d/<Name>.json   # fill it in (references/stages.md s1)
 python3 Scripts/rotrud_splat/char4d.py plan Saved/char4d/<Name>.json         # the ordered commands; runs NOTHING
 python3 Scripts/rotrud_splat/char4d.py plan <manifest> --stage S5            # one stage
+python3 Scripts/rotrud_splat/char4d.py check <manifest>                       # every script exists, every --flag is in its source
+python3 Scripts/rotrud_splat/char4d.py run <manifest> --dry                   # each unit: TODO / DONE / FAILED / BLOCKED (by which placeholder)
+python3 Scripts/rotrud_splat/char4d.py run <manifest> [--machine mini] [--from S4 | --stage S5,S6] [--scene <id>] [--farm]
 ```
+
+`run` (doc 130 W1-09) executes the plan on ONE machine (operator 2026-12-04): `--machine mini` copies the manifest + the two
+scripts to `mini:~/char4d/<Name>/` and starts `screen char4d_<name>` there; units = a stage (per scene for S4-S8 / K1-K4);
+`<work>/.char4d/<unit>.DONE | .FAILED | .BLOCKED`, `logs/<unit>.{sh,log}`, `status.log`; a rerun resumes at the first unit
+not DONE; a `# GATE:` line stops its unit (STUTTER PASS, frags_per_px, file exists; the WG band goes to `<unit>.REVIEW`); a
+`<...>` placeholder stops it BLOCKED before it runs (S10 / S12 / R2 are leaves: the run goes on); GPU units write slot
+lines into `<editorRoot>/Saved/lead_handoff_<date>.md`. `--farm` adds the PC's oracles to K (W1-10) - never required.
+Manifest schema 2 adds `tiers` (R / T / K per scene, default T), `kSegments`, `regionMap`, `machines` (references/stages.md
+s1); examples `Data/splats/char4d/rotrud2.json` (every tier T = the schema-1 plan, byte for byte) and `einhard_example.json`.
+Tests: `python3 Scripts/rotrud_splat/probes/char4d/test_char4d.py`.
 
 ## 0. Before you start
 

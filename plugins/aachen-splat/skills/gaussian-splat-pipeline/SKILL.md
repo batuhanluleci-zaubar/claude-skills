@@ -1,6 +1,6 @@
 ---
 name: gaussian-splat-pipeline
-description: "Operator guide for this project's 3D Gaussian Splatting pipeline — importing/rendering .ply splats in UE 5.8 on Apple Silicon, capturing frames with virtual cameras, training on cloud GPU, and producing streamed .sog + web viewers with splat-transform. Use whenever working with Gaussian splats, .ply/.sog/.spz splat files, the Festsaal scan, GaussianScene, the UnrealGaussianSplatting plugin, splat-transform, SuperSplat, COLMAP datasets for splat training, or converting a scene to splats via virtual cameras. Contains verified guardrails that prevent well-known false leads (Nanite on splats, LichtFeld on Mac, .fbxcamera, @playcanvas/supersplat). · v2026-12-04 11:58"
+description: "Operator guide for this project's 3D Gaussian Splatting pipeline — importing/rendering .ply splats in UE 5.8 on Apple Silicon, capturing frames with virtual cameras, training on cloud GPU, and producing streamed .sog + web viewers with splat-transform. Use whenever working with Gaussian splats, .ply/.sog/.spz splat files, the Festsaal scan, GaussianScene, the UnrealGaussianSplatting plugin, splat-transform, SuperSplat, COLMAP datasets for splat training, or converting a scene to splats via virtual cameras. Contains verified guardrails that prevent well-known false leads (Nanite on splats, LichtFeld on Mac, .fbxcamera, @playcanvas/supersplat). · v2026-12-04 12:09"
 ---
 
 # Gaussian Splat Pipeline — Operator Guide
