@@ -44,6 +44,10 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
 - Autonomous mode ("work autonomously", "do not ask", or the profile says so): no questions, no buttons; it grants no
   permission. Every ask (permissions, a 100 % budget stop, what needs the user's hands) becomes `lead.py decide` and
   is listed once.
+- The lead keeps its workers moving and never hands that to the user: a worker that stops, waits or refuses is the
+  lead's to restart in the same turn (answer it, re-brief it, or replace it with a fresh worker on the same branch).
+  "Waiting for the user" is never a status the lead reports for something the lead can decide. Idle workers get
+  work that needs no shared machine (research, design, code reading) or are archived; none sits idle across two wakes.
 - A release branch equals a device-tested build: device-test the integrated tree before the default branch moves.
 - Every GPU or device timing on a shared machine holds a slot (`lead.py lock`) and is labelled with machine and busy
   state; jobs are found by full command line (`ps` args, `pgrep -f`), wait loops match a NEW done line.

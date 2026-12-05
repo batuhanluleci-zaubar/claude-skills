@@ -1,6 +1,6 @@
 ---
 name: light-worktree
-description: "Start a worker session on AachenUnreal without the app's 45 GB LFS checkout: make a GIT_LFS_SKIP_SMUDGE worktree under /Volumes/AachenAPFS/AachenUnreal-wt, then start_session with that cwd and use_worktree false; remove it only after its session is archived. Use whenever a lead or session starts a new AachenUnreal worker or worktree. · v2026-12-04 11:58"
+description: "Start a worker session on AachenUnreal without the app's 45 GB LFS checkout: make a GIT_LFS_SKIP_SMUDGE worktree under /Volumes/AachenAPFS/AachenUnreal-wt, then start_session with that cwd and use_worktree false; remove it only after its session is archived. Use whenever a lead or session starts a new AachenUnreal worker or worktree. · v2026-12-05 17:23"
 ---
 
 # Light worktree for an AachenUnreal session
