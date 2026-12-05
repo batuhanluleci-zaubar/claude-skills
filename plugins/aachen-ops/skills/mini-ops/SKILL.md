@@ -1,6 +1,6 @@
 ---
 name: mini-ops
-description: "Run a job on the AachenUnreal Mac mini (ssh aachen-mini) the safe way: check disk, memory and who holds the GPU and the editor, start it in a detached screen, arm a wake-up on its done line, and take the lock order from the day's TASKS file. Use before any capture, train4d, refine, pack or build on the mini, or when asked whether the mini is free. · v2026-12-04 11:58"
+description: "Run a job on the AachenUnreal Mac mini (ssh aachen-mini) the safe way: check disk, memory and who holds the GPU and the editor, start it in a detached screen, arm a wake-up on its done line, and take the lock order from the day's TASKS file. Use before any capture, train4d, refine, pack or build on the mini, or when asked whether the mini is free. · v2026-12-05 17:23"
 ---
 
 # Mini ops: one GPU, one editor, 48 GB

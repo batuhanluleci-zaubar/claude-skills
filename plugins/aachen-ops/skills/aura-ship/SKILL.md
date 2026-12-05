@@ -1,6 +1,6 @@
 ---
 name: aura-ship
-description: "Ship an AachenUnreal build to the XREAL Aura puck the project's way: archive through the release store, deploy with smoke, one batched device pass, distribute to testers, roll back by name. Use for put it on the puck, deploy, device pass, cook and deploy the flipbook, distribute to Firebase, or go back to the old build. · v2026-12-04 11:58"
+description: "Ship an AachenUnreal build to the XREAL Aura puck the project's way: archive through the release store, deploy with smoke, one batched device pass, distribute to testers, roll back by name. Use for put it on the puck, deploy, device pass, cook and deploy the flipbook, distribute to Firebase, or go back to the old build. · v2026-12-05 17:23"
 ---
 
 # Aura ship: release store, deploy, device pass, distribute, rollback
