@@ -45,3 +45,14 @@
 | The lead checks workers by hand with `ls`, `tail`, `ps`, `ssh`, `git log` loops (2026-12-04: 1034 Bash calls, `checkpoint.sh` used 3 times) | give each row `watch=log:...;proc:...` and run `lead.py tick`; add what it misses to the tick, not to the lead's habits |
 | A worker's last message announces work ("running the scores now") but the session is idle | the tick flags `IDLE`; "one-line status now", and the preface forbids ending on an announcement |
 | A worker started its own reviewer subagent or workflow | tell it to stop it; the lead reviews (the preface forbids it) |
+
+## 2026-12-05
+
+| Symptom | Answer |
+| --- | --- |
+| A message to a working worker was read late: it is seen at the worker's next tool round or after its turn, so older queued orders still ran | when priority changes, `stop_session` the worker's turn, then send ONE instruction that voids the older queued ones |
+| A self-starting waiter was pre-queued behind another job and began at the wrong moment | never pre-queue one; one serial queue per machine, the lead relays each go after checking free RAM and that no other job runs |
+| A "region PASS" was relayed with no scored-frame count (0 scored frames reads as PASS from a stale `region_gate.json`) | never relay a region PASS without the scored-frame count |
+| The biggest lever was held back to keep a queue fair | do not delay it; measure it first with the smallest experiment |
+| A timestamp in a message came from memory and was wrong | timestamps in messages come from `date`, never from memory |
+| Heavy jobs ran before any machine-level guard existed (editor + trainers drove a MacBook to a watchdog panic) | start a machine-level memory guard before the first heavy job of the day |
