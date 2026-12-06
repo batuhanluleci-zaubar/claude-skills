@@ -86,6 +86,10 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
    `/lead:lead`, which reloads this file), 1800 s; 900 s while a job under an hour runs.
 5. **Fill capacity** at every wake: an idle machine and a ready backlog item (`! CAPACITY`) -> start the arm in the
    same turn, unasked, until capacity or 80 % of the token budget.
+   **Blocked is not idle**: when every ready arm waits on one scarce resource (a GPU, a device, the editor) and CPU
+   is free, the lead does not just wait. In that turn it starts the light work that moves the goal (`checkpoint.md`,
+   "Blocked on a slot"): a critic on the last result, research on the wall in the way, a pre-mortem of the queued
+   runs, each read-only, under the machine's light-job limit, ending in a report and a ranked next test.
 6. **Review, gate, merge** each report as `review-merge.md` says; a gap goes back to the same worker. Each branch
    passes the local precheck; CI gates small integration batches (two to four branches); merge as soon as a batch is
    green, never at the wave's end; archive the worker; start what it unblocked.
