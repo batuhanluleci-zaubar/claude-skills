@@ -90,6 +90,10 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
    is free, the lead does not just wait. In that turn it starts the light work that moves the goal (`checkpoint.md`,
    "Blocked on a slot"): a critic on the last result, research on the wall in the way, a pre-mortem of the queued
    runs, each read-only, under the machine's light-job limit, ending in a report and a ranked next test.
+   **Run until the goal** ("work until morning", "until it is done", a loop with an end): the loop never goes
+   quiet while the goal is unmet. A tick with nothing to act on is then not the end of the turn: check the goal's own
+   measure, and if it is unmet and no experiment toward it is queued, open the next one (`checkpoint.md`, "Run until
+   the goal"). The run ends on the goal, the stated time, a 100 % budget stop or a user's decision - never on silence.
 6. **Review, gate, merge** each report as `review-merge.md` says; a gap goes back to the same worker. Each branch
    passes the local precheck; CI gates small integration batches (two to four branches); merge as soon as a batch is
    green, never at the wave's end; archive the worker; start what it unblocked.
