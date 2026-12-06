@@ -89,3 +89,23 @@ work autonomously. Then at every wake, after the tick:
 
 The morning report is the goal's measure before and after, what was tried with its number, what is running, and the
 decision list.
+
+## Standing critic
+
+In a "run until the goal" run a critic stands beside the work for the whole run: its own session where the surface can
+start one (`surfaces.md`), else one read-only subagent per round. It never produced the results it judges and it gets
+the artefacts (files, logs, diffs, numbers), never the lead's explanation.
+
+- **A round starts** on every new result toward the goal, on every refuted line, and at least every two hours of the
+  run. One round, one question: "why is this number not better, and what is the cheapest test that proves it?"
+- **Order inside a round**: the measurement (protocol, masks, units, alignment, n), then the inputs, then the
+  algorithm, then the plan itself (what did this run waste, which queued job has the lowest gain per slot-minute).
+- **It returns** ranked causes with evidence type (measured / read in code / from a paper / inferred), the fix for
+  each, its expected gain and its smallest test - written to a dated report file, summary of at most 30 lines.
+- **The lead acts in the same turn**: each finding goes to the worker that owns the code, the tests enter the queue by
+  gain per slot-minute, and the plan file is updated. A finding the lead rejects is answered in one line with the
+  reason; it is not dropped silently.
+- **It also improves the method**: every third round asks what the best published or known approach would do
+  differently here (the research agent's job folded in), so the run does not only polish its first design.
+- **Cost guard**: a round is light (no model load, no GPU, no editor). Two rounds in a row with nothing new pause the
+  critic until the next result; the token budget's 80 % line stops new rounds.
