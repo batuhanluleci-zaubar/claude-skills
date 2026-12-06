@@ -45,3 +45,24 @@ commits, diffs, logs and last messages every ~10 minutes, keeps `CRITIC-LOG.md`,
 corrections, method answers, "commit now" and stopping a plainly wrong run; never for tasks, scope, boxes, gates,
 locks, merges or the user's decisions. Tell every worker it exists. Stop it after two rounds in a row with no finding.
 The lead still reads each diff before a merge.
+
+## Blocked on a slot
+
+Every ready arm waits for the same scarce resource and the machine's CPU is free. Waiting is the last choice. In the
+same turn start what applies, as read-only subagents (`lead.py pick read` or `docs` class) or as paper work for the idle
+workers, each under the profile's light-job limit (no model load, no GPU, no editor):
+
+- **Critic**, when a result just missed its target or disagrees with a published number: an agent that did not
+  produce it checks the measurement first (protocol, masks, alignment, units), then the pipeline, and returns ranked
+  causes with file:line and the cheapest test for each. Give it the artefacts, never your own explanation.
+- **Research**, when the same wall stood for two rounds: one agent per wall, briefed with the measured numbers and the
+  list of what is already refuted, so it returns only new candidates, each with its smallest test.
+- **Pre-mortem** of the queue: each idle worker writes its run's prediction, the result that ends its line, and the
+  inputs it needs from another worker, so the slot is not spent finding a missing file.
+- **Deep check of the goal**: when the target is far (5x or more) and several shortcuts failed, the lead states the
+  per-unit budget, the measured floor and the gap in one table, says plainly whether the target is reachable under the
+  current gate, and lists the options that are the user's decision with their cost.
+
+Reports go to a file; the lead reads the summary, sends each finding to the worker that owns the code, and adds the
+tests to the queue. Stop when a round returns nothing new: two empty rounds end it until a new result arrives. The
+slot's order and the one-heavy-job rule do not change; none of this starts a second heavy job.
