@@ -66,3 +66,26 @@ workers, each under the profile's light-job limit (no model load, no GPU, no edi
 Reports go to a file; the lead reads the summary, sends each finding to the worker that owns the code, and adds the
 tests to the queue. Stop when a round returns nothing new: two empty rounds end it until a new result arrives. The
 slot's order and the one-heavy-job rule do not change; none of this starts a second heavy job.
+
+## Run until the goal
+
+The user gave an end ("until morning", "until the take is under an hour", "until it plays on the device") and said to
+work autonomously. Then at every wake, after the tick:
+
+1. **Measure the goal**, in its own unit, from the newest result on disk; keep one line of it in the state
+   (`lead.py note`). No new number since the last wake and nothing running toward one is a stall, not a quiet tick.
+2. **Keep the queue non-empty**: for each scarce resource one job runs and at least one is prepared behind it, with
+   its command, prediction and the result that ends its line. A finished job's slot is handed on in the same turn.
+3. **Open the next line when one closes**: a refuted idea is replaced, not mourned. Take the next candidate from the
+   research report; with none left, start a research or critic round ("Blocked on a slot"); start a new worker
+   session when a line needs its own code and no idle worker owns that area.
+4. **Challenge the plan** once per few hours: what would a sceptic say the biggest waste of this night was? Reorder
+   the queue by expected gain per slot-minute, and say so in one line.
+5. **Wake cadence** follows the shortest running job, never over 30 minutes while the goal is unmet; a timed wake is
+   always armed before the turn ends.
+6. **What it does not change**: permissions, the one-heavy-job rule, the token budget's 100 % stop, and the user's
+   decisions - those are collected in one list (`lead.py decide`) for the user's return, with the work that does not
+   depend on them carried on.
+
+The morning report is the goal's measure before and after, what was tried with its number, what is running, and the
+decision list.
