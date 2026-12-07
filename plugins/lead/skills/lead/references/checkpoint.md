@@ -19,6 +19,7 @@ host when `wt=host:path`), or `cmd:<command>` for a non-POSIX host (one line of 
 | `BIG +N lines` | read the hunks of the named file before accepting any number it produces: every shader, kernel, concurrency or data-format hunk before its switch goes on by default. |
 | `DRIFT` / `OVERLAP` | the later branch stops at a commit and waits for the earlier merge, or moves the change; re-wave if needed. |
 | `ETA passed` | status and a new ETA, or re-plan. An investigation past its timebox gets no extension: stop the hunt, ship the fix or workaround; the hunt becomes a follow-up only if the root cause would change the fix. |
+| `TRACKER Nm` | a running task's tracker task has had no comment for 2 h: comment what is true now (step, number with its label, ETA after `date`), then `lead.py tracked ID` (`tracker.md`). |
 | `MODEL` | the session runs another model than its row: fix the row or the session. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
 | `CAPACITY` | start the backlog arm now, unasked; memory- or GPU-bound arms get an explicit gate in the brief ("compile only after the cook ends and memory >= N"). |

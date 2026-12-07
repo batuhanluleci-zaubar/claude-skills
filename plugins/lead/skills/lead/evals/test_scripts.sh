@@ -64,6 +64,13 @@ check "CAPACITY with backlog" "CAPACITY 2/3 running" "$out"
 $L started C session=local_ccc >/dev/null; out=$($L tick)
 nocheck "started clears the queue" "PENDING STARTS" "$out"
 
+# the tracker (references/tracker.md): a running task with a tracker id and no comment for 2 h is flagged; `tracked` clears it
+$L set A tracker=1201 since=$(( $(date +%s) - 3 * 3600 )) >/dev/null
+out=$($L tick); check "TRACKER flag after 2 h without a comment" "TRACKER 1[0-9]{2}m without a comment on 1201: comment now, then .lead.py tracked A." "$out"
+nocheck "no TRACKER on a row without a tracker id" "TRACKER .* on .*B" "$out"
+check "tracked records the comment" "tracked A at [0-9]{2}:[0-9]{2} \(1201\)" "$($L tracked A result 3.1 dB)"
+out=$($L tick); nocheck "tracked clears the TRACKER flag" "TRACKER" "$out"
+check "show carries the tracker id" "A: .*tracker=1201" "$($L show)"
 $L set A status=merged >/dev/null; $L set B status=merged >/dev/null; $L set C status=merged >/dev/null
 $L done backlog 1 >/dev/null
 out=$($L tick); check "quiet tick ends the turn" "nothing to act on: end the turn" "$out"
