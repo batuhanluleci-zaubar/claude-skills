@@ -24,7 +24,10 @@
    ],
    "command": "mhc doctor",
    "gate": "no FAIL",
-   "operator": ""
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "1",
@@ -37,7 +40,8 @@
    ],
    "command": "(stub: inputs unknown, Tripo Agentic Canvas, operator to describe)",
    "gate": "P0 intake passes",
-   "operator": "generator account, terms, credits"
+   "operator": "generator account, terms, credits",
+   "scripts": []
   },
   {
    "step": "2",
@@ -50,7 +54,10 @@
    ],
    "command": "mhc new <N> --head <file> ...",
    "gate": "manifest written, go words dated",
-   "operator": "go words"
+   "operator": "go words",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "3",
@@ -64,7 +71,10 @@
    ],
    "command": "mhc run <N> --to P1q",
    "gate": "G0-01..20, G1-01..13, G1-Q01..Q11",
-   "operator": ""
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "4",
@@ -78,7 +88,11 @@
    ],
    "command": "mhc run <N> --to P1b",
    "gate": "G2-H.., G1-L, G3-01..06",
-   "operator": "groom go; bind click for a new groom"
+   "operator": "groom go; bind click for a new groom",
+   "scripts": [
+    "Scripts/mh_character/mhc.py",
+    "Scripts/mh_groom/mhg.py"
+   ]
   },
   {
    "step": "5a",
@@ -89,9 +103,12 @@
    "plugins": [
     "aachen-metahuman"
    ],
-   "command": "(agent-guided) + audit_garment.py",
+   "command": "Blender: audit_garment(mesh_name, rig_name) from the skill's scripts/ (a function, no CLI)",
    "gate": "audit clean",
-   "operator": "references, taste"
+   "operator": "references, taste",
+   "scripts": [
+    ".claude/skills/metahuman-garment/scripts/audit_garment.py"
+   ]
   },
   {
    "step": "5b",
@@ -104,7 +121,10 @@
    ],
    "command": "mho.py run <Outfit> --to fit [--wearer <N>]",
    "gate": "mho source, intake, fit PASS",
-   "operator": ""
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_outfit/mho.py"
+   ]
   },
   {
    "step": "5c",
@@ -117,7 +137,10 @@
    ],
    "command": "mhc run <N> --to P2o",
    "gate": "G2-W04, G2-W07",
-   "operator": "outfit go"
+   "operator": "outfit go",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "5d",
@@ -130,7 +153,10 @@
    ],
    "command": "proof_all.py <Outfit> [--wearer <N>]",
    "gate": "standing PASS (stretch 1.2 / longest edge 1.5 / hem 2.0 cm); motions REPORTED (lead 2026-12-07)",
-   "operator": "proof go words"
+   "operator": "proof go words",
+   "scripts": [
+    "Scripts/mh_outfit/proof_all.py"
+   ]
   },
   {
    "step": "6",
@@ -143,7 +169,10 @@
    ],
    "command": "mhj.py run <Piece>",
    "gate": "G2-W05",
-   "operator": ""
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_jewellery/mhj.py"
+   ]
   },
   {
    "step": "7",
@@ -156,7 +185,10 @@
    ],
    "command": "mhc run <N> --to P3r",
    "gate": "G2-W01..03, G3-01..09, GA-08",
-   "operator": "Creator / Assemble clicks if needed"
+   "operator": "Creator / Assemble clicks if needed",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "8",
@@ -169,7 +201,10 @@
    ],
    "command": "mhc set make hall; mhc run <N> --to P4a",
    "gate": "G4-S, G4-F, G4-A",
-   "operator": "peer ack for a level switch"
+   "operator": "peer ack for a level switch",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "9a",
@@ -180,9 +215,13 @@
    "plugins": [
     "aachen-character"
    ],
-   "command": "mhc run <N> --to P4t (route voice)",
+   "command": "mhc run <N> --to P4t (manifest performance.route = voice, or auto with a voice profile + line + ElevenLabs key)",
    "gate": "G4-T01..T12, G4-M01",
-   "operator": "ElevenLabs key, voice choice"
+   "operator": "ElevenLabs key, voice choice",
+   "scripts": [
+    "Scripts/mh_character/mhc.py",
+    "Content/Python/king_voice/run.py"
+   ]
   },
   {
    "step": "9b",
@@ -195,7 +234,10 @@
    ],
    "command": "take_intake.py pull / pair / analyze / review",
    "gate": "sync report, FAIL stops",
-   "operator": "phones, Trust, eye line"
+   "operator": "phones, Trust, eye line",
+   "scripts": [
+    "Scripts/rotrud_perf/take_intake.py"
+   ]
   },
   {
    "step": "9c",
@@ -208,7 +250,10 @@
    ],
    "command": "mocap_take.py \"<take>\"",
    "gate": "processed frames > 0, FACE + BODY, bone tracks >= 2",
-   "operator": "Windows PC + Fab plugin"
+   "operator": "Windows PC + Fab plugin",
+   "scripts": [
+    "Scripts/rotrud_perf/mocap_take.py"
+   ]
   },
   {
    "step": "10",
@@ -222,7 +267,10 @@
    ],
    "command": "mhc run <N> --to P7w",
    "gate": "G5-.., G7-H01..H11, G7-W01, G7-J01",
-   "operator": ""
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "11",
@@ -235,7 +283,10 @@
    ],
    "command": "mhc run <N> --to P9",
    "gate": "G6-.., G8-01..10, G9-01..15",
-   "operator": ""
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "12",
@@ -248,7 +299,10 @@
    ],
    "command": "board /c/<N> or mhc sign <N> --item review ...",
    "gate": "G9-14",
-   "operator": "the verdict"
+   "operator": "the verdict",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
   },
   {
    "step": "13",
@@ -262,8 +316,12 @@
     "aachen-ops"
    ],
    "command": "mhc cook-prep <N>; aura_release.py",
-   "gate": "G10-01..15; device 72.0 fps",
-   "operator": "the cook go; the Aura on USB"
+   "gate": "G10-01..15; the device pass at 72.0 fps is judged on the device (no code gate)",
+   "operator": "the cook go; the Aura on USB",
+   "scripts": [
+    "Scripts/mh_character/mhc.py",
+    "Scripts/androidxr/release/aura_release.py"
+   ]
   },
   {
    "step": "14",
@@ -274,9 +332,12 @@
    "plugins": [
     "aachen-character"
    ],
-   "command": "char4d.py from-mhc <N>; char4d.py plan <manifest>",
-   "gate": "plan resolves; _todo empty",
-   "operator": "ROM / idle / talk2 takes"
+   "command": "char4d.py from-mhc <N> --out <manifest>; char4d.py plan <manifest>; char4d.py check <manifest>",
+   "gate": "plan resolves; check: 0 missing scripts, 0 unknown flags; _todo empty",
+   "operator": "ROM / idle / talk2 takes",
+   "scripts": [
+    "Scripts/rotrud_splat/char4d.py"
+   ]
   },
   {
    "step": "15",
@@ -288,9 +349,13 @@
    "plugins": [
     "aachen-splat"
    ],
-   "command": "char4d.py run <manifest>",
+   "command": "char4d.py run <manifest> --machine local, on the machine that runs it (--machine <host> is broken: its remote copy lacks character_catalog since AachenUnreal 7dce3ef9e)",
    "gate": "region gate, window gate, pack_baked.py --verify",
-   "operator": "one heavy job per machine"
+   "operator": "one heavy job per machine",
+   "scripts": [
+    "Scripts/rotrud_splat/char4d.py",
+    "Scripts/rotrud_splat/probes/baked4d/pack_baked.py"
+   ]
   },
   {
    "step": "16",
@@ -303,7 +368,11 @@
    ],
    "command": "talking_head_video.py",
    "gate": "per-region dE report",
-   "operator": "the request"
+   "operator": "the request",
+   "scripts": [
+    "Scripts/androidxr/talking_head_video.py"
+   ]
   }
- ]
+ ],
+ "paths": "scripts: repo-relative to AachenUnreal origin/development; dry walk 2026-12-07 in AachenUnreal docs/metahuman/36 s8"
 }
