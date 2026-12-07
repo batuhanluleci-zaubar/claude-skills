@@ -8,6 +8,7 @@
     {"name": "aachen-splat", "source": "./plugins/aachen-splat", "description": "AachenUnreal 4D Gaussian splat characters: the MetaHuman-to-4D-splat route, the static splat pipeline, the quality gate protocol and compare-viewer links."},
     {"name": "aachen-metahuman", "source": "./plugins/aachen-metahuman", "description": "AachenUnreal MetaHumans in UE 5.8: new characters, heads from meshes, hair, garments, outfits, jewellery, mocap intake and solve, Android parity, asset review."},
     {"name": "aachen-video", "source": "./plugins/aachen-video", "description": "AachenUnreal video out of UE 5.8: stereoscopic VR180 for the XREAL Aura and the web, and Rotrud talking-head renders."},
-    {"name": "aachen-ops", "source": "./plugins/aachen-ops", "description": "AachenUnreal operations: ship a build to the Aura through the release store, run jobs on the Mac mini, start a session in a light worktree."}
+    {"name": "aachen-ops", "source": "./plugins/aachen-ops", "description": "AachenUnreal operations: ship a build to the Aura through the release store, run jobs on the Mac mini, start a session in a light worktree."},
+    {"name": "aachen-character", "source": "./plugins/aachen-character", "description": "AachenUnreal: a new character from a head file to the Aura and the 4D splat - the entry skill, the pipeline order, and the head-source, garment hand-off, cloth, voice and splat-link skills. Needs aachen-metahuman, aachen-splat, aachen-ops and aachen-video installed."}
   ]
 }

@@ -19,7 +19,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="batuhanluleci-zaubar/claude-skills"
-plugins=(lead aura-video aachen-splat aachen-metahuman aachen-video aachen-ops)
+plugins=(lead aura-video aachen-splat aachen-metahuman aachen-video aachen-ops aachen-character)
 vendor=""
 vendor_skills=()   # pairs "<plugin,...>|<dir>"
 while [[ $# -gt 0 ]]; do
