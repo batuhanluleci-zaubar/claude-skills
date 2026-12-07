@@ -7,10 +7,12 @@ never read back by the lead. Commands (all print compact text):
   init [--repo PATH] [--lead NAME] [--budget N]     create .lead/ (resume if it exists)
   add ID k=v ...      a task row. keys: task branch base wt (path or host:path) session model effort class machine
                       status eta (HH:MM or ISO) paths (a,b) watch (log:PATH;proc:PATTERN;cmd:COMMAND) wave size next
+                      tracker (the task's id in the tracker, e.g. an Asana gid: references/tracker.md)
   set ID k=v ...      update a row (status: planned running reported changes gated merged dropped parked)
   pick ID|CLASS [rounds]  model and effort for a class (read docs code multi design), one class up per failed round
   queue ID [why]      a start that was refused (notification turn): flushed at the next turn that may start
   started ID session=local_...   take ID off the queue, status running
+  tracked ID          a comment was written on ID's tracker task now (the tick's TRACKER flag counts from it)
   lock NAME owner=ID [until=HH:MM] | unlock NAME
   note|decide|backlog|ruled TEXT   learning / user decision waiting / backlog arm / parked finding with ruling
   done KIND N         remove entry N (1-based) from decide|backlog
@@ -34,6 +36,7 @@ ACTIVE = {"running", "reported", "changes"}
 SILENT_MIN = int(os.environ.get("SILENT_MIN", "45"))
 DIRTY_MIN = int(os.environ.get("DIRTY_MIN", "60"))
 BIG_LINES = int(os.environ.get("BIG_LINES", "100"))
+TRACKER_MIN = int(os.environ.get("TRACKER_MIN", "120"))   # a running task's tracker comment may be this old (references/tracker.md)
 SESS_ROOT = os.environ.get("LEAD_SESSIONS_DIR",
                            os.path.expanduser("~/Library/Application Support/Claude/claude-code-sessions"))
 PROJ_ROOT = os.environ.get("LEAD_PROJECTS_DIR", os.path.expanduser("~/.claude/projects"))
@@ -395,6 +398,9 @@ def tick(sd, st, argv):
         eta = parse_eta(r.get("eta"))
         if eta and now() > eta and r.get("status") == "running":
             flags.append(f"ETA {r.get('eta')} passed: status + new ETA")
+        last_c = r.get("tracked_at") or r.get("since")
+        if r.get("tracker") and r.get("status") == "running" and last_c and now() - float(last_c) > TRACKER_MIN * 60:
+            flags.append(f"TRACKER {int((now() - float(last_c)) // 60)}m without a comment on {r['tracker']}: comment now, then `lead.py tracked {rid}`")
         name = rid + (f" {r['task'][:24]}" if r.get("task") else "")
         mdl = (r.get("model", "").replace("claude-", "").split("-")[0] + "/" + r.get("effort", "")[:3]) if r.get("model") else ""
         head = f"{name} [{r.get('status', '?')}{' ' + mdl if mdl else ''}{' @' + r['_host'] if r['_host'] != 'local' else ''}]"
@@ -448,7 +454,7 @@ def tick(sd, st, argv):
 # ---------- views ----------
 
 def row_line(rid, r):
-    keys = ["task", "status", "branch", "base", "session", "model", "effort", "machine", "eta", "next"]
+    keys = ["task", "status", "branch", "base", "session", "model", "effort", "machine", "eta", "next", "tracker"]
     return f"{rid}: " + " ".join(f"{k}={r[k]}" for k in keys if r.get(k))
 
 
@@ -534,6 +540,7 @@ def main(argv):
         if cmd == "add" and "model" not in vals and "class" in vals:
             vals["model"], vals["effort"] = pick_model(vals["class"])
         if vals.get("status") == "running" and row.get("status") != "running":
+            row["since"] = now()
             st["spent"] = st.get("spent", 0) + {"S": 1, "M": 2, "L": 4}.get(row.get("size", vals.get("size", "M")), 2)
         row.update(vals); save(sd, st); event(sd, f"{cmd} {rid} {vals}")
         print(row_line(rid, row)); return 0
@@ -547,9 +554,16 @@ def main(argv):
         st["pending"] = [x for x in st["pending"] if x["id"] != rid]
         row = st["rows"].setdefault(rid, {})
         if row.get("status") != "running":
+            row["since"] = now()
             st["spent"] = st.get("spent", 0) + {"S": 1, "M": 2, "L": 4}.get(row.get("size", "M"), 2)
         row.update(vals); row["status"] = "running"; save(sd, st); event(sd, f"started {rid} {vals}")
         print(row_line(rid, row)); return 0
+    if cmd == "tracked":
+        row = st["rows"].get(rest[0]) if rest else None
+        if row is None:
+            print(f"no row {rest[0] if rest else ''}"); return 2
+        row["tracked_at"] = now(); save(sd, st); event(sd, f"tracked {rest[0]} {' '.join(rest[1:])}")
+        print(f"tracked {rest[0]} at {hhmm()}" + (f" ({row['tracker']})" if row.get("tracker") else " (no tracker= on the row)")); return 0
     if cmd == "lock":
         name, vals = rest[0], kv(rest[1:])
         vals["since"] = hhmm(); st["locks"][name] = vals; save(sd, st); event(sd, f"lock {name} {vals}")

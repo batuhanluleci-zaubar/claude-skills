@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-06 02:55"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-07 14:06"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -22,6 +22,7 @@ Steps of one change that must land together are one task.
 | a flagged tick line | `checkpoint.md`, once per context | |
 | report, review, gate, merge | `review-merge.md` | `drift.py` |
 | the user asks for more checking, criticism or a critic | `checkpoint.md` | `lead.py tick --all` |
+| intake, every wake with a state change, a `TRACKER` flag | `tracker.md` | `lead.py add ... tracker=<gid>`, `lead.py tracked` |
 | something broke | `failures.md` | |
 | resume, handoff, state rules | `state.md` | `lead.py resume` / `handoff` |
 | no `.claude/lead-profile.md` | `profile-template.md` | |
@@ -48,6 +49,8 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
   lead's to restart in the same turn (answer it, re-brief it, or replace it with a fresh worker on the same branch).
   "Waiting for the user" is never a status the lead reports for something the lead can decide. Idle workers get
   work that needs no shared machine (research, design, code reading) or are archived; none sits idle across two wakes.
+- The tracker is part of leading (`tracker.md`): every row linked, a comment in the wake that changed its state, none
+  older than 2 h on a running task; creating a task or subtask is the user's yes (autonomous: `lead.py decide`).
 - A release branch equals a device-tested build: device-test the integrated tree before the default branch moves.
 - Every GPU or device timing on a shared machine holds a slot (`lead.py lock`) and is labelled with machine and busy
   state; jobs are found by full command line (`ps` args, `pgrep -f`), wait loops match a NEW done line.
