@@ -5,7 +5,7 @@ updates from here.
 
 | Path | What |
 | --- | --- |
-| `src/<name>/skill/` | **the source** of a one-skill plugin (`lead`, `aura-video`): `SKILL.md`, `references/`, `scripts/`, `evals/`. Edit here. |
+| `src/<name>/skill/` | **the source** of a one-skill plugin (`lead`, `aura-video`, `summary`): `SKILL.md`, `references/`, `scripts/`, `evals/`. Edit here. |
 | `src/<name>/skills/<skill>/` + `src/<name>/plugin.json` | **the source** of a several-skill plugin (`aachen-*`) and its manifest (name, description) |
 | `src/<name>/plugin/` | plugin-level source files (hooks) that sit beside the skill in the published plugin |
 | `plugins/<name>/` | **the published plugin** Claude Code and claude.ai install: a stamped copy. Never edit by hand. |
@@ -127,4 +127,4 @@ User-level `~/.claude/skills/` (not moved in this change):
 | unity-mcp-skill | 156 KB | 2026-11-05 | third party (MCP for Unity sync) | leave |
 | synced | 16.7 MB | - | claude.ai's synced copies, app-managed | leave; never edit |
 
-Already here: `lead` (general), `aura-video` (Aura, general enough for any Aura repo).
+Already here: `lead` (general), `aura-video` (Aura, general enough for any Aura repo), `summary` (general: one-screen status of the tracker tasks and running work).

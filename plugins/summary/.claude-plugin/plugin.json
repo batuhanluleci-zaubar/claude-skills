@@ -1,0 +1,8 @@
+{
+  "name": "summary",
+  "description": "Status summary of everything in flight.",
+  "author": {
+    "name": "Zaubar"
+  },
+  "version": "2026.101.1"
+}
