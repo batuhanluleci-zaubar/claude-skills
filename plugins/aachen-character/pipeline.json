@@ -1,0 +1,378 @@
+{
+ "schema": 1,
+ "plugin": "aachen-character",
+ "source": "AachenUnreal docs/metahuman/36-character-plugin-layout.md s3 (lead ruling 2026-12-07)",
+ "requires": [
+  "aachen-metahuman",
+  "aachen-splat",
+  "aachen-ops",
+  "aachen-video"
+ ],
+ "rule": "no stage starts while the previous gate is not PASS or WAIVED with dated words",
+ "stubs": [
+  "character-head-source"
+ ],
+ "steps": [
+  {
+   "step": "0",
+   "stage": "machine ready",
+   "skills": [
+    "metahuman-character"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc doctor",
+   "gate": "no FAIL",
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "1",
+   "stage": "head file",
+   "skills": [
+    "character-head-source"
+   ],
+   "plugins": [
+    "aachen-character"
+   ],
+   "command": "(stub: inputs unknown, Tripo Agentic Canvas, operator to describe)",
+   "gate": "P0 intake passes",
+   "operator": "generator account, terms, credits",
+   "scripts": []
+  },
+  {
+   "step": "2",
+   "stage": "manifest",
+   "skills": [
+    "metahuman-character"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc new <N> --head <file> ...",
+   "gate": "manifest written, go words dated",
+   "operator": "go words",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "3",
+   "stage": "P0, P1a, P1q",
+   "skills": [
+    "metahuman-character",
+    "metahuman-from-mesh"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc run <N> --to P1q",
+   "gate": "G0-01..20, G1-01..13, G1-Q01..Q11",
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "4",
+   "stage": "P2h hair, P1b build",
+   "skills": [
+    "metahuman-groom",
+    "metahuman-character"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc run <N> --to P1b",
+   "gate": "G2-H.., G1-L, G3-01..06",
+   "operator": "groom go; bind click for a new groom",
+   "scripts": [
+    "Scripts/mh_character/mhc.py",
+    "Scripts/mh_groom/mhg.py"
+   ]
+  },
+  {
+   "step": "5a",
+   "stage": "garment authored in Blender",
+   "skills": [
+    "metahuman-garment"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "Blender: audit_garment(mesh_name, rig_name) from the skill's scripts/ (a function, no CLI)",
+   "gate": "audit clean",
+   "operator": "references, taste",
+   "scripts": [
+    ".claude/skills/metahuman-garment/scripts/audit_garment.py"
+   ]
+  },
+  {
+   "step": "5b",
+   "stage": "hand-off into outfits.json",
+   "skills": [
+    "character-garment-handoff"
+   ],
+   "plugins": [
+    "aachen-character"
+   ],
+   "command": "mho.py run <Outfit> --to fit [--wearer <N>]",
+   "gate": "mho source, intake, fit PASS",
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_outfit/mho.py"
+   ]
+  },
+  {
+   "step": "5c",
+   "stage": "P2o outfit (CA -> OA -> WI)",
+   "skills": [
+    "metahuman-outfit"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc run <N> --to P2o",
+   "gate": "G2-W04, G2-W07",
+   "operator": "outfit go",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "5d",
+   "stage": "cloth proof per motion",
+   "skills": [
+    "character-cloth-check"
+   ],
+   "plugins": [
+    "aachen-character"
+   ],
+   "command": "proof_all.py <Outfit> [--wearer <N>]",
+   "gate": "standing PASS (stretch 1.2 / longest edge 1.5 / hem 2.0 cm); motions REPORTED (lead 2026-12-07)",
+   "operator": "proof go words",
+   "scripts": [
+    "Scripts/mh_outfit/proof_all.py"
+   ]
+  },
+  {
+   "step": "6",
+   "stage": "P2j jewellery",
+   "skills": [
+    "metahuman-jewellery"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhj.py run <Piece>",
+   "gate": "G2-W05",
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_jewellery/mhj.py"
+   ]
+  },
+  {
+   "step": "7",
+   "stage": "P2w, P3a, P3r",
+   "skills": [
+    "metahuman-character"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc run <N> --to P3r",
+   "gate": "G2-W01..03, G3-01..09, GA-08",
+   "operator": "Creator / Assemble clicks if needed",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "8",
+   "stage": "P4l, P4f, P4a",
+   "skills": [
+    "metahuman-character"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc set make hall; mhc run <N> --to P4a",
+   "gate": "G4-S, G4-F, G4-A",
+   "operator": "peer ack for a level switch",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "9a",
+   "stage": "P4t voice",
+   "skills": [
+    "metahuman-voice"
+   ],
+   "plugins": [
+    "aachen-character"
+   ],
+   "command": "mhc run <N> --to P4t (manifest performance.route = voice, or auto with a voice profile + line + ElevenLabs key)",
+   "gate": "G4-T01..T12, G4-M01",
+   "operator": "ElevenLabs key, voice choice",
+   "scripts": [
+    "Scripts/mh_character/mhc.py",
+    "Content/Python/king_voice/run.py"
+   ]
+  },
+  {
+   "step": "9b",
+   "stage": "iPhone take intake",
+   "skills": [
+    "mocap-take-intake"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "take_intake.py pull / pair / analyze / review",
+   "gate": "sync report, FAIL stops",
+   "operator": "phones, Trust, eye line",
+   "scripts": [
+    "Scripts/rotrud_perf/take_intake.py"
+   ]
+  },
+  {
+   "step": "9c",
+   "stage": "take solve into the sequence",
+   "skills": [
+    "metahuman-mocap"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mocap_take.py \"<take>\"",
+   "gate": "processed frames > 0, FACE + BODY, bone tracks >= 2",
+   "operator": "Windows PC + Fab plugin",
+   "scripts": [
+    "Scripts/rotrud_perf/mocap_take.py"
+   ]
+  },
+  {
+   "step": "10",
+   "stage": "P5, P7h, P7w device port",
+   "skills": [
+    "metahuman-character",
+    "metahuman-android-parity"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc run <N> --to P7w",
+   "gate": "G5-.., G7-H01..H11, G7-W01, G7-J01",
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "11",
+   "stage": "P6p, P6f, P8, P9",
+   "skills": [
+    "metahuman-character"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "mhc run <N> --to P9",
+   "gate": "G6-.., G8-01..10, G9-01..15",
+   "operator": "",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "12",
+   "stage": "review",
+   "skills": [
+    "metahuman-character"
+   ],
+   "plugins": [
+    "aachen-metahuman"
+   ],
+   "command": "board /c/<N> or mhc sign <N> --item review ...",
+   "gate": "G9-14",
+   "operator": "the verdict",
+   "scripts": [
+    "Scripts/mh_character/mhc.py"
+   ]
+  },
+  {
+   "step": "13",
+   "stage": "P10, cook, device pass",
+   "skills": [
+    "metahuman-character",
+    "aura-ship"
+   ],
+   "plugins": [
+    "aachen-metahuman",
+    "aachen-ops"
+   ],
+   "command": "mhc cook-prep <N>; aura_release.py",
+   "gate": "G10-01..15; the device pass at 72.0 fps is judged on the device (no code gate)",
+   "operator": "the cook go; the Aura on USB",
+   "scripts": [
+    "Scripts/mh_character/mhc.py",
+    "Scripts/androidxr/release/aura_release.py"
+   ]
+  },
+  {
+   "step": "14",
+   "stage": "splat hand-off",
+   "skills": [
+    "character-to-splat-handoff"
+   ],
+   "plugins": [
+    "aachen-character"
+   ],
+   "command": "char4d.py from-mhc <N> --out <manifest>; char4d.py plan <manifest>; char4d.py check <manifest>",
+   "gate": "plan resolves; check: 0 missing scripts, 0 unknown flags; _todo empty",
+   "operator": "ROM / idle / talk2 takes",
+   "scripts": [
+    "Scripts/rotrud_splat/char4d.py"
+   ]
+  },
+  {
+   "step": "15",
+   "stage": "4D splat S0-S12",
+   "skills": [
+    "character-4d-splat",
+    "splat-gate"
+   ],
+   "plugins": [
+    "aachen-splat"
+   ],
+   "command": "char4d.py run <manifest> --machine local, on the machine that runs it (--machine <host> is broken: its remote copy lacks character_catalog since AachenUnreal 7dce3ef9e)",
+   "gate": "region gate, window gate, pack_baked.py --verify",
+   "operator": "one heavy job per machine",
+   "scripts": [
+    "Scripts/rotrud_splat/char4d.py",
+    "Scripts/rotrud_splat/probes/baked4d/pack_baked.py"
+   ]
+  },
+  {
+   "step": "16",
+   "stage": "video (only on request)",
+   "skills": [
+    "talking-head-video"
+   ],
+   "plugins": [
+    "aachen-video"
+   ],
+   "command": "talking_head_video.py",
+   "gate": "per-region dE report",
+   "operator": "the request",
+   "scripts": [
+    "Scripts/androidxr/talking_head_video.py"
+   ]
+  }
+ ],
+ "paths": "scripts: repo-relative to AachenUnreal origin/development; dry walk 2026-12-07 in AachenUnreal docs/metahuman/36 s8"
+}
