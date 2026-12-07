@@ -18,8 +18,9 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo="batuhanluleci-zaubar/claude-skills"
-plugins=(lead aura-video aachen-splat aachen-metahuman aachen-video aachen-ops aachen-character)
+repo="${ZS_REPO:-batuhanluleci-zaubar/claude-skills}"
+# ZS_PLUGINS / ZS_REPO: the test (tests/publish_test.sh) runs this script on a scratch repository with its own plugins
+read -r -a plugins <<< "${ZS_PLUGINS:-lead aura-video aachen-splat aachen-metahuman aachen-video aachen-ops aachen-character}"
 vendor=""
 vendor_skills=()   # pairs "<plugin,...>|<dir>"
 while [[ $# -gt 0 ]]; do
@@ -180,8 +181,20 @@ if [[ "$(gh pr view -R "$repo" "$branch" --json state -q .state 2>/dev/null)" !=
   gh pr create -R "$repo" -B main -H "$branch" -t "$title" \
     -b "Published by publish.sh from src/. A version bump triggers the claude.ai organization sync." >/dev/null
 fi
-gh pr merge -R "$repo" "$branch" --squash --delete-branch >/dev/null
-git checkout -q main
-git pull -q --ff-only
+# No --delete-branch: gh would then switch this checkout to main itself, which fails in a worktree while main is checked
+# out in another one (rc 128 after the merge had landed, 2026-12-07). The remote branch is deleted here instead.
+gh pr merge -R "$repo" "$branch" --squash >/dev/null
+git push -q origin --delete "$branch" 2>/dev/null || true
+git fetch -q origin main
+here="$(git rev-parse --show-toplevel)"
+main_at="$(git worktree list --porcelain | awk -v h="$here" '/^worktree /{w=substr($0, 10)} /^branch refs\/heads\/main$/{if (w != h) print w}')"
+if [[ -n "$main_at" ]]; then
+  # main lives in another worktree (the marketplace clone): leave that tree alone, park this one on the merged main
+  git checkout -q --detach origin/main
+  echo "zaubar-skills: main is checked out in $main_at (left as it is; Claude Code's marketplace update or 'git -C $main_at pull --ff-only' moves it)"
+else
+  git checkout -q main
+  git pull -q --ff-only
+fi
 git branch -q -D "$branch" 2>/dev/null || true
-echo "zaubar-skills: merged $(git rev-parse --short HEAD) v$version (from $source_commit)"
+echo "zaubar-skills: merged $(git rev-parse --short origin/main) v$version (from $source_commit)"

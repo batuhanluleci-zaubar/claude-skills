@@ -11,6 +11,7 @@ updates from here.
 | `plugins/<name>/` | **the published plugin** Claude Code and claude.ai install: a stamped copy. Never edit by hand. |
 | `.claude-plugin/marketplace.json` | the marketplace `zaubar-skills` |
 | `publish.sh` | copies `src/` into `plugins/`, stamps the version, lands everything through one pull request |
+| `tests/publish_test.sh` | publish.sh end to end on a scratch repository with stub `gh` / `claude`: from a worktree and from the main clone |
 
 ## Changing a skill
 
@@ -19,6 +20,7 @@ git checkout -b change/<topic>          # from an up-to-date main
 # edit src/lead/skill/...
 git add -- src && git commit -m "lead: <what is true now>"
 ./publish.sh                            # stamps plugins/, opens the PR, squash-merges it, returns to main
+                                        # (from a worktree while main is checked out elsewhere: parks on origin/main)
 ```
 
 `publish.sh` publishes what is COMMITTED on the current branch, refuses a dirty tree, bumps `version` in `plugin.json`
