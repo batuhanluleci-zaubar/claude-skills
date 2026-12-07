@@ -1,8 +1,8 @@
 {
   "name": "summary",
-  "description": "Status summary of everything in flight.",
+  "description": "Status summary of everything in flight: one row per tracker task (Asana) with its state and next step, what closed today, the risks with numbers, and what waits on the user. Use for 'summary yap', 'nasıl gidiyor', 'taskler ne durumda', 'status', 'where are we', in a lead session or any session that has a tracker or running work.",
   "author": {
     "name": "Zaubar"
   },
-  "version": "2026.101.1"
+  "version": "2026.1207.180824"
 }
