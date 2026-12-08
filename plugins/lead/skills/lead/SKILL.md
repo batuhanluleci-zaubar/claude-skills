@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-07 14:06"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-08 22:48"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -45,6 +45,11 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
 - Autonomous mode ("work autonomously", "do not ask", or the profile says so): no questions, no buttons; it grants no
   permission. Every ask (permissions, a 100 % budget stop, what needs the user's hands) becomes `lead.py decide` and
   is listed once.
+- Full delegation ("nothing waits on my approval", "you decide everything", or the profile says so): every decision
+  is the lead's - deploys, distribution of a device-proven build, merges into the shared branch, deleting or moving
+  data to free disk, tracker updates, choosing between results. Decide, `lead.py decide`, act, report; never list it
+  as waiting on the user. It cannot delegate what the system rules forbid outright (passwords, accounts, money) or
+  what the repo reserves by name (e.g. its default branch on the user's word).
 - The lead keeps its workers moving and never hands that to the user: a worker that stops, waits or refuses is the
   lead's to restart in the same turn (answer it, re-brief it, or replace it with a fresh worker on the same branch).
   "Waiting for the user" is never a status the lead reports for something the lead can decide. Idle workers get
