@@ -10,7 +10,8 @@
    device) into a brief before this list is read; a machine the profile lacks is added to it (`machines.md`).
 3. `scripts/preflight.sh [--hosts h1,h2]`: a dirty main checkout or `MERGE_HEAD` (another lead; never touch it), open
    worktrees and branches, disk, cores, memory, API budget.
-4. `scripts/lead.py init --lead "<your ListAgents name>" --budget <N> --cap <building workers>`. If `.lead/` exists it
+4. `scripts/lead.py init --lead "<your ListAgents name>" --budget-usd <USD per day> --cap <building workers>
+   [--risk "<globs>"]`. If `.lead/` exists it
    prints the state instead: you are resuming (`state.md`).
 
 ## Intake: one row per task
@@ -24,8 +25,10 @@ size (S, M, L), cost (`docs`, `research`, `build`, `device`, `paid`), class (`re
 - A change of direction (language, framework, dependency, licence, architecture) becomes a docs-only task ending in a
   decision record "Proposed"; dependents wait or assume the current direction and say so.
 - Collect user decisions in one list (`lead.py decide`); decide the rest and write the reason in the brief.
-- Token budget at intake (`--budget`): the tasks' sizes, S = 1, M = 2, L = 4 worker-sessions. `lead.py` counts a
-  start against it; the tick warns at 80 % (cut the optional tracks, one line) and 100 % (start nothing, ask).
+- Token budget at intake (`--budget-usd`, per day): API-list dollars, read from the sessions' transcripts
+  (`lead.py budget` shows today's spend per row). The tick warns at 80 % (cut the optional tracks, one line) and 100 %
+  (start nothing, ask). The old `--budget` points (S = 1, M = 2, L = 4 per start) remain a fallback and count starts,
+  not tokens.
 
 ## Unit
 
