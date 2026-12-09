@@ -85,8 +85,8 @@ check "budget counted on start" "budget=6/6" "$res"
 check "pick moves up one class per failed round" "claude-opus-5-5 medium" "$($L pick code 1)"
 $L budget ack >/dev/null; out=$($L tick)
 nocheck "budget ack silences BUDGET" "! BUDGET" "$out"; check "acknowledged budget line" "budget [0-9]+% .*acknowledged at" "$out"
-$L loop "60-s take under 2 h" until=23:59 measure="take wall h" >/dev/null; $L set B status=running >/dev/null
-out=$($L tick); check "loop shown with its end" "loop until 23:59: 60-s take under 2 h" "$out"
+$L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null; $L set B status=running >/dev/null
+out=$($L tick); check "loop shown with its end" "loop until 23:59: 60-s take <= 2 h" "$out"
 check "CRITIC flag in a loop without a critic" "CRITIC none" "$out"
 $L add K task=critic session=local_bbb status=running critic=1 >/dev/null
 out=$($L tick); nocheck "a running critic stays quiet" "! CRITIC" "$out"

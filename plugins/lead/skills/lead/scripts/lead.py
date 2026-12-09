@@ -621,8 +621,9 @@ def main(argv):
     if cmd == "loop":
         if rest and rest[0] == "off":
             st.pop("loop", None); save(sd, st); event(sd, "loop off"); print("loop off"); return 0
-        vals = kv([a for a in rest if "=" in a])
-        goal = " ".join(a for a in rest if "=" not in a)
+        iskv = lambda a: re.match(r"^(until|measure)=", a)   # a goal may itself carry '=' ("<= 4 h")
+        vals = kv([a for a in rest if iskv(a)])
+        goal = " ".join(a for a in rest if not iskv(a))
         if not goal or not vals.get("until"):
             print("loop GOAL until=HH:MM [measure=TEXT]: the lead sets the end itself"); return 2
         st["loop"] = {"goal": goal, "since": hhmm(), **vals}; save(sd, st); event(sd, f"loop {st['loop']}")
