@@ -86,11 +86,13 @@ check "pick moves up one class per failed round" "claude-opus-5-5 medium" "$($L 
 $L budget ack >/dev/null; out=$($L tick)
 nocheck "budget ack silences BUDGET" "! BUDGET" "$out"; check "acknowledged budget line" "budget [0-9]+% .*acknowledged at" "$out"
 $L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null; $L set B status=running >/dev/null
-out=$($L tick); check "loop shown with its end" "loop until 23:59: 60-s take <= 2 h" "$out"
+out=$($L tick); check "loop shown with its end" "loop until [0-9-]+T23:59:00: 60-s take <= 2 h" "$out"
 check "CRITIC flag in a loop without a critic" "CRITIC none" "$out"
 $L add K task=critic session=local_bbb status=running critic=1 >/dev/null
 out=$($L tick); nocheck "a running critic stays quiet" "! CRITIC" "$out"
-$L loop "past goal" until=00:00 >/dev/null; out=$($L tick); check "LOOP END past its time" "LOOP END 00:00" "$out"
+$L loop "past goal" until=2000-01-01T00:00:00 >/dev/null; out=$($L tick); check "LOOP END past its time" "LOOP END 2000-01-01" "$out"
+h=$(date -v-1H +%H:%M 2>/dev/null || date -d "-1 hour" +%H:%M); $L loop "overnight" until=$h >/dev/null
+out=$($L tick); nocheck "an HH:MM end before now means tomorrow" "LOOP END" "$out"
 $L loop off >/dev/null; $L set K status=dropped >/dev/null; $L set B status=merged archived=1 >/dev/null
 out=$(bash "$S/checkpoint.sh" --repo "$T/main" "feature/a@$base=$T/wt-a"); check "checkpoint.sh spec mode" "A|feature/a .*top src/a/x.py" "$out"
 w=$(printf '{"tasks":[{"id":"A","paths":["a"],"class":"read"},{"id":"B","paths":["b"],"class":"design"}]}' | python3 "$S/waves.py")
