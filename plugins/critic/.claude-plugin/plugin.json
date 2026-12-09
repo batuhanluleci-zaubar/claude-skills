@@ -1,8 +1,8 @@
 {
   "name": "critic",
-  "description": "A standing critic for measured results: attacks the measurement before the conclusion and returns ranked findings with a verdict, evidence and the cheapest settling test.",
+  "description": "A standing critic for measured results: attacks a claim's measurement before its conclusion - noise floor, sample size and coverage, the right gate, the right baseline, modelled vs measured, recomputed projections - and returns ranked findings, each with a verdict (holds / weak / wrong), its evidence and the cheapest test that settles it. One round on demand, or standing beside a lead loop (a round per new result, at least every two hours). Use for 'critic', 'eleştirmen', 'eleştir', 'is this result real', 'check the numbers', 'sanity-check the claims', before a result is adopted, merged, reported to a client or used to plan.",
   "author": {
     "name": "Zaubar"
   },
-  "version": "2026.1209.0"
+  "version": "2026.1209.140251"
 }
