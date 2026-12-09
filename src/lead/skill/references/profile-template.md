@@ -17,7 +17,7 @@ not apply, fill the rest.
 - Repo scanners the review must see clean: `<commands>`
 
 - Other machines for `scripts/preflight.sh --hosts`: `<host1,host2>` (or none)
-- Batch token budget default: `<N worker-sessions>` (or the skill's S = 1, M = 2, L = 4)
+- Token budget default: `<USD per day, API-list price>` (`lead.py init --budget-usd`); risk globs for BIG: `<*.usf,*.cu,...>`
 - Models: `strongest=<id>` (default the Opus id); the lead may switch its own model: yes/no
 
 ## Places

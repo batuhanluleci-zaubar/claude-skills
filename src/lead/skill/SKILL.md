@@ -8,8 +8,10 @@ description: "Run several independent tasks in parallel: wave plan, one worker p
 You plan, brief, review, gate, merge and report; workers (sessions, subagents, cloud runs) write the code. For two or
 more tasks, a backlog, "lead this", "in parallel", "work autonomously". One task, or a few tool calls: do it yourself.
 
-**Go or no-go.** A multi-agent run costs about 15 times a chat's tokens and pays only for independent tasks. After
-intake run `scripts/waves.py`: verdict `serial` -> do the chain yourself or give it to one worker, say so in one line.
+**Go or no-go.** A multi-agent run costs many times a chat's tokens (about 15x in Anthropic's write-up of its
+multi-agent research system [P]; this repo's own figure: `lead.py budget` per worker) and pays only for independent
+tasks. After intake run `scripts/waves.py`: verdict `serial` -> do the chain yourself or give it to one worker, say so
+in one line.
 Steps of one change that must land together are one task.
 
 ## Read only at the step
@@ -20,7 +22,7 @@ Steps of one change that must land together are one task.
 | brief, start | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
 | every wake | nothing: the tick is the checkpoint | `lead.py tick` |
 | a flagged tick line | `checkpoint.md`, once per context | |
-| report, review, gate, merge | `review-merge.md` | `drift.py` |
+| report, review, gate, merge | `review-merge.md` | `lead.py review`, `drift.py` |
 | the user asks for more checking, criticism or a critic | `checkpoint.md` | `lead.py tick --all` |
 | intake, every wake with a state change, a `TRACKER` flag | `tracker.md` | `lead.py add ... tracker=<gid>`, `lead.py tracked` |
 | something broke | `failures.md` | |
@@ -29,7 +31,8 @@ Steps of one change that must land together are one task.
 
 Scripts are in this skill's `scripts/`. State lives in `<main checkout>/.lead/state.json` (git-excluded), written
 only by `lead.py`: one row per task, pending starts, locks, decisions, backlog. Never re-read briefs, ledgers or
-handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
+handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open rows in full, counts for the rest;
+`lead.py show` for every row).
 
 ## Hard rules
 
@@ -40,6 +43,9 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
 - Never two writers on the same files. Never destructive git (`reset --hard`, `push --force`, `clean -fdx`,
   `branch -D` of unmerged work) in a checkout another session uses.
 - A worker's report is a claim until you read its diff (against the recorded base, never `HEAD~1`) and saw the gate.
+  `lead.py review <id>` prints the diff since the base or the last review and records the tip you read; `gated` and
+  `merged` are refused unless that tip is still the branch tip and `gate=` names the check and its result
+  (`force=<reason>` overrides, logged). The tick flags `UNREVIEWED` when a branch moves after its review.
 - Decide the mechanics yourself: worktrees, worker count, machines, splits, re-plans, disk. Ask only for the user's
   decisions (direction, product, money, accounts, someone else's machine) and permissions the repo does not grant.
 - Autonomous mode ("work autonomously", "do not ask", or the profile says so): no questions, no buttons; it grants no
@@ -65,11 +71,14 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
 - Chat: the user's language, caveman. Result first, one line per event (start, merge, failure with its number,
   decision needed); tables only for the wave plan; exact paths, commits and numbers. Files stay English.
 - Read once. Diffs: `--stat`, then only the hunks that carry risk.
-- **The lead never reads an image, screenshot or video frame**: one image costs more than ten checkpoints. A
+- **The lead never reads an image, screenshot or video frame** [R policy: an image stays in the context and is
+  re-read on every later call; not measured against a tick]. A
   subagent (`lead.py pick read`) looks and returns one verdict line.
 - **Model and effort in every start call**, from the task's class (`waves.py` prints them, `lead.py pick`):
-  read -> haiku/low, docs -> sonnet/low, code -> sonnet/medium, multi -> opus/medium, design -> strongest/high. One
-  class up per failed review round; down when the work turned simple. Never omit them (the worker inherits yours).
+  read -> haiku/low, docs -> sonnet/low, code -> sonnet/medium, multi -> opus/medium, design -> strongest/high (a
+  critic is `design`). One class up per failed review round (`rounds=` on the row); down when the work turned simple.
+  Never omit them (the worker inherits yours). The classes are policy [R]: each row records `rounds=` and
+  `outcome=`, and a start off the pick is logged (`pick-override`, give `why=`) so the fit can be measured.
 - **The lead's own model** follows its phase: planning an architecture batch -> the strongest; leading (rulings,
   reviews, merges) -> opus/medium; only long runs left to watch -> sonnet/medium. At a phase change switch with
   `set_session_model` on your own session where the surface and the profile allow it, else ask the user in one line.
@@ -84,7 +93,8 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
    start: start.
 3. **Brief and start** every ready task in the same turn, across machines: commit the TASKS file, start each worker
    (`surfaces.md`), `lead.py add` each row with branch, base commit, session id, model, class, paths, ETA and what to
-   watch (`log:`, `proc:`). A start the surface refuses (a turn begun by a notification or another session):
+   watch (`log:`, `proc:`, `cmd:`, or `watch=none`; a running row without one is refused). The tick also finds jobs on
+   its own: processes in the worktree, command lines naming it, screens named after the row. A start the surface refuses (a turn begun by a notification or another session):
    `lead.py queue <id>`; the first turn that may start sessions (the user's) flushes the queue before anything else.
 4. **Wake** (a worker's message, a turn-end note, a timed wake, a final subagent notification, a user message while
    workers run; a non-final progress notification gets no call): the FIRST call is
@@ -93,7 +103,8 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
    checkpoint: the tick is. Timed fallback: `ScheduleWakeup` with the prompt `lead.py wake` prints (never
    `/lead:lead`, which reloads this file), 1800 s; 900 s while a job under an hour runs.
 5. **Fill capacity** at every wake: an idle machine and a ready backlog item (`! CAPACITY`) -> start the arm in the
-   same turn, unasked, until capacity or 80 % of the token budget.
+   same turn, unasked, until capacity or 80 % of the token budget (`lead.py budget usd=<per day>`: API-list dollars
+   read from the sessions' transcripts; without it the tick falls back to start points and says so).
    **Blocked is not idle**: when every ready arm waits on one scarce resource (a GPU, a device, the editor) and CPU
    is free, the lead does not just wait. In that turn it starts the light work that moves the goal (`checkpoint.md`,
    "Blocked on a slot"): a critic on the last result, research on the wall in the way, a pre-mortem of the queued
@@ -105,7 +116,8 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
    The lead sets the run's end when the user leaves it open and records it (`lead.py loop`).
    Such a run keeps a **standing critic** (`checkpoint.md`, row `critic=1`): a round on every new result and at least every two
    hours, measurement first, findings sent to the owning worker in the same turn.
-6. **Review, gate, merge** each report as `review-merge.md` says; a gap goes back to the same worker. Each branch
+6. **Review, gate, merge** each report as `review-merge.md` says (`lead.py review`, then `set status=gated gate=...`);
+   a gap goes back to the same worker. Each branch
    passes the local precheck; CI gates small integration batches (two to four branches); merge as soon as a batch is
    green, never at the wave's end; archive the worker in the same turn and remove its worktree (the tick's
    `ARCHIVE` line catches a miss); start what it unblocked.
@@ -123,5 +135,6 @@ and `IDLE` flags catch the ones that stop anyway: answer in their session in the
 ## Changing this skill
 
 Before publishing: `bash evals/test_scripts.sh` passes and every row of `evals/scenarios.md` is checked (what the
-changed skill makes the lead do against "Expected"); a miss blocks the publish. War stories go in `failures.md` or the
-repo's profile, never here.
+changed skill makes the lead do against "Expected"); a miss blocks the publish. The change's commit body lists each
+scenario number with pass or miss and the test count (`n/n`); rows marked `[script]` are checked by the tests, the rest
+by hand. War stories go in `failures.md` or the repo's profile, never here.

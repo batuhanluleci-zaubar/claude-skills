@@ -112,7 +112,7 @@ its last line).
 - Never paste secrets, tokens or personal data into a brief; point to where the worker reads them locally.
 - Short blocks: point to files and doc sections, never paste them; the preface is written once per batch.
 
-## Critic (optional; `checkpoint.md` says when it pays)
+## Critic (optional; `checkpoint.md` says when it pays; class `design`)
 
 ```text
 You are the CRITIC of the lead's running workers. You write no product code and run no build, training or device job.

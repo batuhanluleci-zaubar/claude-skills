@@ -4,7 +4,15 @@
 one line per active worker, changed or flagged lines only (`--all` for every line). It replaces the hand-run `git log`,
 `ls`, `tail`, `ps`, `ssh` loops. Run it first on every wake, and at least every 30 minutes while workers run. Give each
 row what the tick should watch when you add it: `watch=log:<path>;proc:<full command-line pattern>` (on the worker's
-host when `wt=host:path`), or `cmd:<command>` for a non-POSIX host (one line of output is kept).
+host when `wt=host:path`), or `cmd:<command>` for a non-POSIX host (one line of output is kept), or `watch=none`; a
+running row without `watch=` is refused. Without a declared job the tick still finds one: a process whose working
+directory is in the row's worktree (not the session's own helpers), a command line naming the worktree, a `screen`
+named after the row id or branch ("job alive (found: ...)").
+
+Thresholds (`SILENT_MIN` 45, `DIRTY_MIN` 60, `BIG_LINES` 100, `TRACKER_MIN` 120, `CRITIC_MIN` 120, environment
+variables) are policy [R], not calibrated. The tick logs every flag's rise and fall to `events.log` (`flag+ <row> <KIND>`,
+`flag- <row> <KIND>`): a flag that rises and clears with no lead action between is a false one; re-set a threshold from
+that count, with its date and n.
 
 ## Flags and the answer (in the worker's session, in this turn)
 
@@ -12,18 +20,21 @@ host when `wt=host:path`), or `cmd:<command>` for a non-POSIX host (one line of 
 | --- | --- |
 | `QUESTION "..."` | the worker stopped on a question or an offer. Decide what is the lead's (method, order, scope, variant, time box, lock) and say why in one line; relay only the user's (direction, money, accounts, a permission) and tell the worker what to do meanwhile. Never leave it idle on a question. |
 | `REPORT DONE...` / `BLOCKED` / `NEEDS_CONTEXT` | `DONE`, `DONE_WITH_CONCERNS`: review (`review-merge.md`). `NEEDS_CONTEXT`: send the fact or file now. `BLOCKED`: a user decision -> park the task (`lead.py set X status=parked`, `decide`) and ask; a lock -> schedule it; a broken plan -> re-plan. |
-| `IDLE "..."` | idle, no live job, no report: it announced work and stopped, or waits on someone. "One-line status now: done, blocked on, or new ETA", or give it the work it waits for. |
-| `SILENT Nm` | no commit for 45 min and nothing alive: "one-line status now". |
-| `DIRTY >1h` | "commit and push now". |
+| `IDLE "..."` | idle, no live job (declared or found), no report: it announced work and stopped, or waits on someone. "One-line status now: done, blocked on, or new ETA", or give it the work it waits for. |
+| `SILENT Nm` | no commit for 45 min, the session not working and no job alive (declared or found): "one-line status now". |
+| `DIRTY Nm` | the oldest uncommitted change to a tracked file is over an hour old: "commit and push now". |
 | `JOB DEAD` | its job is gone: ask what happened, re-plan if needed. |
-| `BIG +N lines` | read the hunks of the named file before accepting any number it produces: every shader, kernel, concurrency or data-format hunk before its switch goes on by default. |
+| `BIG N unread weighted lines` | lines changed since the row's last `lead.py review` (or its base), risk paths x2 (the state's `risk` globs, `init --risk`; default shaders and kernels), docs x0; raised when over 100 and grown since the last tick. Read the hunks of the named file before accepting any number it produces (every shader, kernel, concurrency or data-format hunk before its switch goes on by default), then `lead.py review <id>`. |
+| `UNREVIEWED +N commits` | the branch moved after its review: `lead.py review <id>` again before any gate or merge. |
+| `STATUS unknown` | a row's status is free text: the tick cannot see it. Set a valid status; the text goes in `next=`. |
 | `DRIFT` / `OVERLAP` | the later branch stops at a commit and waits for the earlier merge, or moves the change; re-wave if needed. |
 | `ETA passed` | status and a new ETA, or re-plan. An investigation past its timebox gets no extension: stop the hunt, ship the fix or workaround; the hunt becomes a follow-up only if the root cause would change the fix. |
 | `TRACKER Nm` | a running task's tracker task has had no comment for 2 h: comment what is true now (step, number with its label, ETA after `date`), then `lead.py tracked ID` (`tracker.md`). |
-| `MODEL` | the session runs another model than its row: fix the row or the session. |
+| `MODEL` | the session runs another model or effort than its row: fix the row or the session. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
 | `CAPACITY` | start the backlog arm now, unasked; memory- or GPU-bound arms get an explicit gate in the brief ("compile only after the cook ends and memory >= N"). |
-| `BUDGET` | 80 %: cut the optional tracks, one line. 100 %: start nothing new, ask. |
+| `BUDGET` | 80 %: cut the optional tracks, one line. 100 %: start nothing new, ask. With `budget usd=` the percent is today's API-list dollars of the rows' and the lead's sessions (`lead.py budget` lists them); without it, start points, which count starts, not tokens. |
+| `ARCHIVE` | this lead's merged or dropped worker still has a live session. Rows whose session is gone, archived, or started by another lead (`spawnedFrom` is not this lead: `archive_session` cannot reach it) close themselves, logged `archived (<why>)`; `lead.py lead local_...` names this lead when the tick runs outside its session. |
 | lock `OVERDUE` | hand the lock on or extend it with a reason. |
 
 A worker that starts its own subagents, reviewers or workflows (against the preface) is told to stop them; the lead
@@ -40,8 +51,9 @@ without an answered challenge is not accepted. One `lead.py note` per checkpoint
 
 ## A critic session, only when it pays
 
-Start one (brief: `brief-template.md`, "Critic"; class `read` or `code`, never the strongest model) when three or more
-workers run jobs longer than an hour, or two checkpoints in a row found a method error the lead had missed. It reads
+Start one (brief: `brief-template.md`, "Critic"; class `design`, the one critic class) when three or more workers run
+jobs longer than an hour, or two checkpoints in a row found a method error the lead had missed [R policy: when a critic
+pays has not been measured]. It reads
 commits, diffs, logs and last messages every ~10 minutes, keeps `CRITIC-LOG.md`, and has the lead's authority for
 corrections, method answers, "commit now" and stopping a plainly wrong run; never for tasks, scope, boxes, gates,
 locks, merges or the user's decisions. Tell every worker it exists. Stop it after two rounds in a row with no finding.
@@ -101,7 +113,7 @@ start one (`surfaces.md`), else one read-only subagent per round. It never produ
 the artefacts (files, logs, diffs, numbers), never the lead's explanation.
 
 - **A round starts** on every new result toward the goal, on every refuted line, and at least every two hours of the
-  run. One round, one question: "why is this number not better, and what is the cheapest test that proves it?"
+  run (`CRITIC_MIN`, 120 by default, flags a quieter critic). One round, one question: "why is this number not better, and what is the cheapest test that proves it?"
 - **Order inside a round**: the measurement (protocol, masks, units, alignment, n), then the inputs, then the
   algorithm, then the plan itself (what did this run waste, which queued job has the lowest gain per slot-minute).
 - **It returns** ranked causes with evidence type (measured / read in code / from a paper / inferred), the fix for
