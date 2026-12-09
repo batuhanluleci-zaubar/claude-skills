@@ -102,7 +102,8 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
    quiet while the goal is unmet. A tick with nothing to act on is then not the end of the turn: check the goal's own
    measure, and if it is unmet and no experiment toward it is queued, open the next one (`checkpoint.md`, "Run until
    the goal"). The run ends on the goal, the stated time, a 100 % budget stop or a user's decision - never on silence.
-   Such a run keeps a **standing critic** (`checkpoint.md`): a round on every new result and at least every two
+   The lead sets the run's end when the user leaves it open and records it (`lead.py loop`).
+   Such a run keeps a **standing critic** (`checkpoint.md`, row `critic=1`): a round on every new result and at least every two
    hours, measurement first, findings sent to the owning worker in the same turn.
 6. **Review, gate, merge** each report as `review-merge.md` says; a gap goes back to the same worker. Each branch
    passes the local precheck; CI gates small integration batches (two to four branches); merge as soon as a batch is

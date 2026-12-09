@@ -16,6 +16,9 @@ never read back by the lead. Commands (all print compact text):
   lock NAME owner=ID [until=HH:MM] | unlock NAME
   note|decide|backlog|ruled TEXT   learning / user decision waiting / backlog arm / parked finding with ruling
   done KIND N         remove entry N (1-based) from decide|backlog
+  loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
+                      shows it, flags LOOP END past the time and CRITIC when no standing critic runs (row critic=1)
+  budget ack          the user asked past the budget: silence BUDGET until spend grows another 50 points
   tick [--all] [SPEC ...]   one line per active worker, flags first; exit 1 when something is flagged
                       SPEC = branch[@base][=worktree] checks branches without a state file (old checkpoint.sh style)
   show | resume | handoff [--out FILE] | wake
@@ -426,8 +429,18 @@ def tick(sd, st, argv):
             lines.append("! PENDING STARTS " + ", ".join(f"{x['id']}({x.get('why', '')})" for x in st["pending"])
                          + ": start them now if this turn may start sessions (a user turn), else leave queued")
             flagged += 1
-        unarchived = [k for k, v in st["rows"].items() if v.get("status") in ("merged", "dropped")
-                      and str(v.get("session", "")).startswith("local_") and not v.get("archived")]
+        unarchived, gone = [], []
+        for k, v in st["rows"].items():
+            sid = str(v.get("session", ""))
+            if v.get("status") not in ("merged", "dropped") or v.get("archived") or not sid.startswith("local_"):
+                continue
+            si = session_info(sid) if session_index() else {"state": "?"}
+            if si is None or si.get("state") == "archived":
+                v["archived"] = 1; gone.append(k)       # session gone or archived already: nothing to do
+            else:
+                unarchived.append(k)
+        if gone:
+            save(sd, st); event(sd, "archived (session gone or archived): " + " ".join(gone))
         if unarchived:
             lines.append("! ARCHIVE " + ", ".join(f"{k}({st['rows'][k]['session']})" for k in unarchived)
                          + ": work done - archive_session now, remove its worktree, then `lead.py set <id> archived=1`")
@@ -439,13 +452,38 @@ def tick(sd, st, argv):
         b, s = st.get("budget"), st.get("spent", 0)
         if b:
             pct = int(100 * float(s) / float(b))
-            if pct >= 80:
-                lines.append(f"! BUDGET {pct}% ({s}/{b}): cut optional tracks" + ("; start nothing new, ask" if pct >= 100 else ""))
+            ack = st.get("budget_ack")
+            if pct >= 80 and (ack is None or pct >= int(ack) + 50):
+                lines.append(f"! BUDGET {pct}% ({s}/{b}): cut optional tracks" + ("; start nothing new unless the user asks"
+                             " (then `lead.py budget ack`), autonomous: `lead.py decide`" if pct >= 100 else ""))
+            elif pct >= 80:
+                lines.append(f"  budget {pct}% ({s}/{b}), acknowledged at {ack}%")
         running = sum(1 for v in st["rows"].values() if v.get("status") == "running")
         cap = st.get("cap")
         if cap and running < int(cap) and st.get("backlog"):
             lines.append(f"! CAPACITY {running}/{cap} running, backlog {len(st['backlog'])}: start '{st['backlog'][0][:60]}'")
             flagged += 1
+        lp = st.get("loop")
+        if lp:
+            u = parse_eta(lp.get("until"))
+            if u and now() > u:
+                lines.append(f"! LOOP END {lp.get('until')} reached ({lp.get('goal', '')[:60]}): report the goal's measure, "
+                             "then `lead.py loop off` or set a new end")
+                flagged += 1
+            else:
+                lines.append(f"  loop until {lp.get('until', '?')}: {lp.get('goal', '')[:70]}"
+                             + (f" | measure: {lp['measure'][:50]}" if lp.get("measure") else ""))
+            crit = [k for k, v in st["rows"].items() if v.get("status") == "running"
+                    and (str(v.get("critic", "")) in ("1", "true") or v.get("class") == "critic")]
+            if not crit:
+                lines.append("! CRITIC none: a run until the goal keeps a standing critic (checkpoint.md) - start one, "
+                             "`lead.py add <id> ... critic=1`")
+                flagged += 1
+            for k in crit:
+                si = session_info(st["rows"][k].get("session", "")) if session_index() else None
+                if si and si.get("quiet", 0) > TRACKER_MIN:
+                    lines.append(f"! CRITIC {k} quiet {si['quiet']}m: send it the newest result for a round")
+                    flagged += 1
         if st.get("decide"):
             lines.append(f"  waiting on the user: {len(st['decide'])}")
         with open(snap, "w") as f:
@@ -460,7 +498,7 @@ def tick(sd, st, argv):
 # ---------- views ----------
 
 def row_line(rid, r):
-    keys = ["task", "status", "branch", "base", "session", "model", "effort", "machine", "eta", "next", "tracker"]
+    keys = ["task", "status", "branch", "base", "session", "model", "effort", "machine", "eta", "next", "tracker", "archived", "critic"]
     return f"{rid}: " + " ".join(f"{k}={r[k]}" for k in keys if r.get(k))
 
 
@@ -580,6 +618,20 @@ def main(argv):
         key = "notes" if cmd == "note" else cmd
         st.setdefault(key, []).append(" ".join(rest)); save(sd, st); event(sd, f"{cmd} {' '.join(rest)}")
         print(f"{cmd}: {len(st[key])} entries"); return 0
+    if cmd == "loop":
+        if rest and rest[0] == "off":
+            st.pop("loop", None); save(sd, st); event(sd, "loop off"); print("loop off"); return 0
+        vals = kv([a for a in rest if "=" in a])
+        goal = " ".join(a for a in rest if "=" not in a)
+        if not goal or not vals.get("until"):
+            print("loop GOAL until=HH:MM [measure=TEXT]: the lead sets the end itself"); return 2
+        st["loop"] = {"goal": goal, "since": hhmm(), **vals}; save(sd, st); event(sd, f"loop {st['loop']}")
+        print(f"loop until {vals['until']}: {goal}"); return 0
+    if cmd == "budget":
+        b, s_ = st.get("budget"), st.get("spent", 0)
+        pct = int(100 * float(s_) / float(b)) if b else 0
+        st["budget_ack"] = pct; save(sd, st); event(sd, f"budget ack {pct}%")
+        print(f"budget acknowledged at {pct}% ({s_}/{b}): BUDGET flags again from {pct + 50}%"); return 0
     if cmd == "done":
         key, n = rest[0], int(rest[1]) - 1
         item = st[key].pop(n); save(sd, st); event(sd, f"done {key} {item}"); print(f"removed: {item[:80]}"); return 0
