@@ -20,7 +20,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="${ZS_REPO:-batuhanluleci-zaubar/claude-skills}"
 # ZS_PLUGINS / ZS_REPO: the test (tests/publish_test.sh) runs this script on a scratch repository with its own plugins
-read -r -a plugins <<< "${ZS_PLUGINS:-lead aura-video summary aachen-splat aachen-metahuman aachen-video aachen-ops aachen-character}"
+read -r -a plugins <<< "${ZS_PLUGINS:-lead aura-video summary critic aachen-splat aachen-metahuman aachen-video aachen-ops aachen-character}"
 vendor=""
 vendor_skills=()   # pairs "<plugin,...>|<dir>"
 while [[ $# -gt 0 ]]; do
