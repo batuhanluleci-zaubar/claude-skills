@@ -7,7 +7,7 @@ append-only history for people; the lead never reads it back.
 
 | Need | Command |
 | --- | --- |
-| a task row (status `planned`) | `lead.py add A task=... branch=... base=<sha> wt=<path or host:path> session=local_... class=code paths=src/a,docs/a.md eta=15:30 "watch=log:<path>;proc:<pattern>" machine=... size=M` |
+| a task row (status `planned`) | `lead.py add A task=... branch=... base=<sha> wt=<path or host:path> session=local_... class=code paths=src/a,docs/a.md eta=15:30 "watch=log:<path>;proc:<pattern>" machine=... size=M` (an HH:MM `eta=`, like `lock until=` and `loop until=`, earlier than now is stored as tomorrow's ISO) |
 | a state change | `lead.py set A status=running` (planned, running, reported, changes, gated, merged, dropped, parked; any other value is refused, free text goes in `next="..."`), `model=...`, `rounds=1`, `outcome=pass` |
 | a review | `lead.py review A [spec=pass quality=pass]` (stat since the base or the last review; records the tip), then `lead.py set A status=gated gate="..."` (refused unless the reviewed tip is the branch tip; `force=<reason>` overrides, logged) |
 | today's token spend, the budget | `lead.py budget` (per row, API-list USD from the transcripts), `lead.py budget usd=200` (per day), `lead.py budget ack` |
