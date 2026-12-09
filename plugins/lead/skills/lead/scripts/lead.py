@@ -626,6 +626,12 @@ def main(argv):
         goal = " ".join(a for a in rest if not iskv(a))
         if not goal or not vals.get("until"):
             print("loop GOAL until=HH:MM [measure=TEXT]: the lead sets the end itself"); return 2
+        m = re.match(r"^(\d{1,2}):(\d{2})$", vals["until"])
+        if m:   # an HH:MM end earlier than now is tomorrow's ("until 01:30" said at 14:00)
+            t = time.localtime(); end = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, int(m[1]), int(m[2]), 0, 0, 0, -1))
+            if end <= time.time():
+                end += 86400
+            vals["until"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(end))
         st["loop"] = {"goal": goal, "since": hhmm(), **vals}; save(sd, st); event(sd, f"loop {st['loop']}")
         print(f"loop until {vals['until']}: {goal}"); return 0
     if cmd == "budget":
