@@ -1,0 +1,8 @@
+{
+  "name": "critic",
+  "description": "A standing critic for measured results: attacks the measurement before the conclusion and returns ranked findings with a verdict, evidence and the cheapest settling test.",
+  "author": {
+    "name": "Zaubar"
+  },
+  "version": "2026.1209.0"
+}

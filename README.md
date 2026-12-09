@@ -127,4 +127,4 @@ User-level `~/.claude/skills/` (not moved in this change):
 | unity-mcp-skill | 156 KB | 2026-11-05 | third party (MCP for Unity sync) | leave |
 | synced | 16.7 MB | - | claude.ai's synced copies, app-managed | leave; never edit |
 
-Already here: `lead` (general), `aura-video` (Aura, general enough for any Aura repo), `summary` (general: one-screen status of the tracker tasks and running work).
+Already here: `lead` (general), `aura-video` (Aura, general enough for any Aura repo), `summary` (general: one-screen status of the tracker tasks and running work), `critic` (general: a standing critic that attacks a result's measurement and returns ranked findings with settling tests).
