@@ -7,7 +7,7 @@ never read back by the lead. Commands (all print compact text):
   init [--repo PATH] [--lead NAME] [--budget-usd N] [--risk GLOBS]   create .lead/ (resume if it exists); records
                       the calling session as the lead (CLAUDE_CODE_SESSION_ID), `lead.py lead local_...` changes it
   add ID k=v ...      a task row. keys: task branch base wt (path or host:path) session model effort class machine
-                      status eta (HH:MM or ISO) paths (a,b) watch (log:PATH;proc:PATTERN;cmd:COMMAND, or none) wave next
+                      status eta (HH:MM or ISO; an HH:MM before now is tomorrow) paths (a,b) watch (log:PATH;proc:PATTERN;cmd:COMMAND, or none) wave next
                       tracker (the task's id in the tracker, e.g. an Asana gid: references/tracker.md) rounds outcome
                       critic. A running row needs watch= (or watch=none).
   set ID k=v ...      update a row (status: planned running reported changes gated merged dropped parked; any other
@@ -895,6 +895,8 @@ def main(argv):
             print(f"no row {rid}"); return 2
         if cmd == "add" and "model" not in vals and "class" in vals:
             vals["model"], vals["effort"] = pick_model(vals["class"], int(vals.get("rounds", 0) or 0))
+        if vals.get("eta"):
+            vals["eta"] = future_hhmm(vals["eta"])   # "eta=02:30" said at 14:19 is tomorrow's, like loop / lock until=
         why = check_row(sd, st, rid, row, vals)
         if why:
             if cmd == "add" and row == {"status": "planned"}:

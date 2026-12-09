@@ -51,7 +51,7 @@ $L lead local_lead >/dev/null
 out=$($L add E task=x branch=feature/e status=running 2>&1); check "a running row without watch= is refused" "refused: a running row needs watch=" "$out"
 check "the refused add leaves no row" "^$" "$($L show | grep '^E:')"
 $L add A task=probe branch=feature/a base="$base" wt="$T/wt-a" session=local_aaa class=code paths=src/a "watch=log:$T/train.log;proc:sleep 4242" status=running >/dev/null
-$L add B task=net branch=feature/b base="$base" wt="$T/wt-b" session=local_bbb class=multi paths=src/b "watch=proc:no-such-job-xyz" eta=00:00 status=running >/dev/null
+$L add B task=net branch=feature/b base="$base" wt="$T/wt-b" session=local_bbb class=multi paths=src/b "watch=proc:no-such-job-xyz" eta=2000-01-01T00:00 status=running >/dev/null
 check "add fills model from class" "model=claude-sonnet-5-5 effort=medium" "$($L show)"
 out=$($L tick); rc=$?
 check "tick exit 1 when flagged" "^tick .* 2 active" "$out"; [[ $rc == 1 ]] && ok "tick exit code 1" || bad "tick exit code $rc"
@@ -62,7 +62,7 @@ check "JOB DEAD for a missing declared process" "JOB DEAD" "$out"
 check "SILENT is not raised while the session works" "\(no commit, but alive\)" "$out"
 check "DRIFT outside the brief's paths" "DRIFT 1 files outside brief: src/a/x.py" "$out"
 check "OVERLAP between running branches (scenario 9)" "OVERLAP A,B on src/a/x.py" "$out"
-check "ETA passed" "ETA 00:00 passed" "$out"
+check "ETA passed" "ETA 2000-01-01T00:00 passed" "$out"
 check "machine line" "machine local: cores [0-9]+ load" "$out"
 nocheck "no PENDING without a queue" "PENDING STARTS" "$out"
 nocheck "no BIG under 100 weighted lines" "BIG" "$out"
@@ -197,6 +197,10 @@ out=$($L tick); nocheck "an HH:MM end before now means tomorrow" "LOOP END" "$ou
 $L lock mini owner=K until=$h >/dev/null; out=$($L tick); nocheck "a lock until an HH:MM before now runs until tomorrow" "lock mini.*OVERDUE" "$out"
 $L lock pc owner=K until=2000-01-01T00:00 >/dev/null; out=$($L tick); check "lock OVERDUE past its end" "lock pc: K .*OVERDUE" "$out"
 $L unlock mini >/dev/null; $L unlock pc >/dev/null
+$L add EH task=x status=running watch=none eta=$h >/dev/null; out=$($L tick); nocheck "a row eta= at an HH:MM before now is tomorrow's" "ETA .* passed" "$out"
+check "the eta HH:MM is stored as ISO" "EH: .*eta=20[0-9]{2}-[0-9]{2}-[0-9]{2}T$h" "$($L show)"
+$L set EH eta=2000-01-01T00:00 >/dev/null; out=$($L tick); check "the same row flags a past ISO eta" "ETA 2000-01-01T00:00 passed" "$out"
+$L set EH status=dropped >/dev/null
 $L loop off >/dev/null; $L set K status=dropped >/dev/null; $L set B2 status=dropped >/dev/null
 out=$(bash "$S/checkpoint.sh" --repo "$T/main" "feature/a@$base=$T/wt-a"); check "checkpoint.sh spec mode" "A|feature/a .*top src/a/x.py" "$out"
 
