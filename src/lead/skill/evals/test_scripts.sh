@@ -73,8 +73,9 @@ out=$($L tick); nocheck "tracked clears the TRACKER flag" "TRACKER" "$out"
 check "show carries the tracker id" "A: .*tracker=1201" "$($L show)"
 $L set A status=merged >/dev/null; $L set B status=merged >/dev/null; $L set C status=merged >/dev/null
 $L done backlog 1 >/dev/null
-out=$($L tick); check "ARCHIVE flag for merged rows with a session" "ARCHIVE A\(local_aaa\), B\(local_bbb\), C\(local_ccc\)" "$out"
-for x in A B C; do $L set $x archived=1 >/dev/null; done
+out=$($L tick); check "ARCHIVE flag for merged rows with a live session" "ARCHIVE A\(local_aaa\), B\(local_bbb\):" "$out"
+check "a merged row whose session is gone closes itself" "C: .*archived=1" "$($L show)"
+for x in A B; do $L set $x archived=1 >/dev/null; done
 out=$($L tick); nocheck "archived rows stay quiet" "ARCHIVE" "$out"
 check "quiet tick ends the turn" "nothing to act on: end the turn" "$out"
 
@@ -82,6 +83,15 @@ res=$($L resume); n=$(printf '%s' "$res" | wc -c | tr -d ' ')
 [[ $n -lt 1500 ]] && ok "resume is small ($n B)" || bad "resume is $n B"
 check "budget counted on start" "budget=6/6" "$res"
 check "pick moves up one class per failed round" "claude-opus-5-5 medium" "$($L pick code 1)"
+$L budget ack >/dev/null; out=$($L tick)
+nocheck "budget ack silences BUDGET" "! BUDGET" "$out"; check "acknowledged budget line" "budget [0-9]+% .*acknowledged at" "$out"
+$L loop "60-s take under 2 h" until=23:59 measure="take wall h" >/dev/null; $L set B status=running >/dev/null
+out=$($L tick); check "loop shown with its end" "loop until 23:59: 60-s take under 2 h" "$out"
+check "CRITIC flag in a loop without a critic" "CRITIC none" "$out"
+$L add K task=critic session=local_bbb status=running critic=1 >/dev/null
+out=$($L tick); nocheck "a running critic stays quiet" "! CRITIC" "$out"
+$L loop "past goal" until=00:00 >/dev/null; out=$($L tick); check "LOOP END past its time" "LOOP END 00:00" "$out"
+$L loop off >/dev/null; $L set K status=dropped >/dev/null; $L set B status=merged archived=1 >/dev/null
 out=$(bash "$S/checkpoint.sh" --repo "$T/main" "feature/a@$base=$T/wt-a"); check "checkpoint.sh spec mode" "A|feature/a .*top src/a/x.py" "$out"
 w=$(printf '{"tasks":[{"id":"A","paths":["a"],"class":"read"},{"id":"B","paths":["b"],"class":"design"}]}' | python3 "$S/waves.py")
 check "waves.py prints model and effort per task" "A .*model claude-haiku-5-5/low" "$w"

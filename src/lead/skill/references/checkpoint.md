@@ -71,7 +71,10 @@ slot's order and the one-heavy-job rule do not change; none of this starts a sec
 ## Run until the goal
 
 The user gave an end ("until morning", "until the take is under an hour", "until it plays on the device") and said to
-work autonomously. Then at every wake, after the tick:
+work autonomously. When the user leaves the length to the lead ("stay in the loop", "you decide how long"), the lead
+sets the end itself - the goal's measure met, or a stated time - and records it: `lead.py loop "<goal>" until=HH:MM
+measure="<unit>"`. The tick then shows the loop, flags `LOOP END` once the time passes and `CRITIC none` while no
+standing critic runs (its row carries `critic=1`). Then at every wake, after the tick:
 
 1. **Measure the goal**, in its own unit, from the newest result on disk; keep one line of it in the state
    (`lead.py note`). No new number since the last wake and nothing running toward one is a stall, not a quiet tick.
