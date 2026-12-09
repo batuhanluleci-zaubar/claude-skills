@@ -12,6 +12,11 @@ git diff <base>...<branch> -- <paths that carry risk>
 `<base>` is the base commit the row recorded at launch (after a merge of the default branch into the worker's
 branch, use `<default>...<branch>`). Never `HEAD~1`: it hides every commit but the last.
 
+`lead.py review <id> [spec=pass quality=pass]` runs the stat (since the base, or since the last review), prints the
+weighted line count and records the tip as `reviewed`. It is the review's trace: `set <id> status=gated` and
+`status=merged` are refused unless `reviewed` is still the branch tip and `gate=` is set, so a merge on the stat
+alone, or on a tip nobody read, cannot pass silently. `force=<reason>` overrides and is logged.
+
 Two stages, in this order, each with its own verdict in the row. The quality stage starts only after spec passes.
 
 Read the stat first, then only the hunks that carry risk (logic, security, data, concurrency, public API); skip
@@ -46,7 +51,10 @@ Findings: each one is fixed by the worker, or parked with a written ruling (`lea
 silently, and no task moves to `gated` with an open finding that is neither fixed nor parked. A gap goes back to the
 SAME worker (message its session); the lead does not patch it. Round two runs one class up (`lead.py pick <id> 1`,
 `set_session_model`); after a third failed round the lead re-plans, takes the task itself, or parks the finding with a
-ruling. Verdicts go in the row: `lead.py set <id> spec=pass quality=pass status=gated gate="..."`.
+ruling. Verdicts go in the row: `lead.py review <id> spec=pass quality=pass`, then
+`lead.py set <id> status=gated gate="<check and its result: command + exit code, CI run, post-codec row>" outcome=...`.
+A gate is the shipped measure (after compression, on the device, end to end), not a proxy: a pre-codec PASS is not a
+gate for a packed result.
 
 ## The gate
 
@@ -91,7 +99,7 @@ Only with the user's permission (profile, `CLAUDE.md`, memory, or a yes in chat)
 5. Conflict: `git -C <main> merge --abort` at once; send the conflict to the worker. Never resolve in a shared
    checkout.
 6. Push the default branch if allowed. Then delete the branch (local and remote if allowed), remove the worktree
-   (`git worktree remove <path>`, or the repo's own command), `lead.py set <id> status=merged merge=<sha>`, start
+   (`git worktree remove <path>`, or the repo's own command), `lead.py set <id> status=merged merge=<sha> gate=...`, start
    what this merge unblocked. The worker's follow-ups go to `lead.py backlog` and the next arm starts in the same turn:
    a finished arm never ends a turn with idle capacity.
    Before removing a worktree, check that no staged or pending build uses its build output (a cook, `Saved/`,
