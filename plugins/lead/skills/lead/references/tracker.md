@@ -51,3 +51,6 @@ No running task goes two hours without a comment: the tick flags `! ... TRACKER 
 
 Run `date` before writing any clock time ("started 14:05", "ETA 15:30") into a comment: a summary's or a worker's clock
 is not the machine's.
+
+Asana `html_text`: only the allowed elements, well-formed, no `<br/>` - one stray tag and the whole comment is
+stored as escaped text that shows its tags. Use `<ul>`/`<ol>` for line breaks, or plain `text`.
