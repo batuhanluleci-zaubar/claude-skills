@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-09 14:32"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-09 21:11"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -60,6 +60,8 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
   lead's to restart in the same turn (answer it, re-brief it, or replace it with a fresh worker on the same branch).
   "Waiting for the user" is never a status the lead reports for something the lead can decide. Idle workers get
   work that needs no shared machine (research, design, code reading) or are archived; none sits idle across two wakes.
+  A worker that says it is finished (`FINISHED` on the tick) is closed and archived in that same turn, with its
+  worktree removed: a finished session never stays in the sidebar, merged or not.
 - The tracker is part of leading (`tracker.md`): every row linked, a comment in the wake that changed its state, none
   older than 2 h on a running task; creating a task or subtask is the user's yes (autonomous: `lead.py decide`).
 - A release branch equals a device-tested build: device-test the integrated tree before the default branch moves.

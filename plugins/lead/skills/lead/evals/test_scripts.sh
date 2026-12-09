@@ -125,6 +125,9 @@ nocheck "no IDLE or SILENT while that job lives" "LJ train.*(IDLE|SILENT)" "$(ec
 kill $lj; wait $lj 2>/dev/null
 out=$($L tick); check "IDLE once the job is gone (scenario 30)" "IDLE \"Training started" "$out"
 check "SILENT once the job is gone (scenario 15)" "SILENT 1[0-9]{2}m" "$out"
+echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Pushed the log. I am done; receiver stopped."}]}}' > "$T/proj/$(munge "$T/wt-l")/c-l.jsonl"
+out=$($L tick); check "FINISHED when an idle worker says it is done (scenario 46)" "FINISHED \"Pushed the log" "$out"
+nocheck "no IDLE beside FINISHED" "IDLE \"Pushed the log" "$out"
 if command -v screen >/dev/null; then
   screen -dmS lj_fit sleep 4545; out=$($L tick --all)
   check "a screen named after the row counts as its job" "LJ train .*job alive \(found: screen lj_fit" "$out"

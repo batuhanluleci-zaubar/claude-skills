@@ -65,6 +65,7 @@ SESS_ROOT = os.environ.get("LEAD_SESSIONS_DIR",
 PROJ_ROOT = os.environ.get("LEAD_PROJECTS_DIR", os.path.expanduser("~/.claude/projects"))
 QUESTION_RE = re.compile(r"(\?\s*$|\b(shall i|should i|want me to|do you want|which (one|option|variant)|"
                          r"let me know|your call|go ahead\?|okay to|ok to proceed|ister misin|onay\w*|bekliyorum|karar senin)\b)", re.I)
+FINISHED_RE = re.compile(r"\b(i am done|i'm done|done for (today|tonight)|nothing (left|else) (to do|of mine)|work is done|işim bitti|iş bitti|bitirdim|tamamlandı|yapacak bir şey kalmadı)\b", re.I)
 STATUS_RE = re.compile(r"^\s*\**(DONE_WITH_CONCERNS|DONE|NEEDS_CONTEXT|BLOCKED|QUESTION FOR THE LEAD)\b.*", re.M)
 
 
@@ -577,6 +578,9 @@ def tick(sd, st, argv):
                     flags.append(f"REPORT {compact(st_line.group(0), 90)}")
                 elif st_line or QUESTION_RE.search(tail):
                     flags.append(f"QUESTION \"{compact(tail, 120)}\": answer now")
+                elif r.get("status") in ("running", "planned") and live is not True and FINISHED_RE.search(tail):
+                    flags.append(f"FINISHED \"{compact(tail, 80)}\": close the row (merged / dropped) and "
+                                 "archive_session in this turn")
                 elif r.get("status") == "running" and live is not True:
                     flags.append(f"IDLE \"{compact(tail, 80)}\": status now")
             elif sess["state"] == "idle" and r.get("status") == "running" and live is not True:

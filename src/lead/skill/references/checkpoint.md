@@ -35,6 +35,7 @@ that count, with its date and n.
 | `CAPACITY` | start the backlog arm now, unasked; memory- or GPU-bound arms get an explicit gate in the brief ("compile only after the cook ends and memory >= N"). |
 | `BUDGET` | 80 %: cut the optional tracks, one line. 100 %: start nothing new, ask. With `budget usd=` the percent is today's API-list dollars of the rows' and the lead's sessions (`lead.py budget` lists them); without it, start points, which count starts, not tokens. |
 | `ARCHIVE` | this lead's merged or dropped worker still has a live session. Rows whose session is gone, archived, or started by another lead (`spawnedFrom` is not this lead: `archive_session` cannot reach it) close themselves, logged `archived (<why>)`; `lead.py lead local_...` names this lead when the tick runs outside its session. |
+| `FINISHED` | an idle worker's last message says its work is done ("I am done", "işim bitti") while its row is still running or planned and no job of its lives: record the result, set the row `merged` (or `dropped` when nothing lands), `archive_session`, remove its worktree, `lead.py set <id> archived=1` - all in this turn, unasked. |
 | lock `OVERDUE` | hand the lock on or extend it with a reason. |
 
 A worker that starts its own subagents, reviewers or workflows (against the preface) is told to stop them; the lead
