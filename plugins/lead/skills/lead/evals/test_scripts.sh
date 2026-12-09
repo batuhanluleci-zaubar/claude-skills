@@ -1,101 +1,223 @@
 #!/usr/bin/env bash
-# Script tests for the lead skill: builds a scratch repo with two worker branches, a fake desktop-app session index
-# and transcript, then checks that one `lead.py tick` call flags what a checkpoint must catch. Run before publishing.
+# Script tests for the lead skill: builds a scratch repo with worker branches, a fake desktop-app session index and
+# transcripts, then checks that `lead.py` flags what a checkpoint must catch and refuses what it must refuse.
+# Scenario numbers (evals/scenarios.md) are named where a check scripts a scenario's tick-level half.
 #   bash evals/test_scripts.sh      exit 0 = all passed
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"; S="$here/scripts"
-T="$(mktemp -d)"; trap 'kill $sleeper 2>/dev/null; wait $sleeper 2>/dev/null; rm -rf "$T"' EXIT
-fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
+T="$(mktemp -d)"; jobs_=()
+trap 'for p in "${jobs_[@]}"; do kill "$p" 2>/dev/null; done; wait 2>/dev/null; rm -rf "$T"' EXIT
+fail=0; n=0; ok() { n=$((n+1)); echo "ok   $1"; }; bad() { n=$((n+1)); echo "FAIL $1"; fail=1; }
 check() { if grep -qE -- "$2" <<<"$3"; then ok "$1"; else bad "$1"; echo "$3" | sed 's/^/     /'; fi; }
 nocheck() { if grep -qE -- "$2" <<<"$3"; then bad "$1"; echo "$3" | sed 's/^/     /'; else ok "$1"; fi; }
 g() { git -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+ago() { date -v-"$1" "$2" 2>/dev/null || date -d "-${1%H} hours" "$2"; }
+munge() { echo "$1" | sed 's/[^A-Za-z0-9]/-/g'; }
+unset CLAUDE_CODE_SESSION_ID     # the calling session must not become the scratch lead
 
 git init -q --bare "$T/origin.git"; git clone -q "$T/origin.git" "$T/main" 2>/dev/null
 cd "$T/main" && echo hi > README.md && g add . && g commit -m init && g push origin HEAD:main
 base=$(git rev-parse HEAD)
 g worktree add -b feature/a "$T/wt-a" "$base"; g worktree add -b feature/b "$T/wt-b" "$base"
-cd "$T/wt-a" && mkdir -p src/a && seq 1 30 > src/a/x.py && g add . && g commit -m "a: start" && g push -u origin feature/a
-echo wip > src/a/wip.py && touch -t "$(date -v-2H +%Y%m%d%H%M 2>/dev/null || date -d '-2 hours' +%Y%m%d%H%M)" src/a/wip.py
-old="$(date -v-2H '+%Y-%m-%dT%H:%M:%S' 2>/dev/null || date -d '-2 hours' '+%Y-%m-%dT%H:%M:%S')"
+cd "$T/wt-a" && mkdir -p src/a && seq 1 30 > src/a/x.py && echo v1 > src/a/old.py && g add . && g commit -m "a: start" && g push -u origin feature/a
+echo v2 > src/a/old.py && touch -t "$(ago 2H +%Y%m%d%H%M)" src/a/old.py     # tracked, modified 2 h ago, not committed
+old="$(ago 2H '+%Y-%m-%dT%H:%M:%S')"
 cd "$T/wt-b" && mkdir -p src/a && echo b > src/a/x.py && g add . && \
   GIT_COMMITTER_DATE="$old" GIT_AUTHOR_DATE="$old" git -c user.name=t -c user.email=t@t commit -qm "b: touch x" && g push -u origin feature/b
 printf 'epoch 1\nepoch 2 psnr 30.1\n' > "$T/train.log"
-sleep 4242 & sleeper=$!
+sleep 4242 & jobs_+=($!)
 
-# fake desktop-app index: A idle on a question, B working
+# fake desktop-app index: A idle on a question (spawned by this lead), B working
 export LEAD_SESSIONS_DIR="$T/sess" LEAD_PROJECTS_DIR="$T/proj"
-mkdir -p "$T/sess/u/o" "$T/proj/$(echo "$T/wt-a" | sed 's/[^A-Za-z0-9]/-/g')"
-cat > "$T/sess/u/o/local_aaa.json" <<EOF
-{"sessionId":"local_aaa","cliSessionId":"c-a","cwd":"$T/wt-a","model":"claude-sonnet-5-5","effort":"medium","turnOpenAt":null,"lastActivityAt":$(( $(date +%s) * 1000 - 600000 )),"spawnedFrom":{"sessionId":"local_lead"}}
-EOF
-cat > "$T/sess/u/o/local_bbb.json" <<EOF
-{"sessionId":"local_bbb","cliSessionId":"c-b","cwd":"$T/wt-b","model":"claude-opus-5-5","effort":"medium","turnOpenAt":1,"lastActivityAt":$(( $(date +%s) * 1000 ))}
-EOF
-echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Built the probe. Variant B is 3 ms faster. Should I switch the default to B or keep C?"}]}}' \
-  > "$T/proj/$(echo "$T/wt-a" | sed 's/[^A-Za-z0-9]/-/g')/c-a.jsonl"
+ms=$(( $(date +%s) * 1000 )); PA="$T/proj/$(munge "$T/wt-a")"
+mkdir -p "$T/sess/u/o" "$PA"
+sess() {  # id cwd working(0/1) quiet_min spawnedFrom cli
+  local sp=""; [[ -n "$5" ]] && sp=",\"spawnedFrom\":{\"sessionId\":\"$5\"}"
+  echo "{\"sessionId\":\"$1\",\"cliSessionId\":\"$6\",\"cwd\":\"$2\",\"model\":\"claude-sonnet-5-5\",\"effort\":\"medium\",\"turnOpenAt\":$([[ $3 == 1 ]] && echo 1 || echo null),\"lastActivityAt\":$(( ms - $4 * 60000 ))$sp}" > "$T/sess/u/o/$1.json"
+}
+sess local_aaa "$T/wt-a" 0 10 local_lead c-a
+sess local_bbb "$T/wt-b" 1 0 "" c-b
+sed -i.bak 's/claude-sonnet-5-5/claude-opus-5-5/' "$T/sess/u/o/local_bbb.json"
+sed -i.bak 's/"effort":"medium"/"effort":"high"/' "$T/sess/u/o/local_aaa.json"
+now_iso=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+q='{"type":"assistant","timestamp":"'$now_iso'","message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":1000,"output_tokens":2000,"cache_read_input_tokens":1000000,"cache_creation_input_tokens":10000,"cache_creation":{"ephemeral_1h_input_tokens":10000,"ephemeral_5m_input_tokens":0}},"content":[{"type":"text","text":"Built the probe. Variant B is 3 ms faster. Should I switch the default to B or keep C?"}]}}'
+printf '%s\n%s\n' "$q" "$q" > "$PA/c-a.jsonl"      # one message written twice: counted once
 
 L="python3 $S/lead.py --dir $T/main/.lead"
 cd "$T/main"
-out=$($L init --repo "$T/main" --lead "Lead [x1]" --budget 6 --cap 3); check "init writes state and a wake prompt" "wake prompt: lead wake" "$out"
+out=$($L init --repo "$T/main" --lead "Lead [x1]" --budget 100 --cap 3); check "init writes state and a wake prompt" "wake prompt: lead wake" "$out"
 check "init git-excludes .lead/" ".lead/" "$(cat .git/info/exclude)"
+$L lead local_lead >/dev/null
+out=$($L add E task=x branch=feature/e status=running 2>&1); check "a running row without watch= is refused" "refused: a running row needs watch=" "$out"
+check "the refused add leaves no row" "^$" "$($L show | grep '^E:')"
 $L add A task=probe branch=feature/a base="$base" wt="$T/wt-a" session=local_aaa class=code paths=src/a "watch=log:$T/train.log;proc:sleep 4242" status=running >/dev/null
 $L add B task=net branch=feature/b base="$base" wt="$T/wt-b" session=local_bbb class=multi paths=src/b "watch=proc:no-such-job-xyz" eta=00:00 status=running >/dev/null
 check "add fills model from class" "model=claude-sonnet-5-5 effort=medium" "$($L show)"
 out=$($L tick); rc=$?
 check "tick exit 1 when flagged" "^tick .* 2 active" "$out"; [[ $rc == 1 ]] && ok "tick exit code 1" || bad "tick exit code $rc"
-check "QUESTION flag from the idle session's last message" "QUESTION .*keep C\?" "$out"
-check "DIRTY flag on uncommitted work older than 1 h" "DIRTY >1h" "$out"
+check "QUESTION flag from the idle session's last message (scenario 26)" "QUESTION .*keep C\?" "$out"
+check "DIRTY on a tracked file modified 2 h ago" "DIRTY 1[0-9]{2}m" "$out"
 check "log tail and live job" 'log [0-9]+m "epoch 2 psnr 30.1" \| job alive' "$out"
-check "JOB DEAD for a missing process" "JOB DEAD" "$out"
+check "JOB DEAD for a missing declared process" "JOB DEAD" "$out"
 check "SILENT is not raised while the session works" "\(no commit, but alive\)" "$out"
 check "DRIFT outside the brief's paths" "DRIFT 1 files outside brief: src/a/x.py" "$out"
-check "OVERLAP between running branches" "OVERLAP A,B on src/a/x.py" "$out"
+check "OVERLAP between running branches (scenario 9)" "OVERLAP A,B on src/a/x.py" "$out"
 check "ETA passed" "ETA 00:00 passed" "$out"
 check "machine line" "machine local: cores [0-9]+ load" "$out"
-check "capacity line with backlog empty stays quiet" "tick" "$out"
 nocheck "no PENDING without a queue" "PENDING STARTS" "$out"
+nocheck "no BIG under 100 weighted lines" "BIG" "$out"
+check "MODEL flag on the effort too" "MODEL effort ledger medium vs session high" "$out"
+check "flag log: a raised flag goes to events.log" "flag\+ A QUESTION" "$(cat .lead/events.log)"
 
-cd "$T/wt-a" && seq 1 200 >> src/a/x.py && g commit -am "a: grow" && g push && cd "$T/main"
-out=$($L tick); check "BIG flag after +100 lines since last tick" "BIG \+200 lines: read the hunks of src/a/x.py" "$out"
+# DIRTY counts from the OLDEST tracked change: a fresh file beside it must not hide it (critic 2026-12-09 #6)
+echo fresh > "$T/wt-a/src/a/fresh.log"
+out=$($L tick); check "DIRTY survives a fresh untracked file" "DIRTY 1[0-9]{2}m" "$out"
+
+# BIG: cumulative unread weighted lines (critic #7); docs weigh 0, risk globs 2; first tick of a new row counts
+cd "$T/wt-a" && g checkout src/a/old.py && rm -f src/a/fresh.log && seq 1 200 >> src/a/x.py && g commit -am "a: grow" && g push && cd "$T/main"
+out=$($L tick); check "BIG after +200 lines (scenario 15)" "BIG 23[0-9] unread weighted lines since base \(top src/a/x.py" "$out"
+nocheck "DIRTY gone once committed" "DIRTY" "$out"
+out=$($L tick); nocheck "BIG does not repeat without growth" "BIG" "$out"
+out=$($L review A spec=pass); check "review records the tip" "recorded reviewed=[0-9a-f]{9}" "$out"
+check "review prints the stat since the base" "src/a/x.py +\| 2[0-9]{2}" "$out"
+for i in 1 2; do (cd "$T/wt-a" && seq 1 99 >> src/a/x.py && g commit -am "a: +99" && g push); out=$($L tick); done
+check "BIG on 2 x 99 lines since the review" "BIG 198 unread weighted lines since review" "$out"
+(cd "$T/wt-a" && mkdir -p docs && seq 1 500 > docs/notes.md && g add . && g commit -m "a: docs" && g push)
+$L review A >/dev/null; (cd "$T/wt-a" && seq 1 500 >> docs/notes.md && g commit -am "a: more docs" && g push)
+out=$($L tick); nocheck "docs-only growth is not BIG" "BIG" "$out"; check "docs growth shown as info" "docs 500 unread" "$out"
+(cd "$T/wt-a" && mkdir -p Shaders && seq 1 60 > Shaders/splat.usf && g add . && g commit -m "a: shader" && g push)
+out=$($L tick); check "a risk path weighs 2 (60 shader lines -> BIG)" "BIG 120 unread weighted lines since review \(top Shaders/splat.usf 120" "$out"
+g worktree add -b feature/d "$T/wt-d" "$base"; (cd "$T/wt-d" && seq 1 900 > big.cpp && g add . && g commit -m big && g push -u origin feature/d)
+$L add D task=big branch=feature/d base="$base" wt="$T/wt-d" watch=none status=running >/dev/null
+out=$($L tick); check "BIG on a row's first tick (900 lines landed before it)" "BIG 900 unread weighted lines since base \(top big.cpp" "$out"
+
+# review gate (critic #1): gated / merged need a review of the current tip and gate=
+$L set D status=reported >/dev/null
+out=$($L set D status=gated gate="local check 0" 2>&1); check "gated refused without a review (scenario 39)" "refused: gated needs a review first" "$out"
+$L review D >/dev/null
+out=$($L set D status=merged 2>&1); check "merged refused without gate=" "refused: merged needs gate=" "$out"
+(cd "$T/wt-d" && echo more >> big.cpp && g commit -am more && g push)
+out=$($L tick); check "UNREVIEWED when the tip moves after the review (scenario 39)" "UNREVIEWED \+1 commits after the review" "$out"
+out=$($L set D status=merged gate="ci green" 2>&1); check "merged refused when the tip is past the review" "refused: the branch tip [0-9a-f]{9} is not the reviewed" "$out"
+$L review D >/dev/null; out=$($L set D status=merged gate="ci 12 green" merge=abc 2>&1)
+check "merged with a reviewed tip and a gate" "D: .*status=merged.*gate=ci 12 green" "$out"
+out=$($L set B status=merged force="hotfix, read by the user" 2>&1); check "force= bypasses the gate" "B: .*status=merged" "$out"
+check "force is logged" "force B status=merged without the review gate: hotfix" "$(cat .lead/events.log)"
+$L set B status=running >/dev/null
+
+# status values (critic #12)
+out=$($L set A status="merged abc; idle" 2>&1); check "an unknown status is refused (scenario 41)" "refused: unknown status" "$out"
+python3 - "$T/main/.lead/state.json" <<'EOF'
+import json, sys; p = sys.argv[1]; s = json.load(open(p)); s["rows"]["OLD"] = {"status": "distributed 2026"}; json.dump(s, open(p, "w"))
+EOF
+out=$($L tick); check "STATUS flag for a row with free-text status" "STATUS unknown on OLD" "$out"
+$L set OLD status=dropped >/dev/null
+
+# live jobs (critic #2, scenario 22 / 30): a job under the worktree counts; without one an idle worker is IDLE + SILENT
+g worktree add -b feature/l "$T/wt-l" "$base"
+(cd "$T/wt-l" && echo l > l.py && g add . && GIT_COMMITTER_DATE="$old" GIT_AUTHOR_DATE="$old" git -c user.name=t -c user.email=t@t commit -qm l && g push -u origin feature/l)
+sess local_lll "$T/wt-l" 0 50 local_lead c-l; mkdir -p "$T/proj/$(munge "$T/wt-l")"
+echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Training started in screen -dmS fit (ETA 3 h). Will report when done."}]}}' > "$T/proj/$(munge "$T/wt-l")/c-l.jsonl"
+(cd "$T/wt-l" && exec sleep 4343) & lj=$!; jobs_+=($lj)
+$L add LJ task=train branch=feature/l base="$base" wt="$T/wt-l" session=local_lll watch=none status=running >/dev/null
+out=$($L tick --all); check "a process inside the worktree counts as the row's job (scenario 22)" "LJ train .*job alive \(found: sleep" "$out"
+nocheck "no IDLE or SILENT while that job lives" "LJ train.*(IDLE|SILENT)" "$(echo "$out" | tr '\n' ' ' | sed 's/! /\n! /g' | grep 'LJ train')"
+kill $lj; wait $lj 2>/dev/null
+out=$($L tick); check "IDLE once the job is gone (scenario 30)" "IDLE \"Training started" "$out"
+check "SILENT once the job is gone (scenario 15)" "SILENT 1[0-9]{2}m" "$out"
+if command -v screen >/dev/null; then
+  screen -dmS lj_fit sleep 4545; out=$($L tick --all)
+  check "a screen named after the row counts as its job" "LJ train .*job alive \(found: screen lj_fit" "$out"
+  screen -S lj_fit -X quit >/dev/null 2>&1
+else ok "screen not installed: screen match skipped"; fi
+check "flag log: a cleared flag goes to events.log" "flag- " "$(cat .lead/events.log)"
+$L set LJ status=parked >/dev/null; $L set D archived=1 >/dev/null
 
 $L queue C "notification turn" >/dev/null; $L backlog "C2: follow-up from A" >/dev/null
-out=$($L tick); check "PENDING STARTS listed" "PENDING STARTS C\(notification turn\)" "$out"
-check "CAPACITY with backlog" "CAPACITY 2/3 running" "$out"
-$L started C session=local_ccc >/dev/null; out=$($L tick)
+out=$($L tick); check "PENDING STARTS listed (scenario 24)" "PENDING STARTS C\(notification turn\)" "$out"
+check "CAPACITY with backlog (scenario 17)" "CAPACITY 2/3 running" "$out"
+out=$($L started C session=local_ccc 2>&1); check "started without watch= is refused" "refused: a running row needs watch=" "$out"
+$L started C session=local_ccc watch=none >/dev/null; out=$($L tick)
 nocheck "started clears the queue" "PENDING STARTS" "$out"
 
 # the tracker (references/tracker.md): a running task with a tracker id and no comment for 2 h is flagged; `tracked` clears it
 $L set A tracker=1201 since=$(( $(date +%s) - 3 * 3600 )) >/dev/null
-out=$($L tick); check "TRACKER flag after 2 h without a comment" "TRACKER 1[0-9]{2}m without a comment on 1201: comment now, then .lead.py tracked A." "$out"
+out=$($L tick); check "TRACKER flag after 2 h without a comment (scenario 35)" "TRACKER 1[0-9]{2}m without a comment on 1201: comment now, then .lead.py tracked A." "$out"
 nocheck "no TRACKER on a row without a tracker id" "TRACKER .* on .*B" "$out"
 check "tracked records the comment" "tracked A at [0-9]{2}:[0-9]{2} \(1201\)" "$($L tracked A result 3.1 dB)"
 out=$($L tick); nocheck "tracked clears the TRACKER flag" "TRACKER" "$out"
 check "show carries the tracker id" "A: .*tracker=1201" "$($L show)"
-$L set A status=merged >/dev/null; $L set B status=merged >/dev/null; $L set C status=merged >/dev/null
+
+# ARCHIVE by reachability (critic #5, scenarios 37 / 38): this lead's live worker is flagged; another lead's worker,
+# an archived or a missing session closes itself
+sess local_uuu "$T/wt-a" 0 30 local_oldlead c-u
+sess local_zzz "$T/wt-a" 0 30 local_lead c-z; sed -i.bak 's/"turnOpenAt"/"isArchived":true,"turnOpenAt"/' "$T/sess/u/o/local_zzz.json"
+for x in U:local_uuu Z:local_zzz G:local_gone; do $L add "${x%%:*}" task=old session="${x#*:}" status=merged >/dev/null; done
+$L review A >/dev/null; $L set A status=merged gate="ok" >/dev/null; $L set B status=merged force=test >/dev/null; $L set C status=merged >/dev/null
 $L done backlog 1 >/dev/null
-out=$($L tick); check "ARCHIVE flag for merged rows with a live session" "ARCHIVE A\(local_aaa\), B\(local_bbb\):" "$out"
-check "a merged row whose session is gone closes itself" "C: .*archived=1" "$($L show)"
+out=$($L tick); check "ARCHIVE flag for this lead's merged rows with a live session (scenario 37)" "ARCHIVE A\(local_aaa\), B\(local_bbb\):" "$out"
+nocheck "another lead's, an archived and a missing session are not flagged" "ARCHIVE .*(U|Z|G)\(" "$out"
+check "another lead's worker closes as unreachable" "closed 1 rows started by another lead.*U" "$out"
+ev=$(cat .lead/events.log); check "auto-close logged: unreachable" "archived \(unreachable\): U" "$ev"
+check "auto-close logged: archived" "archived \(archived\): Z" "$ev"; check "auto-close logged: gone" "archived \(gone\): (C )?G|archived \(gone\): C G" "$ev"
 for x in A B; do $L set $x archived=1 >/dev/null; done
 out=$($L tick); nocheck "archived rows stay quiet" "ARCHIVE" "$out"
-check "quiet tick ends the turn" "nothing to act on: end the turn" "$out"
+check "quiet tick ends the turn (scenario 23)" "nothing to act on: end the turn" "$out"
 
-res=$($L resume); n=$(printf '%s' "$res" | wc -c | tr -d ' ')
-[[ $n -lt 1500 ]] && ok "resume is small ($n B)" || bad "resume is $n B"
-check "budget counted on start" "budget=6/6" "$res"
+res=$($L resume); nb=$(printf '%s' "$res" | wc -c | tr -d ' ')
+[[ $nb -le 1500 ]] && ok "resume is small ($nb B)" || bad "resume is $nb B"
+check "start points labelled as points" "start points 1[0-9]/100" "$res"
 check "pick moves up one class per failed round" "claude-opus-5-5 medium" "$($L pick code 1)"
+$L set A rounds=1 >/dev/null; check "pick takes the row's rounds=" "claude-opus-5-5 medium" "$($L pick A)"
+$L set A model=claude-haiku-5-5 why=test >/dev/null; check "a model off the class pick is logged" "pick-override A class=code rounds=1 pick=claude-opus-5-5/medium used=claude-haiku-5-5" "$(cat .lead/events.log)"
+check "critic class is design (scenario 45)" "design .*a critic round" "$(python3 "$S/picks.py")"
+
+# budget: points fallback says what it counts; the token budget reads the transcripts (critic #3, scenario 11)
+$L budget points=10 >/dev/null
+out=$($L tick); check "points BUDGET says it counts starts" "BUDGET [0-9]+% \([0-9]+/10 start points: counts starts, not tokens" "$out"
 $L budget ack >/dev/null; out=$($L tick)
 nocheck "budget ack silences BUDGET" "! BUDGET" "$out"; check "acknowledged budget line" "budget [0-9]+% .*acknowledged at" "$out"
-$L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null; $L set B status=running >/dev/null
-out=$($L tick); check "loop shown with its end" "loop until [0-9-]+T23:59:00: 60-s take <= 2 h" "$out"
-check "CRITIC flag in a loop without a critic" "CRITIC none" "$out"
-$L add K task=critic session=local_bbb status=running critic=1 >/dev/null
+out=$($L budget usd=0.4)
+check "token spend from the transcript, one message counted once (scenario 43)" "A .*\\\$ +0\.32 +out +2,000 +in\+cache +1,011,000 +msgs 1" "$out"
+out=$($L tick); check "BUDGET from tokens at 81 % cuts optional tracks (scenario 11)" "BUDGET 81% \\\$0.32 of \\\$0.40 today \(A \\\$0.32.*cut optional tracks" "$out"
+$L budget ack >/dev/null; out=$($L tick); nocheck "token budget ack silences BUDGET" "! BUDGET" "$out"
+
+$L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null
+$L add B2 task=net session=local_bbb watch=none status=running >/dev/null
+out=$($L tick); check "loop shown with its end (scenario 38)" "loop until [0-9-]+T23:59:00: 60-s take <= 2 h" "$out"
+check "CRITIC flag in a loop without a critic (scenario 38)" "CRITIC none" "$out"
+sess local_kkk "$T/wt-b" 0 10 local_lead c-k
+$L add K task=critic session=local_kkk status=running critic=1 watch=none class=design >/dev/null
 out=$($L tick); nocheck "a running critic stays quiet" "! CRITIC" "$out"
+out=$(CRITIC_MIN=5 $L tick); check "CRITIC_MIN is its own threshold" "CRITIC K quiet 10m" "$out"
+out=$(CRITIC_MIN=5 TRACKER_MIN=1 $L tick); nocheck "TRACKER_MIN no longer drives the critic" "CRITIC K quiet 1[0-9]m: .*CRITIC" "$out"
 $L loop "past goal" until=2000-01-01T00:00:00 >/dev/null; out=$($L tick); check "LOOP END past its time" "LOOP END 2000-01-01" "$out"
 h=$(date -v-1H +%H:%M 2>/dev/null || date -d "-1 hour" +%H:%M); $L loop "overnight" until=$h >/dev/null
 out=$($L tick); nocheck "an HH:MM end before now means tomorrow" "LOOP END" "$out"
-$L loop off >/dev/null; $L set K status=dropped >/dev/null; $L set B status=merged archived=1 >/dev/null
+$L lock mini owner=K until=$h >/dev/null; out=$($L tick); nocheck "a lock until an HH:MM before now runs until tomorrow" "lock mini.*OVERDUE" "$out"
+$L lock pc owner=K until=2000-01-01T00:00 >/dev/null; out=$($L tick); check "lock OVERDUE past its end" "lock pc: K .*OVERDUE" "$out"
+$L unlock mini >/dev/null; $L unlock pc >/dev/null
+$L loop off >/dev/null; $L set K status=dropped >/dev/null; $L set B2 status=dropped >/dev/null
 out=$(bash "$S/checkpoint.sh" --repo "$T/main" "feature/a@$base=$T/wt-a"); check "checkpoint.sh spec mode" "A|feature/a .*top src/a/x.py" "$out"
+
+# resume on a state the size of a real day (critic #10): 56 rows, 38 decisions, 55 rulings, 37 notes
+python3 - "$T/real" <<'EOF'
+import json, os, sys
+d = sys.argv[1]; os.makedirs(d); txt = "x" * 300
+rows = {f"R{i}": {"status": s, "branch": f"claude/branch-{i}", "base": "0123456789ab", "session": f"local_{i:08d}-aaaa",
+                  "model": "opus", "effort": "medium", "eta": "13:30", "next": txt, "task": txt}
+        for i, s in enumerate(["merged"] * 33 + ["parked"] * 13 + ["running"] * 4 + ["reported", "planned"] + ["free text status"] * 4)}
+st = {"repo": "/r", "lead": "Lead [x]", "rows": rows, "pending": [], "locks": {"pc": {"owner": "R1"}, "mini": {"owner": "R2"}},
+      "decide": [txt] * 38, "backlog": [txt] * 15, "ruled": [txt] * 55, "notes": [txt] * 37, "spent": 94, "budget": "30"}
+json.dump(st, open(os.path.join(d, "state.json"), "w"))
+EOF
+res=$(python3 "$S/lead.py" --dir "$T/real" resume); nb=$(printf '%s' "$res" | wc -c | tr -d ' ')
+[[ $nb -le 1500 ]] && ok "resume of a real-size state <= 1.5 KB ($nb B, scenario 42)" || bad "resume of a real-size state is $nb B (scenario 42)"
+check "resume keeps every open row" "R49 running" "$res"; check "resume counts what it cuts" "rulings 55, newest:" "$res"
+
 w=$(printf '{"tasks":[{"id":"A","paths":["a"],"class":"read"},{"id":"B","paths":["b"],"class":"design"}]}' | python3 "$S/waves.py")
-check "waves.py prints model and effort per task" "A .*model claude-haiku-5-5/low" "$w"
+check "waves.py prints model and effort per task (scenario 25)" "A .*model claude-haiku-5-5/low" "$w"
 check "waves.py verdict" "Verdict: parallel" "$w"
-[[ $fail == 0 ]] && echo "all script tests passed"; exit $fail
+w=$(printf '{"tasks":[{"id":"A","paths":["src/net"]},{"id":"B","paths":["src/net"]},{"id":"C","paths":["src/net"]}]}' | python3 "$S/waves.py")
+check "three tasks on one path: serial (scenario 2)" "Verdict: serial" "$w"
+echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail

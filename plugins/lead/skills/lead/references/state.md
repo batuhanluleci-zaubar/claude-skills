@@ -8,17 +8,23 @@ append-only history for people; the lead never reads it back.
 | Need | Command |
 | --- | --- |
 | a task row (status `planned`) | `lead.py add A task=... branch=... base=<sha> wt=<path or host:path> session=local_... class=code paths=src/a,docs/a.md eta=15:30 "watch=log:<path>;proc:<pattern>" machine=... size=M` |
-| a state change | `lead.py set A status=running` (planned, running, reported, changes, gated, merged, dropped, parked), `next="..."`, `model=...` |
+| a state change | `lead.py set A status=running` (planned, running, reported, changes, gated, merged, dropped, parked; any other value is refused, free text goes in `next="..."`), `model=...`, `rounds=1`, `outcome=pass` |
+| a review | `lead.py review A [spec=pass quality=pass]` (stat since the base or the last review; records the tip), then `lead.py set A status=gated gate="..."` (refused unless the reviewed tip is the branch tip; `force=<reason>` overrides, logged) |
+| today's token spend, the budget | `lead.py budget` (per row, API-list USD from the transcripts), `lead.py budget usd=200` (per day), `lead.py budget ack` |
+| the lead's own session | `lead.py lead local_...` (`init` records the calling session) |
 | a refused start | `lead.py queue A "notification turn"`, later `lead.py started A session=local_...` |
 | the device or GPU lock | `lead.py lock headset owner=A until=16:00`, `lead.py unlock headset` |
 | a user decision / backlog arm / parked finding / learning | `lead.py decide|backlog|ruled|note "<text>"`; `lead.py done decide 2` closes entry 2 |
 | model for a class or a row | `lead.py pick code`, `lead.py pick A 1` (one failed round -> one class up) |
 | everything, one line per row | `lead.py show` |
-| resume after a compaction or in a new session | `lead.py resume` (under 1.5 KB: open rows, queue, locks, decisions, backlog, last notes, the wake prompt) |
+| resume after a compaction or in a new session | `lead.py resume` (at most 1.5 KB: open rows, then the newest entries of each list with counts; `lead.py show` for every row) |
 | the timed wake prompt | `lead.py wake` |
 
 Spec and quality verdicts, gate runs and merge commits go in the row as `spec=pass quality=pass gate="CI 1234 green"
-merge=<sha>`. A started row counts S = 1, M = 2, L = 4 against the budget.
+merge=<sha>` (`review` writes `reviewed=<tip>`). The token budget is measured (`scripts/usage.py`: each row's session
+transcripts, `message.usage`, priced per model, per day). Without `budget usd=`, a start counts S = 1, M = 2, L = 4
+points against `--budget`: a count of starts, not of tokens. `events.log` also carries `flag+` / `flag-` lines (each
+flag's rise and fall) and `pick-override` lines, for measuring the thresholds and the model classes.
 
 ## Resume
 
