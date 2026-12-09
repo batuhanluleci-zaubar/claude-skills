@@ -73,7 +73,10 @@ out=$($L tick); nocheck "tracked clears the TRACKER flag" "TRACKER" "$out"
 check "show carries the tracker id" "A: .*tracker=1201" "$($L show)"
 $L set A status=merged >/dev/null; $L set B status=merged >/dev/null; $L set C status=merged >/dev/null
 $L done backlog 1 >/dev/null
-out=$($L tick); check "quiet tick ends the turn" "nothing to act on: end the turn" "$out"
+out=$($L tick); check "ARCHIVE flag for merged rows with a session" "ARCHIVE A\(local_aaa\), B\(local_bbb\), C\(local_ccc\)" "$out"
+for x in A B C; do $L set $x archived=1 >/dev/null; done
+out=$($L tick); nocheck "archived rows stay quiet" "ARCHIVE" "$out"
+check "quiet tick ends the turn" "nothing to act on: end the turn" "$out"
 
 res=$($L resume); n=$(printf '%s' "$res" | wc -c | tr -d ' ')
 [[ $n -lt 1500 ]] && ok "resume is small ($n B)" || bad "resume is $n B"

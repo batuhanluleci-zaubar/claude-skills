@@ -106,7 +106,8 @@ handoffs to learn the state; `lead.py resume` prints it in under 1.5 KB.
    hours, measurement first, findings sent to the owning worker in the same turn.
 6. **Review, gate, merge** each report as `review-merge.md` says; a gap goes back to the same worker. Each branch
    passes the local precheck; CI gates small integration batches (two to four branches); merge as soon as a batch is
-   green, never at the wave's end; archive the worker; start what it unblocked.
+   green, never at the wave's end; archive the worker in the same turn and remove its worktree (the tick's
+   `ARCHIVE` line catches a miss); start what it unblocked.
 7. **End of batch**: merged commits, open items, decisions waiting, follow-ups; a few caveman lines. One
    `lead.py note` on how the skill did; a repeated miss becomes an eval.
 
