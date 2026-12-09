@@ -426,6 +426,12 @@ def tick(sd, st, argv):
             lines.append("! PENDING STARTS " + ", ".join(f"{x['id']}({x.get('why', '')})" for x in st["pending"])
                          + ": start them now if this turn may start sessions (a user turn), else leave queued")
             flagged += 1
+        unarchived = [k for k, v in st["rows"].items() if v.get("status") in ("merged", "dropped")
+                      and str(v.get("session", "")).startswith("local_") and not v.get("archived")]
+        if unarchived:
+            lines.append("! ARCHIVE " + ", ".join(f"{k}({st['rows'][k]['session']})" for k in unarchived)
+                         + ": work done - archive_session now, remove its worktree, then `lead.py set <id> archived=1`")
+            flagged += 1
         for name, lk in (st.get("locks") or {}).items():
             u = parse_eta(lk.get("until"))
             over = " OVERDUE: hand on or extend" if u and now() > u else ""
