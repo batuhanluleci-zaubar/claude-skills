@@ -1,6 +1,6 @@
 ---
 name: character-cloth-check
-description: "Check that a character's Chaos Cloth outfit holds up: the standing proof (mho stage proof, limits from the proof preset) under the held Aura Preview, the motion trials walk, run and sit through the trial proof presets, the cost on the Mac twin (stage measure), and a per-motion table with the operator deciding which failures are stated limitations. Use after mho dress/lab, when asked does the cloth hold up, cloth physics check, a walk or sit test of a gown, or before approving a character with an outfit. Building the cloth is the metahuman-outfit skill. · v2026-12-11 11:20"
+description: "Check that a character's Chaos Cloth outfit holds up: the standing proof (mho stage proof, limits from the proof preset) under the held Aura Preview, the motion trials walk, run and sit through the trial proof presets, the cost on the Mac twin (stage measure), and a per-motion table with the operator deciding which failures are stated limitations. Use after mho dress/lab, when asked does the cloth hold up, cloth physics check, a walk or sit test of a gown, or before approving a character with an outfit. Building the cloth is the metahuman-outfit skill. · v2026-12-11 11:28"
 ---
 
 # Character cloth check: standing proof + motion trials + cost

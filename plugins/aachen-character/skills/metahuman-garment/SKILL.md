@@ -1,6 +1,6 @@
 ---
 name: metahuman-garment
-description: "Recreate a reference garment in Blender for a specified MetaHuman, including fit, skinning, Unreal import and Chaos Cloth verification. Use for reference-based dresses or clothing, not face creation. · v2026-12-11 11:20"
+description: "Recreate a reference garment in Blender for a specified MetaHuman, including fit, skinning, Unreal import and Chaos Cloth verification. Use for reference-based dresses or clothing, not face creation. · v2026-12-11 11:28"
 ---
 
 # Reference garment → MetaHuman

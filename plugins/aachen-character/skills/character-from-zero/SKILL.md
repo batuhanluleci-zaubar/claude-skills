@@ -1,6 +1,6 @@
 ---
 name: character-from-zero
-description: "Entry skill for a brand new character from a head file to the Aura and the 4D splat: it sequences the stages, names the skill that owns each one (metahuman-character mhc P0-P10, metahuman-groom, character-garment-handoff, metahuman-outfit, character-cloth-check, metahuman-jewellery, metahuman-voice, mocap-take-intake, metahuman-mocap, metahuman-android-parity, aura-ship, character-to-splat-handoff, character-4d-splat), lists where the operator's hands are needed, and keeps one rule: no stage starts while the previous gate is not PASS or WAIVED with dated words. Use when asked to make a new character from scratch, the next MetaHuman, or to run the whole character pipeline. · v2026-12-11 11:20"
+description: "Entry skill for a brand new character from a head file to the Aura and the 4D splat: it sequences the stages, names the skill that owns each one (metahuman-character mhc P0-P10, metahuman-groom, character-garment-handoff, metahuman-outfit, character-cloth-check, metahuman-jewellery, metahuman-voice, mocap-take-intake, metahuman-mocap, metahuman-android-parity, aura-ship, character-to-splat-handoff, character-4d-splat), lists where the operator's hands are needed, and keeps one rule: no stage starts while the previous gate is not PASS or WAIVED with dated words. Use when asked to make a new character from scratch, the next MetaHuman, or to run the whole character pipeline. · v2026-12-11 11:28"
 ---
 
 # Character from zero: head file → Android Preview → 4D splat
