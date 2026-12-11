@@ -1,6 +1,6 @@
 ---
 name: splat-experiment
-description: "Run or brief an AachenUnreal splat experiment the cheap way: the smallest case first, labelled numbers, the trained-result gate, and the REFUTED / KEPT ledger to check before proposing an idea. Use before running or briefing ANY experiment that claims a speed-up or a quality result for capture or 4D training of a splat take. · v2026-12-05 17:23"
+description: "Run or brief an AachenUnreal splat experiment the cheap way: the smallest case first, labelled numbers, the trained-result gate, and the REFUTED / KEPT ledger to check before proposing an idea. Use before running or briefing ANY experiment that claims a speed-up or a quality result for capture or 4D training of a splat take. · v2026-12-11 11:09"
 ---
 
 # Splat experiment: smallest case, labelled number, ledger first

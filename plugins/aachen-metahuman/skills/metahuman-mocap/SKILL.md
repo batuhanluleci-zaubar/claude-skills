@@ -1,6 +1,6 @@
 ---
 name: metahuman-mocap
-description: "Replace a MetaHuman's face, body and voice in a Level Sequence with a new Live Link Face take, solved with MetaHuman Animator's Markerless Motion Capture (body) and face tracking, inside UE 5.8 on Windows. Use when asked to bring in a new iPhone take, a MySlate folder, body tracking, a mocap or performance-capture take, to re-animate Rotrud (or any MetaHuman actor) from video, or to swap the animation and audio a sequence plays. Contains the tool (Tools > MetaHuman Mocap), its CLI driver, and the measured traps that make every stage fail silently. · v2026-12-04 11:58"
+description: "Replace a MetaHuman's face, body and voice in a Level Sequence with a new Live Link Face take, solved with MetaHuman Animator's Markerless Motion Capture (body) and face tracking, inside UE 5.8 on Windows. Use when asked to bring in a new iPhone take, a MySlate folder, body tracking, a mocap or performance-capture take, to re-animate Rotrud (or any MetaHuman actor) from video, or to swap the animation and audio a sequence plays. Contains the tool (Tools > MetaHuman Mocap), its CLI driver, and the measured traps that make every stage fail silently. · v2026-12-11 11:09"
 ---
 
 # MetaHuman Mocap: a Live Link Face take into the shot's sequence

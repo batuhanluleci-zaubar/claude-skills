@@ -54,10 +54,15 @@ work unchanged.
 
 | Plugin | Skills |
 | --- | --- |
-| `aachen-splat` | `character-4d-splat`, `gaussian-splat-pipeline`, `splat-gate` (new), `splat-compare-link` (new) |
-| `aachen-metahuman` | `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `metahuman-outfit`, `metahuman-jewellery`, `metahuman-mocap`, `mocap-take-intake`, `metahuman-android-parity`, `metahuman-ai-pipeline`, `asset-review` |
+| `aachen-splat` | `gaussian-splat-pipeline`, `splat-gate`, `splat-compare-link`, `splat-experiment` |
+| `aachen-metahuman` | `metahuman-mocap`, `mocap-take-intake`, `metahuman-ai-pipeline`, `asset-review` |
 | `aachen-video` | `spatial180-video`, `talking-head-video` |
 | `aachen-ops` | `aura-ship` (new), `mini-ops` (new), `light-worktree` (new) |
+| `aachen-character` | every character skill (2026-12-11, AachenUnreal docs/chargen/19 s3): `character-from-zero` (entry), `character-from-image`, `tripo-studio-mcp`, `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `character-garment-handoff`, `metahuman-outfit`, `character-cloth-check`, `metahuman-jewellery`, `metahuman-voice`, `metahuman-android-parity`, `character-to-splat-handoff`, `character-4d-splat`; the order in `plugin/pipeline.json` |
+
+**Moved 2026-12-11 (lead: one home per skill).** If you have only `aachen-metahuman` or `aachen-splat` installed, these skills now come from `aachen-character` - install it: `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `metahuman-outfit`, `metahuman-jewellery`, `metahuman-android-parity` (from `aachen-metahuman`) and `character-4d-splat` (from `aachen-splat`). Skill names did not change. `character-head-source` is retired: use `character-from-image`.
+
+**Vendor skill inside `aachen-character`:** `tripo-studio-mcp` is Tripo's own skill (`Tripo-Developer/Tripo-Studio-MCP`, commit `72576b1`, version **0.1.12**; the Tripo server checks the version). Only its description is quoted; never edit its body. Source, update steps and a licence caveat: `src/aachen-character/skills/tripo-studio-mcp/SOURCE.md`; the version is also in `plugin/pipeline.json` (`vendored`).
 
 ### Decision and reasons
 
@@ -82,7 +87,7 @@ work unchanged.
 
 ```bash
 cd ~/claude-skills-wt && git checkout main && git pull --ff-only    # the main checkout on this MacBook
-./publish.sh --vendor-skills aachen-splat,aachen-metahuman,aachen-video,aachen-ops /Volumes/AachenAPFS/AachenUnreal/.claude/skills
+./publish.sh --vendor-skills aachen-splat,aachen-metahuman,aachen-video,aachen-ops,aachen-character /Volumes/AachenAPFS/AachenUnreal/.claude/skills
 cd /Volumes/AachenAPFS/AachenUnreal
 python3 Scripts/shared/sync_codex_mirror.py           # shows what would change
 python3 Scripts/shared/sync_codex_mirror.py --write

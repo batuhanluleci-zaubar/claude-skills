@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "plugin": "aachen-character",
- "source": "AachenUnreal docs/metahuman/36-character-plugin-layout.md s3 (lead ruling 2026-12-07)",
+ "source": "AachenUnreal docs/metahuman/36-character-plugin-layout.md s3 (lead ruling 2026-12-07); 2026-12-11 every character skill in this plugin, step 1 = the CharGen chain (AachenUnreal docs/chargen/19)",
  "requires": [
   "aachen-metahuman",
   "aachen-splat",
@@ -9,9 +9,7 @@
   "aachen-video"
  ],
  "rule": "no stage starts while the previous gate is not PASS or WAIVED with dated words",
- "stubs": [
-  "character-head-source"
- ],
+ "stubs": [],
  "steps": [
   {
    "step": "0",
@@ -20,7 +18,7 @@
     "metahuman-character"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc doctor",
    "gate": "no FAIL",
@@ -31,17 +29,23 @@
   },
   {
    "step": "1",
-   "stage": "head file",
+   "stage": "head + parts from one picture: S0 cutout, S1 part images, S2 one HD model per part, S3 UV, S4 4K texture, S5 Blender assembly",
    "skills": [
-    "character-head-source"
+    "character-from-image",
+    "tripo-studio-mcp"
    ],
    "plugins": [
     "aachen-character"
    ],
-   "command": "(stub: inputs unknown, Tripo Agentic Canvas, operator to describe)",
-   "gate": "P0 intake passes",
-   "operator": "generator account, terms, credits",
-   "scripts": []
+   "command": "chargen.py chain run <N> --image <file> --approve-by \"<YYYY-MM-DD> <who>: <words>\" (S6 = mhc new --head-source tripo --hair none, then step 2-3)",
+   "gate": "s0_gate.json; open boundary 0 except named openings; texture 4096 px off the file; S5 object count = parts; mhc P0 intake",
+   "operator": "the dated words that approve the Tripo spend; Agentic Canvas (arm B) in the operator's Chrome",
+   "scripts": [
+    "Scripts/chargen/chargen.py",
+    "Scripts/chargen/chain.py",
+    "Scripts/chargen/tripo_runner.py",
+    "Scripts/chargen/blender/s5_assemble.py"
+   ]
   },
   {
    "step": "2",
@@ -50,7 +54,7 @@
     "metahuman-character"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc new <N> --head <file> ...",
    "gate": "manifest written, go words dated",
@@ -67,7 +71,7 @@
     "metahuman-from-mesh"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc run <N> --to P1q",
    "gate": "G0-01..20, G1-01..13, G1-Q01..Q11",
@@ -84,7 +88,7 @@
     "metahuman-character"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc run <N> --to P1b",
    "gate": "G2-H.., G1-L, G3-01..06",
@@ -101,7 +105,7 @@
     "metahuman-garment"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "Blender: audit_garment(mesh_name, rig_name) from the skill's scripts/ (a function, no CLI)",
    "gate": "audit clean",
@@ -133,7 +137,7 @@
     "metahuman-outfit"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc run <N> --to P2o",
    "gate": "G2-W04, G2-W07",
@@ -165,7 +169,7 @@
     "metahuman-jewellery"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhj.py run <Piece>",
    "gate": "G2-W05",
@@ -181,7 +185,7 @@
     "metahuman-character"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc run <N> --to P3r",
    "gate": "G2-W01..03, G3-01..09, GA-08",
@@ -197,7 +201,7 @@
     "metahuman-character"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc set make hall; mhc run <N> --to P4a",
    "gate": "G4-S, G4-F, G4-A",
@@ -263,7 +267,7 @@
     "metahuman-android-parity"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc run <N> --to P7w",
    "gate": "G5-.., G7-H01..H11, G7-W01, G7-J01",
@@ -279,7 +283,7 @@
     "metahuman-character"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "mhc run <N> --to P9",
    "gate": "G6-.., G8-01..10, G9-01..15",
@@ -295,7 +299,7 @@
     "metahuman-character"
    ],
    "plugins": [
-    "aachen-metahuman"
+    "aachen-character"
    ],
    "command": "board /c/<N> or mhc sign <N> --item review ...",
    "gate": "G9-14",
@@ -312,7 +316,7 @@
     "aura-ship"
    ],
    "plugins": [
-    "aachen-metahuman",
+    "aachen-character",
     "aachen-ops"
    ],
    "command": "mhc cook-prep <N>; aura_release.py",
@@ -347,6 +351,7 @@
     "splat-gate"
    ],
    "plugins": [
+    "aachen-character",
     "aachen-splat"
    ],
    "command": "char4d.py run <manifest> --machine local, on the machine that runs it (--machine <host> is broken: its remote copy lacks character_catalog since AachenUnreal 7dce3ef9e)",
@@ -374,5 +379,13 @@
    ]
   }
  ],
- "paths": "scripts: repo-relative to AachenUnreal origin/development; dry walk 2026-12-07 in AachenUnreal docs/metahuman/36 s8"
+ "paths": "scripts: repo-relative to AachenUnreal origin/development; dry walk 2026-12-07 in AachenUnreal docs/metahuman/36 s8",
+ "vendored": {
+  "tripo-studio-mcp": {
+   "source": "github.com/Tripo-Developer/Tripo-Studio-MCP skills/tripo-studio-mcp",
+   "commit": "72576b1",
+   "version": "0.1.12",
+   "note": "vendor skill: body unedited, description quoted; the Tripo server checks this version; see skills/tripo-studio-mcp/SOURCE.md"
+  }
+ }
 }

@@ -1,8 +1,8 @@
 {
   "name": "aachen-splat",
-  "description": "AachenUnreal 4D Gaussian splat characters: the MetaHuman-to-4D-splat route, the static splat pipeline, the quality gate protocol and compare-viewer links.",
+  "description": "AachenUnreal Gaussian splats: the static splat pipeline, the quality gate protocol, splat experiments and compare-viewer links. The character 4D splat route moved to aachen-character on 2026-12-11.",
   "author": {
     "name": "Zaubar"
   },
-  "version": "2026.1205.172345"
+  "version": "2026.1211.110944"
 }

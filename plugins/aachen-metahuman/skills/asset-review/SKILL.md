@@ -1,6 +1,6 @@
 ---
 name: asset-review
-description: "Produce a from-every-angle screenshot review of a garment/model placed in the UE 5.8 editor — a full orbit plus close-ups of every component — and assemble a shareable gallery web page with a flagged findings summary. Use whenever the user wants to \"review a model\", \"check the 3D artist's work\", \"screenshot the outfit/cloth/garment from all angles\", or \"make a review page\" for an actor in the level. Parametric: framing is derived from the actor's bounds, so it works for any new model, not just the ceremonial robe it was built on. · v2026-12-04 11:58"
+description: "Produce a from-every-angle screenshot review of a garment/model placed in the UE 5.8 editor — a full orbit plus close-ups of every component — and assemble a shareable gallery web page with a flagged findings summary. Use whenever the user wants to \"review a model\", \"check the 3D artist's work\", \"screenshot the outfit/cloth/garment from all angles\", or \"make a review page\" for an actor in the level. Parametric: framing is derived from the actor's bounds, so it works for any new model, not just the ceremonial robe it was built on. · v2026-12-11 11:09"
 ---
 
 # Asset Review — screenshot pipeline + shareable gallery
