@@ -20,8 +20,8 @@ python3 Scripts/rotrud_splat/char4d.py run <manifest> --dry                   # 
 python3 Scripts/rotrud_splat/char4d.py run <manifest> [--machine mini] [--from S4 | --stage S5,S6] [--scene <id>] [--farm]
 ```
 
-`run` (doc 130 W1-09) executes the plan on ONE machine (operator 2026-12-04): `--machine mini` copies the manifest + the two
-scripts to `mini:~/char4d/<Name>/` and starts `screen char4d_<name>` there; units = a stage (per scene for S4-S8 / K1-K4);
+`run` (doc 130 W1-09) executes the plan on ONE machine (operator 2026-12-04): `--machine mini` copies the manifest + every module
+char4d imports (`char4d_run.ship_list()`, test `tests/test_char4d_ship.py`) to `mini:~/char4d/<Name>/` and starts `screen char4d_<name>` there; units = a stage (per scene for S4-S8 / K1-K4);
 `<work>/.char4d/<unit>.DONE | .FAILED | .BLOCKED`, `logs/<unit>.{sh,log}`, `status.log`; a rerun resumes at the first unit
 not DONE; a `# GATE:` line stops its unit (STUTTER PASS, frags_per_px, file exists; the WG band goes to `<unit>.REVIEW`); a
 `<...>` placeholder stops it BLOCKED before it runs (S10 / S12 / R2 are leaves: the run goes on); GPU units write slot

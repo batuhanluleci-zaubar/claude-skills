@@ -354,7 +354,7 @@
     "aachen-character",
     "aachen-splat"
    ],
-   "command": "char4d.py run <manifest> --machine local, on the machine that runs it (--machine <host> is broken: its remote copy lacks character_catalog since AachenUnreal 7dce3ef9e)",
+   "command": "char4d.py run <manifest> [--machine local | <host>] (a host gets every module char4d imports: char4d_run.ship_list(), tests/test_char4d_ship.py)",
    "gate": "region gate, window gate, pack_baked.py --verify",
    "operator": "one heavy job per machine",
    "scripts": [
