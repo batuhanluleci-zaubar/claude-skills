@@ -1,6 +1,6 @@
 ---
 name: character-garment-handoff
-description: "Prepare a garment for a NEW MetaHuman character: the Blender to Unreal hand-off contract (FBX LOD chain, two texture sets, manifest.json schema 1, slot order), the registry entry in Scripts/mh_outfit/outfits.json, the wearer block for that character, and the first mho stages (source, intake, fit) that prove the hand-off before any cloth is built. Use when asked for a new garment, dress or costume for a character, to prepare the hand-off for mho, to register an outfit, or to dress a second character in an existing garment. Cloth and wardrobe stages are the metahuman-outfit skill. · v2026-12-11 11:09"
+description: "Prepare a garment for a NEW MetaHuman character: the Blender to Unreal hand-off contract (FBX LOD chain, two texture sets, manifest.json schema 1, slot order), the registry entry in Scripts/mh_outfit/outfits.json, the wearer block for that character, and the first mho stages (source, intake, fit) that prove the hand-off before any cloth is built. Use when asked for a new garment, dress or costume for a character, to prepare the hand-off for mho, to register an outfit, or to dress a second character in an existing garment. Cloth and wardrobe stages are the metahuman-outfit skill. · v2026-12-11 11:20"
 ---
 
 # Character garment hand-off: Blender → `mho` registry → fit

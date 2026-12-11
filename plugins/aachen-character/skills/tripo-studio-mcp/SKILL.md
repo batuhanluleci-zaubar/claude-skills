@@ -1,6 +1,6 @@
 ---
 name: tripo-studio-mcp
-description: "Use the connected Tripo Studio MCP to create 3D models from text or images, edit geometry and materials, rig or animate models, import or export files, and track or recover Tripo tasks. Use when the user asks for these workflows in Tripo Studio. · v2026-12-11 11:09"
+description: "Use the connected Tripo Studio MCP to create 3D models from text or images, edit geometry and materials, rig or animate models, import or export files, and track or recover Tripo tasks. Use when the user asks for these workflows in Tripo Studio. · v2026-12-11 11:20"
 metadata:
   version: "0.1.12"
 ---

@@ -1,6 +1,6 @@
 ---
 name: metahuman-voice
-description: "Give a MetaHuman its own voice and a lip-synced talking take in UE 5.8: Tools > MetaHuman Voice (Content/Python/king_voice) turns text into the actor's ElevenLabs voice, runs the pitch and bandwidth gates, the MetaHuman audio face solve, the face-sync measurement and the Sequencer wiring on the one face route that renders, or the same through mhc stage P4t route voice. Use when asked to give a character a voice, make a text to speech take, lip-sync a line, add a voice profile, or when G4-T08 fails (wrong sex voice). Per-actor voices live in Data/audio/voice_profiles.json. · v2026-12-11 11:09"
+description: "Give a MetaHuman its own voice and a lip-synced talking take in UE 5.8: Tools > MetaHuman Voice (Content/Python/king_voice) turns text into the actor's ElevenLabs voice, runs the pitch and bandwidth gates, the MetaHuman audio face solve, the face-sync measurement and the Sequencer wiring on the one face route that renders, or the same through mhc stage P4t route voice. Use when asked to give a character a voice, make a text to speech take, lip-sync a line, add a voice profile, or when G4-T08 fails (wrong sex voice). Per-actor voices live in Data/audio/voice_profiles.json. · v2026-12-11 11:20"
 ---
 
 # MetaHuman voice: text → the character's own voice → wired talking take
