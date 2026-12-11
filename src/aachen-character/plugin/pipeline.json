@@ -379,5 +379,13 @@
    ]
   }
  ],
- "paths": "scripts: repo-relative to AachenUnreal origin/development; dry walk 2026-12-07 in AachenUnreal docs/metahuman/36 s8"
+ "paths": "scripts: repo-relative to AachenUnreal origin/development; dry walk 2026-12-07 in AachenUnreal docs/metahuman/36 s8",
+ "vendored": {
+  "tripo-studio-mcp": {
+   "source": "github.com/Tripo-Developer/Tripo-Studio-MCP skills/tripo-studio-mcp",
+   "commit": "72576b1",
+   "version": "0.1.12",
+   "note": "vendor skill: body unedited, description quoted; the Tripo server checks this version; see skills/tripo-studio-mcp/SOURCE.md"
+  }
+ }
 }

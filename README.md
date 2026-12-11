@@ -62,6 +62,8 @@ work unchanged.
 
 **Moved 2026-12-11 (lead: one home per skill).** If you have only `aachen-metahuman` or `aachen-splat` installed, these skills now come from `aachen-character` - install it: `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `metahuman-outfit`, `metahuman-jewellery`, `metahuman-android-parity` (from `aachen-metahuman`) and `character-4d-splat` (from `aachen-splat`). Skill names did not change. `character-head-source` is retired: use `character-from-image`.
 
+**Vendor skill inside `aachen-character`:** `tripo-studio-mcp` is Tripo's own skill (`Tripo-Developer/Tripo-Studio-MCP`, commit `72576b1`, version **0.1.12**; the Tripo server checks the version). Only its description is quoted; never edit its body. Source, update steps and a licence caveat: `src/aachen-character/skills/tripo-studio-mcp/SOURCE.md`; the version is also in `plugin/pipeline.json` (`vendored`).
+
 ### Decision and reasons
 
 - **Source here, copy vendored back** (the zaubar-xr-engine route). AachenUnreal's `CLAUDE.md` links
