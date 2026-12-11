@@ -1,6 +1,6 @@
 ---
 name: character-to-splat-handoff
-description: "Link a character finished by mhc (P10) to the 4D splat pipeline: map its level, fork class and take sequences into a char4d manifest, make the takes the splat needs (base talking take, ROM, idle, one more talking take) exist in UE, create the character catalog entry, and prove it with char4d.py plan. Use when a new MetaHuman is done and its 4D splat, hero and crowd splats on the Aura, web or Arcanum is next, or when asked how to get from mhc to char4d. The splat stages themselves are the character-4d-splat skill. · v2026-12-07 12:25"
+description: "Link a character finished by mhc (P10) to the 4D splat pipeline: map its level, fork class and take sequences into a char4d manifest, make the takes the splat needs (base talking take, ROM, idle, one more talking take) exist in UE, create the character catalog entry, and prove it with char4d.py plan. Use when a new MetaHuman is done and its 4D splat, hero and crowd splats on the Aura, web or Arcanum is next, or when asked how to get from mhc to char4d. The splat stages themselves are the character-4d-splat skill. · v2026-12-11 11:09"
 ---
 
 # Character → splat hand-off: `mhc` P10 → `char4d.py` S0

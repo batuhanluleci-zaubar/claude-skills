@@ -1,6 +1,6 @@
 ---
 name: metahuman-ai-pipeline
-description: "Build MetaHumans from captured footage and drive their faces from video or audio, headlessly on macOS. Use when asked to make a character from a photo or a person, to animate a MetaHuman face with AI, for MetaHuman Identity, MetaHuman Performance, mono footage, audio-driven animation, AutoRig, or MetaHuman Creator. Contains the verified Python surface and the two places the obvious approach does not work. · v2026-12-04 11:58"
+description: "Build MetaHumans from captured footage and drive their faces from video or audio, headlessly on macOS. Use when asked to make a character from a photo or a person, to animate a MetaHuman face with AI, for MetaHuman Identity, MetaHuman Performance, mono footage, audio-driven animation, AutoRig, or MetaHuman Creator. Contains the verified Python surface and the two places the obvious approach does not work. · v2026-12-11 11:09"
 ---
 
 # MetaHuman: character from capture, animation from video or audio

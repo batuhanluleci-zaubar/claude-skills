@@ -1,6 +1,6 @@
 ---
 name: metahuman-groom
-description: "Make a MetaHuman hairstyle in UE 5.8 as ONE groom asset - strands built in Houdini from a style preset, cards generated from the same strands, a one-piece mesh with baked textures, hair physics, a binding on the authoring head, a wardrobe item and a tile in MetaHuman Creator, a lit lab level, a physics proof in Play and pictures under the Android (Aura) preview - through Scripts/mh_groom/mhg.py or Tools > MetaHuman Groom. Use when asked for a new hairstyle, a groom for the Creator, hair cards or a hair mesh LOD, groom physics, or to check a groom under the Android preview. · v2026-12-04 11:58"
+description: "Make a MetaHuman hairstyle in UE 5.8 as ONE groom asset - strands built in Houdini from a style preset, cards generated from the same strands, a one-piece mesh with baked textures, hair physics, a binding on the authoring head, a wardrobe item and a tile in MetaHuman Creator, a lit lab level, a physics proof in Play and pictures under the Android (Aura) preview - through Scripts/mh_groom/mhg.py or Tools > MetaHuman Groom. Use when asked for a new hairstyle, a groom for the Creator, hair cards or a hair mesh LOD, groom physics, or to check a groom under the Android preview. · v2026-12-11 11:09"
 ---
 
 # MetaHuman Groom: a style preset → one groom asset with strands, cards, mesh, physics, a Creator tile

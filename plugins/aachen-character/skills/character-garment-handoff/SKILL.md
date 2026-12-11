@@ -1,6 +1,6 @@
 ---
 name: character-garment-handoff
-description: "Prepare a garment for a NEW MetaHuman character: the Blender to Unreal hand-off contract (FBX LOD chain, two texture sets, manifest.json schema 1, slot order), the registry entry in Scripts/mh_outfit/outfits.json, the wearer block for that character, and the first mho stages (source, intake, fit) that prove the hand-off before any cloth is built. Use when asked for a new garment, dress or costume for a character, to prepare the hand-off for mho, to register an outfit, or to dress a second character in an existing garment. Cloth and wardrobe stages are the metahuman-outfit skill. · v2026-12-07 12:25"
+description: "Prepare a garment for a NEW MetaHuman character: the Blender to Unreal hand-off contract (FBX LOD chain, two texture sets, manifest.json schema 1, slot order), the registry entry in Scripts/mh_outfit/outfits.json, the wearer block for that character, and the first mho stages (source, intake, fit) that prove the hand-off before any cloth is built. Use when asked for a new garment, dress or costume for a character, to prepare the hand-off for mho, to register an outfit, or to dress a second character in an existing garment. Cloth and wardrobe stages are the metahuman-outfit skill. · v2026-12-11 11:09"
 ---
 
 # Character garment hand-off: Blender → `mho` registry → fit
@@ -28,8 +28,8 @@ Reference images; the wearer's build #1 body (from `mhc run <N> --to P1b`); a ga
    triangles add up; a `slots` table (full set, folder `Textures/`) and `slots_android` (device set, `Textures_Android/`) with, per slot, a
    `base_color`, `normal` and `orm` file (a bare file name, size matching the PNG header) plus `source_material`/`specular`/`two_sided`;
    no file newer than the manifest (write it last); `engine.normal_maps` says OpenGL. The lowest LOD = fewest triangles.
-   TO BUILD: the exporter that writes this manifest is not in `Scripts/` (grep of `slots_android` finds only the Crimson Gown's own
-   `Blender/mh_outfit/Rotrud_CrimsonGown/Unreal/manifest.json`); a second garment needs it generalised or copied by hand.
+   The exporter: `Scripts/chargen/handoff_manifest.py write --spec <spec.json>` writes this manifest LAST, after the FBX LOD chain and both texture sets; `handoff_manifest.py check <handoff dir>` re-reads it against its files (CharGen S7,
+   docs/chargen/15 s4). Run `check` before `mho` intake.
 4. **Register** an entry in `Scripts/mh_outfit/outfits.json`. Keys of the one existing entry (`RotrudCrimsonGown`): `source`, `mirror`
    (`Blender/mh_outfit/<Project>`), `handoff`, `asset`, `lod` (`lowest`), `intake` (`fbx`), `skeleton`, `fit_source_body`, `fit_size_name`,
    `slot_order`, `presets` (`sim` `bodies` `proof` `look`), `wearer`, `hides`, `source_body_mesh`, `collider_source`, `wearers.<Character>`.

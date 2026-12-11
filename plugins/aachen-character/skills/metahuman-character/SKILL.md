@@ -1,6 +1,6 @@
 ---
 name: metahuman-character
-description: "Add a new MetaHuman - a Tripo head and its own hair - and bring it to the Android (Aura) Preview the way Rotrud 2 got there, without her mistakes, through one tool - the editor menu Tools > MetaHuman Character (New Character, New Cast, the Character Board with its review) or Scripts/mh_character/mhc.py (new, run, plan, gates, audit, sign, serve, cast, doctor) - 22 fingerprinted stages P0-P10 whose 227 gates are keyed to her lessons, the never-again table, the stops (go words, one bind click, coordination, the review) and the traps that stay. Use when asked to add a new MetaHuman, character or NPC, to make many MetaHumans or a batch (a cast), to give a character Rotrud 2's Android form, to run, resume, review or approve a character, to read a failed gate or a waiting run, after an Assemble of a non-Rotrud character, or how to do the next one the same way. Runbook docs/metahuman/32. · v2026-12-04 11:58"
+description: "Add a new MetaHuman - a Tripo head and its own hair - and bring it to the Android (Aura) Preview the way Rotrud 2 got there, without her mistakes, through one tool - the editor menu Tools > MetaHuman Character (New Character, New Cast, the Character Board with its review) or Scripts/mh_character/mhc.py (new, run, plan, gates, audit, sign, serve, cast, doctor) - 22 fingerprinted stages P0-P10 whose 227 gates are keyed to her lessons, the never-again table, the stops (go words, one bind click, coordination, the review) and the traps that stay. Use when asked to add a new MetaHuman, character or NPC, to make many MetaHumans or a batch (a cast), to give a character Rotrud 2's Android form, to run, resume, review or approve a character, to read a failed gate or a waiting run, after an Assemble of a non-Rotrud character, or how to do the next one the same way. Runbook docs/metahuman/32. · v2026-12-11 11:09"
 ---
 
 # MetaHuman Character: a Tripo head and its own hair → the Android Preview, by one button
@@ -12,6 +12,7 @@ lesson: [31](../../../docs/metahuman/31-metahuman-lessons-registry.md). Method:
 [30](../../../docs/metahuman/30-many-metahumans-methodology.md). The night run's state:
 [34](../../../docs/metahuman/34-metahuman-character-night-run-2026-11-02.md). Code:
 [Scripts/mh_character/README.md](../../../Scripts/mh_character/README.md).
+The 2D-image entry is character-from-image (`Scripts/chargen/chargen.py chain run <Name> --image <file>`: its S6 calls `mhc new --head-source tripo --hair none -- --texture-size 8192`, then `mhc run`).
 
 ## The one button
 
