@@ -328,6 +328,32 @@
    ]
   },
   {
+   "step": "13b",
+   "stage": "motion takes for the splat: base talk, ROM, idle, talk 2",
+   "skills": [
+    "character-motion-takes",
+    "metahuman-character",
+    "mocap-take-intake",
+    "metahuman-mocap",
+    "metahuman-voice"
+   ],
+   "plugins": [
+    "aachen-character",
+    "aachen-metahuman"
+   ],
+   "command": "per take: mhc P4t route; take_intake.py pull/pair/analyze/review + mocap_take.py <take_dir> --actor --sequence --level; king_voice run.build_take; rom_plan.py <plan.json> --character <id> + rom_capture_seq.py (ROM_PLAN, ROM_OUT, AACHEN_CHARACTER) in the editor",
+   "gate": "each tool's gates; rom_plan.py refuses a NOT VERIFIED catalog rom block; char4d _todo free of takes.*",
+   "operator": "the performance, the phones, the ElevenLabs key and voice, the take review",
+   "scripts": [
+    "Scripts/mh_character/stages/s_p4t_take.py",
+    "Scripts/rotrud_perf/take_intake.py",
+    "Scripts/rotrud_perf/mocap_take.py",
+    "Content/Python/king_voice/run.py",
+    "Scripts/rotrud_splat/probes/show_sets/rom_plan.py",
+    "Scripts/rotrud_splat/probes/show_sets/rom_capture_seq.py"
+   ]
+  },
+  {
    "step": "14",
    "stage": "splat hand-off",
    "skills": [

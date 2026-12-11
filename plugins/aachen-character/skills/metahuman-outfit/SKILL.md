@@ -1,6 +1,6 @@
 ---
 name: metahuman-outfit
-description: "Bring a finished garment from its Blender hand-off into UE 5.8 as real, simulating clothing - Chaos Cloth Asset (CA_) -> Chaos Outfit Asset (OA_) -> MetaHuman Wardrobe Item (WI_) - with its own simulation mesh, pin map without painting, collider, resize to other MetaHuman bodies, a dressed lab level, a Play proof under the Aura Preview and the cloth's cost on the Mac twin. Use for any MetaHuman clothing, costume or cloth-physics work in Unreal; the Blender side of a garment is the metahuman-garment skill. · v2026-12-11 11:20"
+description: "Bring a finished garment from its Blender hand-off into UE 5.8 as real, simulating clothing - Chaos Cloth Asset (CA_) -> Chaos Outfit Asset (OA_) -> MetaHuman Wardrobe Item (WI_) - with its own simulation mesh, pin map without painting, collider, resize to other MetaHuman bodies, a dressed lab level, a Play proof under the Aura Preview and the cloth's cost on the Mac twin. Use for any MetaHuman clothing, costume or cloth-physics work in Unreal; the Blender side of a garment is the metahuman-garment skill. · v2026-12-11 11:28"
 ---
 
 # MetaHuman Outfit: a garment's hand-off → Chaos Cloth, resizable outfit, wardrobe item, proof, cost
