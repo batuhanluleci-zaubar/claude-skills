@@ -19,7 +19,8 @@ $PY Scripts/mh_jewellery/probes/device_swing_local.py --scene-set <proof set> --
 ```
 
 Stages - an earring: `build bake mesh physics look animbp item device`; a ring: `build masks textures mesh look item
-device`. Blender stages run headless on `Blender/mh_jewellery/<project>.blend`; the same scripts run in an open
+device`; a rigid piece (kind `rigid`: brooch, pin, crown, clasp) the ring's stages, its build putting the delivered
+model on one bone at `offset_cm` / `rotate_deg` / `size_cm` and pushing it clear of the skin (doc 29 s4b). Blender stages run headless on `Blender/mh_jewellery/<project>.blend`; the same scripts run in an open
 Blender through the Blender MCP (`exec(compile(open(p).read(), p, "exec"), {"MHJ": {...}})`). Engine stages are jobs in
 the shared editor under its lock (`run_job.sh`).
 

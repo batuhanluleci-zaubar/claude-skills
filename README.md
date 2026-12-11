@@ -54,10 +54,11 @@ work unchanged.
 
 | Plugin | Skills |
 | --- | --- |
-| `aachen-splat` | `character-4d-splat`, `gaussian-splat-pipeline`, `splat-gate` (new), `splat-compare-link` (new) |
-| `aachen-metahuman` | `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `metahuman-outfit`, `metahuman-jewellery`, `metahuman-mocap`, `mocap-take-intake`, `metahuman-android-parity`, `metahuman-ai-pipeline`, `asset-review` |
+| `aachen-splat` | `gaussian-splat-pipeline`, `splat-gate`, `splat-compare-link`, `splat-experiment` |
+| `aachen-metahuman` | `metahuman-mocap`, `mocap-take-intake`, `metahuman-ai-pipeline`, `asset-review` |
 | `aachen-video` | `spatial180-video`, `talking-head-video` |
 | `aachen-ops` | `aura-ship` (new), `mini-ops` (new), `light-worktree` (new) |
+| `aachen-character` | every character skill (2026-12-11, AachenUnreal docs/chargen/19 s3): `character-from-zero` (entry), `character-from-image`, `tripo-studio-mcp`, `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `character-garment-handoff`, `metahuman-outfit`, `character-cloth-check`, `metahuman-jewellery`, `metahuman-voice`, `metahuman-android-parity`, `character-to-splat-handoff`, `character-4d-splat`; the order in `plugin/pipeline.json` |
 
 ### Decision and reasons
 

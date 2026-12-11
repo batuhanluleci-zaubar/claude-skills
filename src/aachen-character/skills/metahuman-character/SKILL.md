@@ -12,6 +12,7 @@ lesson: [31](../../../docs/metahuman/31-metahuman-lessons-registry.md). Method:
 [30](../../../docs/metahuman/30-many-metahumans-methodology.md). The night run's state:
 [34](../../../docs/metahuman/34-metahuman-character-night-run-2026-11-02.md). Code:
 [Scripts/mh_character/README.md](../../../Scripts/mh_character/README.md).
+The 2D-image entry is character-from-image (`Scripts/chargen/chargen.py chain run <Name> --image <file>`: its S6 calls `mhc new --head-source tripo --hair none -- --texture-size 8192`, then `mhc run`).
 
 ## The one button
 

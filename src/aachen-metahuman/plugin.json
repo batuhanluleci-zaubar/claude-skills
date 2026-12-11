@@ -1,6 +1,6 @@
 {
   "name": "aachen-metahuman",
-  "description": "AachenUnreal MetaHumans in UE 5.8: new characters, heads from meshes, hair, garments, outfits, jewellery, mocap intake and solve, Android parity, asset review.",
+  "description": "AachenUnreal MetaHumans in UE 5.8: mocap take intake and solve, the photo-to-MetaHuman pipeline, asset review. The character skills (head, hair, garments, outfits, jewellery, Android parity) moved to aachen-character on 2026-12-11.",
   "author": {
     "name": "Zaubar"
   }

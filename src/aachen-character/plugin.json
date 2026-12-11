@@ -1,6 +1,6 @@
 {
   "name": "aachen-character",
-  "description": "AachenUnreal: a new character from a head file to the Aura and the 4D splat - the entry skill, the pipeline order, and the head-source, garment hand-off, cloth, voice and splat-link skills. Needs aachen-metahuman, aachen-splat, aachen-ops and aachen-video installed.",
+  "description": "AachenUnreal: every character skill, from one picture (Tripo Studio MCP, Agentic Canvas) through the MetaHuman, hair, garments, cloth, jewellery, voice and the Aura device side to the 4D splat - the entry skill, the pipeline order, and each stage's skill. Needs aachen-metahuman (mocap), aachen-splat (splat gate), aachen-ops (Aura ship) and aachen-video installed.",
   "author": {
     "name": "Zaubar"
   }
