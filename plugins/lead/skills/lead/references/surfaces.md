@@ -39,7 +39,7 @@ After starting:
   for Claude sessions on this machine in this release"); do not plan on it there.
 - Follow-ups: `SendMessage` to the `local_...` id. Find sessions with `list_sessions` `{"linked": true}`.
 - Link every session you mention: `[title](#local_<id>)`.
-- After the merge, archive the merged worker's session at once, without asking; before the merge keep it open.
+- Never archive a worker's session: after the merge it stays open for the user, who archives it when done.
 - A turn started by another session or an automated event cannot start sessions: `lead.py queue <id>` and propose
   the start as a card (the user may click it); the next user turn flushes the queue first (`PENDING STARTS`), after
   `dismiss_task` on each card (skip it when the card was started). A background subagent with `isolation: "worktree"`

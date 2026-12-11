@@ -579,8 +579,8 @@ def tick(sd, st, argv):
                 elif st_line or QUESTION_RE.search(tail):
                     flags.append(f"QUESTION \"{compact(tail, 120)}\": answer now")
                 elif r.get("status") in ("running", "planned") and live is not True and FINISHED_RE.search(tail):
-                    flags.append(f"FINISHED \"{compact(tail, 80)}\": close the row (merged / dropped) and "
-                                 "archive_session in this turn")
+                    flags.append(f"FINISHED \"{compact(tail, 80)}\": close the row (merged / dropped) in this turn; "
+                                 "its session stays open for the user")
                 elif r.get("status") == "running" and live is not True:
                     flags.append(f"IDLE \"{compact(tail, 80)}\": status now")
             elif sess["state"] == "idle" and r.get("status") == "running" and live is not True:
@@ -655,12 +655,14 @@ def tick(sd, st, argv):
                     st["rows"][k]["archived"] = 1 if why != "unreachable" else "unreachable"
                 event(sd, f"archived ({why}): " + " ".join(ids))
             save(sd, st)
+            mine = closed.get("archived", []) + closed.get("gone", [])
+            if mine:
+                glob_flag("CLEANUP", "CLEANUP " + ", ".join(mine[:8]) + ": session archived by the user (or gone) - "
+                          "remove its worktree if one is left (nothing uncommitted or unpushed first)")
             if closed.get("unreachable"):
                 lines.append(f"  closed {len(closed['unreachable'])} rows started by another lead (their sessions are not "
                              f"this lead's to archive; the sidebar can): {' '.join(closed['unreachable'][:8])}")
-        if unarchived:
-            glob_flag("ARCHIVE", "ARCHIVE " + ", ".join(f"{k}({st['rows'][k]['session']})" for k in unarchived)
-                      + ": work done - archive_session now, remove its worktree, then `lead.py set <id> archived=1`")
+        # a finished worker's live session stays open for the user (no flag): the lead never archives it
         for name, lk in (st.get("locks") or {}).items():
             u = parse_eta(lk.get("until"))
             text = f"lock {name}: {lk.get('owner')} since {lk.get('since')} until {lk.get('until', '?')}"

@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-09 21:11"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-11 14:32"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -59,9 +59,12 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
 - The lead keeps its workers moving and never hands that to the user: a worker that stops, waits or refuses is the
   lead's to restart in the same turn (answer it, re-brief it, or replace it with a fresh worker on the same branch).
   "Waiting for the user" is never a status the lead reports for something the lead can decide. Idle workers get
-  work that needs no shared machine (research, design, code reading) or are archived; none sits idle across two wakes.
-  A worker that says it is finished (`FINISHED` on the tick) is closed and archived in that same turn, with its
-  worktree removed: a finished session never stays in the sidebar, merged or not.
+  work that needs no shared machine (research, design, code reading) or are told to stop; none sits idle across two
+  wakes.
+- The lead never archives a worker's session and never removes the worktree of a session that is not archived: the
+  user may go on with the task in that session. A worker that says it is finished (`FINISHED` on the tick) gets its
+  row closed in that same turn (merged or dropped) and is told to stop its background jobs; its session and worktree
+  stay. When the user archives the session, the tick's `CLEANUP` line says to remove its worktree.
 - The tracker is part of leading (`tracker.md`): every row linked, a comment in the wake that changed its state, none
   older than 2 h on a running task; creating a task or subtask is the user's yes (autonomous: `lead.py decide`).
 - A release branch equals a device-tested build: device-test the integrated tree before the default branch moves.
@@ -121,8 +124,8 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
 6. **Review, gate, merge** each report as `review-merge.md` says (`lead.py review`, then `set status=gated gate=...`);
    a gap goes back to the same worker. Each branch
    passes the local precheck; CI gates small integration batches (two to four branches); merge as soon as a batch is
-   green, never at the wave's end; archive the worker in the same turn and remove its worktree (the tick's
-   `ARCHIVE` line catches a miss); start what it unblocked.
+   green, never at the wave's end; close the row in the same turn (the worker's session and worktree stay for the
+   user); start what it unblocked.
 7. **End of batch**: merged commits, open items, decisions waiting, follow-ups; a few caveman lines. One
    `lead.py note` on how the skill did; a repeated miss becomes an eval.
 
