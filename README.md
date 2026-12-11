@@ -60,6 +60,8 @@ work unchanged.
 | `aachen-ops` | `aura-ship` (new), `mini-ops` (new), `light-worktree` (new) |
 | `aachen-character` | every character skill (2026-12-11, AachenUnreal docs/chargen/19 s3): `character-from-zero` (entry), `character-from-image`, `tripo-studio-mcp`, `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `character-garment-handoff`, `metahuman-outfit`, `character-cloth-check`, `metahuman-jewellery`, `metahuman-voice`, `metahuman-android-parity`, `character-to-splat-handoff`, `character-4d-splat`; the order in `plugin/pipeline.json` |
 
+**Moved 2026-12-11 (lead: one home per skill).** If you have only `aachen-metahuman` or `aachen-splat` installed, these skills now come from `aachen-character` - install it: `metahuman-character`, `metahuman-from-mesh`, `metahuman-groom`, `metahuman-garment`, `metahuman-outfit`, `metahuman-jewellery`, `metahuman-android-parity` (from `aachen-metahuman`) and `character-4d-splat` (from `aachen-splat`). Skill names did not change. `character-head-source` is retired: use `character-from-image`.
+
 ### Decision and reasons
 
 - **Source here, copy vendored back** (the zaubar-xr-engine route). AachenUnreal's `CLAUDE.md` links
@@ -83,7 +85,7 @@ work unchanged.
 
 ```bash
 cd ~/claude-skills-wt && git checkout main && git pull --ff-only    # the main checkout on this MacBook
-./publish.sh --vendor-skills aachen-splat,aachen-metahuman,aachen-video,aachen-ops /Volumes/AachenAPFS/AachenUnreal/.claude/skills
+./publish.sh --vendor-skills aachen-splat,aachen-metahuman,aachen-video,aachen-ops,aachen-character /Volumes/AachenAPFS/AachenUnreal/.claude/skills
 cd /Volumes/AachenAPFS/AachenUnreal
 python3 Scripts/shared/sync_codex_mirror.py           # shows what would change
 python3 Scripts/shared/sync_codex_mirror.py --write

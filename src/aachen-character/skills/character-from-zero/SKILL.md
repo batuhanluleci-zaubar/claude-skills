@@ -15,7 +15,7 @@ PASS or WAIVED with dated words. Never loosen a gate; a bad head goes back to it
 | # | Stage | Owner skill | Command / gate |
 |---|---|---|---|
 | 0 | machine ready | metahuman-character | `mhc doctor` (no FAIL: Blender, disk, RAM, one editor, lease, Epic login, Houdini) |
-| 1 | the head file (textured GLB/FBX) | none: TO BUILD `character-head-source` (Tripo inputs unknown) | the file is the operator's; heads are never edited |
+| 1 | the head + parts from one picture: S0 cutout, S1 part images, S2 one HD model per part, S3 UV, S4 4K texture, S5 Blender assembly (S6 = row 2-3) | character-from-image + tripo-studio-mcp | `chargen.py chain run <N> --image <file> --approve-by "<YYYY-MM-DD> <who>: <words>"`; gates per stage in character-from-image; heads are never edited after S5 |
 | 2 | manifest | metahuman-character | `mhc new <N> --head <file> --head-source tripo --tier supporting --hair creator:<item> --go-words "<date> operator: ..."` |
 | 3 | P0 intake, P1a, P1q, P2h, P1b | metahuman-character (+ metahuman-from-mesh, metahuman-groom) | `mhc run <N> --to P1b`; G0-01..20, G1-.., G2-H..; a new Houdini groom waits for one bind click |
 | 4 | garment hand-off | character-garment-handoff | `mho.py run <Outfit> --to fit [--wearer <N>]`; then `mhc new ... --outfit <Outfit>` |
