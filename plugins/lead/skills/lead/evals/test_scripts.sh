@@ -151,20 +151,21 @@ check "tracked records the comment" "tracked A at [0-9]{2}:[0-9]{2} \(1201\)" "$
 out=$($L tick); nocheck "tracked clears the TRACKER flag" "TRACKER" "$out"
 check "show carries the tracker id" "A: .*tracker=1201" "$($L show)"
 
-# ARCHIVE by reachability (critic #5, scenarios 37 / 38): this lead's live worker is flagged; another lead's worker,
-# an archived or a missing session closes itself
+# No auto-archive (operator 2026-12-11, scenarios 37 / 46): a merged worker's live session is NOT flagged (it stays open
+# for the user); a session the user archived (or that is gone) gets one CLEANUP line; another lead's worker closes itself
 sess local_uuu "$T/wt-a" 0 30 local_oldlead c-u
 sess local_zzz "$T/wt-a" 0 30 local_lead c-z; sed -i.bak 's/"turnOpenAt"/"isArchived":true,"turnOpenAt"/' "$T/sess/u/o/local_zzz.json"
 for x in U:local_uuu Z:local_zzz G:local_gone; do $L add "${x%%:*}" task=old session="${x#*:}" status=merged >/dev/null; done
 $L review A >/dev/null; $L set A status=merged gate="ok" >/dev/null; $L set B status=merged force=test >/dev/null; $L set C status=merged >/dev/null
 $L done backlog 1 >/dev/null
-out=$($L tick); check "ARCHIVE flag for this lead's merged rows with a live session (scenario 37)" "ARCHIVE A\(local_aaa\), B\(local_bbb\):" "$out"
-nocheck "another lead's, an archived and a missing session are not flagged" "ARCHIVE .*(U|Z|G)\(" "$out"
+out=$($L tick); nocheck "no ARCHIVE flag: a merged worker's live session stays open (scenario 37)" "ARCHIVE" "$out"
+check "CLEANUP for a session the user archived or that is gone (scenario 37)" "CLEANUP .*Z" "$out"
+nocheck "another lead's worker gets no CLEANUP" "CLEANUP .*U" "$out"
 check "another lead's worker closes as unreachable" "closed 1 rows started by another lead.*U" "$out"
 ev=$(cat .lead/events.log); check "auto-close logged: unreachable" "archived \(unreachable\): U" "$ev"
 check "auto-close logged: archived" "archived \(archived\): Z" "$ev"; check "auto-close logged: gone" "archived \(gone\): (C )?G|archived \(gone\): C G" "$ev"
 for x in A B; do $L set $x archived=1 >/dev/null; done
-out=$($L tick); nocheck "archived rows stay quiet" "ARCHIVE" "$out"
+out=$($L tick); nocheck "closed rows stay quiet" "ARCHIVE|CLEANUP" "$out"
 check "quiet tick ends the turn (scenario 23)" "nothing to act on: end the turn" "$out"
 
 res=$($L resume); nb=$(printf '%s' "$res" | wc -c | tr -d ' ')

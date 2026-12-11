@@ -118,12 +118,11 @@ is ready to merge. Never open a PR unless the repo's rules or the user allow it.
 - Build output in removed worktrees: gone with the worktree; check `df -h` after a wave.
 - Finished but unmerged workers (reported, pushed, idle): delete their `build/` to make room and keep the worktree for
   review fixes; a fix round rebuilds it.
-- Workers' sessions: archive each one right after its branch is merged, without asking (unless the repo's rules
-  say otherwise). Keep it open until then: review fixes and CI failures go back to it. A session whose branch was
-  dropped is archived when its row says `dropped`. A worker with nothing to merge (research, a measurement) is done
-  when its result is recorded: set its row `merged` (or `dropped`) and archive it the same way. The tick prints
-  `ARCHIVE <id>(<session>)` for every merged or dropped row whose session is not archived yet; after
-  `archive_session` and `git worktree remove`, `lead.py set <id> archived=1` clears it.
+- Workers' sessions: the lead never archives them. After the merge (or when a result with nothing to merge is
+  recorded) set the row `merged` (or `dropped`) and tell the worker to stop its background jobs; the session and its
+  worktree stay, so the user can continue the task there. When the user archives a session, the tick prints
+  `CLEANUP <id>`: check its worktree has nothing uncommitted or unpushed, `git worktree remove` it, and the row is
+  closed.
 - Subagent workers (`isolation: "worktree"`): the agent stops when its task ends, but its worktree
   (`.claude/worktrees/agent-*`) and branch stay; remove both after the merge.
 - Learnings: every refuted idea, with its number, into the repo's learnings file (profile), in the lead's commit.
