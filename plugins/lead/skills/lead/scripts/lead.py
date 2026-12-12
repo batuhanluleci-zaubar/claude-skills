@@ -24,6 +24,9 @@ never read back by the lead. Commands (all print compact text):
   done KIND N         remove entry N (1-based) from decide|backlog
   loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
                       shows it, flags LOOP END past the time and CRITIC when no standing critic runs (row critic=1)
+  disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
+                      `disk local:/ mini:/ pc:C:` sets the list, `disk` alone measures it now; the tick flags DISK
+                      below the floor
   budget [usd=N] | budget ack   today's token spend per row from the transcripts (scripts/usage.py), the daily
                       budget in API-list USD, or silence BUDGET until spend grows another 50 points of percent
   lead [local_...]    the lead's own session (default: the calling session)
@@ -41,6 +44,7 @@ import shlex
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from picks import pick as pick_model  # noqa: E402
@@ -52,6 +56,7 @@ DIRTY_MIN = int(os.environ.get("DIRTY_MIN", "60"))
 BIG_LINES = int(os.environ.get("BIG_LINES", "100"))
 TRACKER_MIN = int(os.environ.get("TRACKER_MIN", "120"))   # a running task's tracker comment may be this old (references/tracker.md)
 CRITIC_MIN = int(os.environ.get("CRITIC_MIN", "120"))     # a standing critic's round at least this often (checkpoint.md)
+DISK_FLOOR_GB = 50                                        # free space every machine keeps (operator, 2026-12-12; machines.md)
 # Thresholds above are policy [R], not calibrated: the tick logs every flag's rise and fall (`flag+` / `flag-` in
 # events.log) so each one's precision can be measured and the number re-set with its date and n.
 STATUSES = ("planned", "running", "reported", "changes", "gated", "merged", "dropped", "parked")
@@ -302,6 +307,53 @@ def run_probe(host, items, cmd_items):
         else:
             _, t = sh(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", host, cmd], timeout=30)
         out[key] = "cmd " + (t.splitlines()[-1][:110] if t else "(no output)")
+    return out
+
+
+def disk_floor(st):
+    return float(os.environ.get("DISK_FLOOR_GB") or ((st or {}).get("disk") or {}).get("floor") or DISK_FLOOR_GB)
+
+
+def disk_free(st, repo):
+    """[(volume, free GB or None)] of the state's volumes (default: this machine's / and the repo's volume). One call
+    per host, in parallel; a path that is a drive letter (C:) is asked with PowerShell. None = not reachable / no such path."""
+    vols = ((st or {}).get("disk") or {}).get("volumes") or ["local:/", "local:" + os.path.abspath(repo)]
+    by = {}
+    for v in vols:
+        h, _, path = v.partition(":")
+        by.setdefault(h, []).append(path)
+
+    def ask(h):
+        paths, got = by[h], {}
+        drives = [x for x in paths if re.fullmatch(r"[A-Za-z]:", x)]
+        if drives:
+            names = ",".join(x[0] for x in drives)
+            cmd = ("powershell -NoProfile -Command \"Get-PSDrive " + names
+                   + " | ForEach-Object { $_.Name + ': ' + [int64]($_.Free/1KB) }\"")
+        else:
+            cmd = "; ".join(f"echo \"$(df -Pk {shlex.quote(x)} 2>/dev/null | awk 'END{{print $4}}') {x}\"" for x in paths)
+        if h == "local":
+            _, t = sh(["bash", "-c", cmd], timeout=15)
+        else:
+            _, t = sh(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", h, cmd], timeout=20)
+        for line in t.splitlines():
+            if drives:
+                m = re.match(r"([A-Za-z]): (\d+)\s*$", line)
+                if m:
+                    got[m.group(1).upper() + ":"] = int(m.group(2))
+            else:
+                n, _, x = line.partition(" ")
+                if n.isdigit():
+                    got[x] = int(n)
+        return {x: got.get(x.upper() if drives else x) for x in paths}
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        res = dict(zip(by, ex.map(ask, by)))
+    out = []
+    for v in vols:
+        h, _, path = v.partition(":")
+        k = res[h].get(path)
+        out.append((v, None if k is None else k / 1048576))
     return out
 
 
@@ -629,6 +681,15 @@ def tick(sd, st, argv):
         if bad:
             glob_flag("STATUS", f"STATUS unknown on {', '.join(bad[:6])}: `lead.py set <id> status=<{'|'.join(STATUSES)}>` "
                       "(free text goes in next=); the tick cannot see these rows")
+        floor, room = disk_floor(st), []
+        for v, free in (disk_free(st, repo) if floor else []):
+            if free is not None and free < floor:
+                glob_flag("DISK", f"DISK {v} {free:.0f} GB free < {floor:.0f}: free {floor - free:.0f} GB in this turn "
+                          "(machines.md, Disk floor)")
+            else:
+                room.append(f"{v} " + ("?" if free is None else f"{free:.0f}"))
+        if room:
+            lines.append("  disk free GB: " + ", ".join(room))
         if st.get("pending"):
             glob_flag("PENDING", "PENDING STARTS " + ", ".join(f"{x['id']}({x.get('why', '')})" for x in st["pending"])
                       + ": start them now if this turn may start sessions (a user turn), else leave queued")
@@ -959,6 +1020,25 @@ def main(argv):
         vals["until"] = future_hhmm(vals["until"])
         st["loop"] = {"goal": goal, "since": hhmm(), **vals}; save(sd, st); event(sd, f"loop {st['loop']}")
         print(f"loop until {vals['until']}: {goal}"); return 0
+    if cmd == "disk":
+        d = st.get("disk") or {}
+        vols = [x for x in rest if not x.startswith("floor=")]
+        bad = [x for x in vols if not re.match(r"[^:]+:.+", x)]
+        if bad:
+            print(f"refused: {bad[0]}: a volume is HOST:PATH (local:/, mini:/, pc:C:)"); return 2
+        for x in rest:
+            if x.startswith("floor="):
+                d["floor"] = float(x[6:])
+        if vols:
+            d["volumes"] = vols
+        if rest:
+            st["disk"] = d; save(sd, st); event(sd, f"disk {d}")
+        floor, low = disk_floor(st), 0
+        for v, free in disk_free(st, st.get("repo") or "."):
+            low += free is not None and free < floor
+            print(f"{v}: " + ("not reachable" if free is None else f"{free:.1f} GB free"
+                              + (f" - {floor - free:.1f} GB under the floor" if free < floor else "")))
+        print(f"floor {floor:.0f} GB"); return 1 if low else 0
     if cmd == "budget":
         if rest and rest[0] == "ack":
             if st.get("budget_usd"):

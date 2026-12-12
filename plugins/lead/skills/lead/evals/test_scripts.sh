@@ -14,6 +14,7 @@ g() { git -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
 ago() { date -v-"$1" "$2" 2>/dev/null || date -d "-${1%H} hours" "$2"; }
 munge() { echo "$1" | sed 's/[^A-Za-z0-9]/-/g'; }
 unset CLAUDE_CODE_SESSION_ID     # the calling session must not become the scratch lead
+export DISK_FLOOR_GB=0           # the test machine's own disk must not raise flags; the DISK checks set their own floor
 
 git init -q --bare "$T/origin.git"; git clone -q "$T/origin.git" "$T/main" 2>/dev/null
 cd "$T/main" && echo hi > README.md && g add . && g commit -m init && g push origin HEAD:main
@@ -228,4 +229,20 @@ check "waves.py prints model and effort per task (scenario 25)" "A .*model claud
 check "waves.py verdict" "Verdict: parallel" "$w"
 w=$(printf '{"tasks":[{"id":"A","paths":["src/net"]},{"id":"B","paths":["src/net"]},{"id":"C","paths":["src/net"]}]}' | python3 "$S/waves.py")
 check "three tasks on one path: serial (scenario 2)" "Verdict: serial" "$w"
+# disk floor (scenario 47): volumes per host, a flag under the floor, drive letters through PowerShell, a dead host is no flag
+mkdir -p "$T/bin"; cat > "$T/bin/ssh" <<'EOF'
+#!/bin/bash
+case "$*" in
+  *" pc "*) [[ "$*" == *Get-PSDrive* ]] && printf 'C: 125829120\r\nD: 10485760\r\n';;
+  *) echo "ssh: connect to host: Operation timed out" >&2; exit 255;;
+esac
+EOF
+chmod +x "$T/bin/ssh"
+out=$($L disk badvolume 2>&1); check "disk refuses a volume without a host" "refused: badvolume" "$out"
+out=$(DISK_FLOOR_GB= PATH="$T/bin:$PATH" $L disk floor=50 local:/ pc:C: pc:D: gone:/ 2>&1); rc=$?
+check "disk reads a drive letter" "pc:C:: 120.0 GB free$" "$out"; check "disk names what is missing" "pc:D:: 10.0 GB free - 40.0 GB under the floor" "$out"
+check "an unreachable host is named" "gone:/: not reachable" "$out"; [[ $rc == 1 ]] && ok "disk exits 1 under the floor" || bad "disk exit code $rc"
+out=$(DISK_FLOOR_GB= PATH="$T/bin:$PATH" $L tick); check "the tick flags the volume under the floor (scenario 47)" "! DISK pc:D: 10 GB free < 50: free 40 GB" "$out"
+nocheck "no DISK flag for a volume above the floor or a dead host" "! DISK (pc:C:|gone)" "$out"
+out=$(DISK_FLOOR_GB=999999 $L tick); check "the local volume is measured too" "! DISK local:/ " "$out"
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail
