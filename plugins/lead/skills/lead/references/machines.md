@@ -42,6 +42,31 @@ count. Account for global locks (one GPU window, one device, one simulator), sha
 workers. Keep a per-machine cap in the profile and one script that reads load, disk and worktrees of all machines in
 one call.
 
+## Disk floor: 50 GB free on every machine, always
+
+Operator rule (2026-12-12). Every volume the work writes to, on every machine, keeps at least 50 GB free. Set the list
+once per repo (`lead.py disk local:/ local:<project volume> mini:/ pc:C: pc:D:`, another floor with `floor=`); every
+tick measures it and flags `DISK` below the floor. The lead frees the space in the turn the flag rises, unasked, and
+says in one line what went and the new number. A job that writes N GB starts only where free - N >= 50; every brief
+carries that limit and "delete your finished outputs at the end".
+
+Order, cheapest loss first; after each step measure with `df`, not with `du`:
+
+1. what a tool makes again by itself: package and build caches, simulator caches (`xcrun simctl runtime
+   dyld_shared_cache remove --all`), staged builds, old installer downloads;
+2. scratch folders of sessions with no open file and nothing written for half a day (a git worktree inside one stays
+   until it is clean and pushed);
+3. outputs of finished runs whose numbers and logs are in the docs: keep the JSON, logs and the recipe, delete the bulk
+   and leave a `DELETED.txt` that says how to make it again;
+4. builds the release store already marked pruned;
+5. data that only exists once: move it to a machine with room, compare checksums, then delete the original.
+
+Traps, each measured: copies made with `cp -c` share their blocks, so deleting a "duplicate" frees nothing (`du` counts
+it, `df` does not move); a disk image's free space can be the free space of the disk it lies on, so free that disk;
+check every "duplicate" for the few files that exist only there. Never: another lead's or the user's own data, anything
+under a hold, sources, unpushed work, a live job's output. If the floor cannot be met without those, say which volume,
+how many GB are missing and whose data fills it.
+
 ## Disk and worktrees
 
 Before a wave and whenever a machine runs short, without asking: measure (`df -h`, each worktree's `build/` size,

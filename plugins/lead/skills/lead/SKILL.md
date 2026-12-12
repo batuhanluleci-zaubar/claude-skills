@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-11 14:32"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-12 01:39"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -65,6 +65,8 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
   user may go on with the task in that session. A worker that says it is finished (`FINISHED` on the tick) gets its
   row closed in that same turn (merged or dropped) and is told to stop its background jobs; its session and worktree
   stay. When the user archives the session, the tick's `CLEANUP` line says to remove its worktree.
+- Every machine keeps 50 GB of disk free, always (`lead.py disk`, `machines.md`): the tick flags `DISK`, the lead frees the
+  space in that turn without asking, and no job starts that would push a volume under the floor.
 - The tracker is part of leading (`tracker.md`): every row linked, a comment in the wake that changed its state, none
   older than 2 h on a running task; creating a task or subtask is the user's yes (autonomous: `lead.py decide`).
 - A release branch equals a device-tested build: device-test the integrated tree before the default branch moves.
