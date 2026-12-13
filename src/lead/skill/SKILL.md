@@ -86,9 +86,16 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
   critic is `design`). One class up per failed review round (`rounds=` on the row); down when the work turned simple.
   Never omit them (the worker inherits yours). The classes are policy [R]: each row records `rounds=` and
   `outcome=`, and a start off the pick is logged (`pick-override`, give `why=`) so the fit can be measured.
+  "Unlimited workers" or full delegation from the user never lifts the class pick: a start above it needs `why=` and
+  is reviewed at the next wake.
 - **The lead's own model** follows its phase: planning an architecture batch -> the strongest; leading (rulings,
   reviews, merges) -> opus/medium; only long runs left to watch -> sonnet/medium. At a phase change switch with
   `set_session_model` on your own session where the surface and the profile allow it, else ask the user in one line.
+- **Watch the plan's limit, not only API-list dollars.** At intake and at least every few hours read the plan's usage
+  (desktop app: `mcp__ccd_session_mgmt__get_usage`, the weekly figure). Pace line = 100 / days left in the window, in
+  % of the weekly limit per day. Burn above the pace: cut in this order, pause the lowest-priority streams after
+  their armed runs; move workers to their class's model (sonnet for code/docs, opus/medium for multi, the strongest
+  only for critic/design); lower efforts; batch messages. Say it once to the user, with the numbers.
 - No polling, no sleeps, no stacked watchers. Background-subagent progress notifications get no tool call unless
   final.
 

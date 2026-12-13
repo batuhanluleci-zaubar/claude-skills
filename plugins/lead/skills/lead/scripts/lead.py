@@ -767,6 +767,8 @@ def tick(sd, st, argv):
         with open(snap, "w") as f:
             json.dump(cur, f)
     print(f"tick {hhmm()} {len(rows)} active, {flagged} flagged")
+    if rows:
+        lines.append("  USAGE: plan's weekly limit (get_usage) read in the last few hours? pace = 100 / days left, % per day")
     print("\n".join(lines))
     if not flagged:
         print("nothing to act on: end the turn")
