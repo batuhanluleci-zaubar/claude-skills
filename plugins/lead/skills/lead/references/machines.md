@@ -67,6 +67,26 @@ check every "duplicate" for the few files that exist only there. Never: another 
 under a hold, sources, unpushed work, a live job's output. If the floor cannot be met without those, say which volume,
 how many GB are missing and whose data fills it.
 
+## Open programs and RAM: the lead opens and closes them itself
+
+With full delegation, or a standing word of the user or the profile, the lead opens and closes heavy programs (game
+editors, DCC apps such as Blender or Houdini, their helpers) whenever the work needs it, without asking. A program left open
+with nobody using it is closed in the same turn. Order:
+
+1. **Who uses it?** The lease or lock of the editor, the worker that started it, its last activity. In use by a worker: ask
+   that worker to close it at its next step. Started by us and idle: close it.
+2. **Unsaved work?** A window may hold the user's scene. Save it as a COPY beside the original under a name that says so,
+   never over it, and say where; never Save All. If a copy cannot be made, leave the program open and say so in one line.
+3. **Close it politely** (the app's own quit, then TERM to its recorded pid). KILL only for a process that hangs after that, and
+   never by a short name pattern.
+4. **Prefer no window at all**: a headless or command-line run for imports, checks and renders; a window only for what has to be
+   seen, its steps done in one go, then closed.
+
+Never close the program that hosts the sessions, or a user's program that is not part of the work. RAM: before a heavy
+job read the free memory and the swap, not only the load; the job queue refuses a start under a floor (a quarter of the
+machine's RAM; more while a second heavy job runs). When the machine runs short: idle programs first, then the newest queued
+job waits, a running job is stopped last.
+
 ## Disk and worktrees
 
 Before a wave and whenever a machine runs short, without asking: measure (`df -h`, each worktree's `build/` size,
