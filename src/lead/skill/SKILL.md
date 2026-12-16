@@ -67,6 +67,9 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
   stay. When the user archives the session, the tick's `CLEANUP` line says to remove its worktree.
 - Every machine keeps 50 GB of disk free, always (`lead.py disk`, `machines.md`): the tick flags `DISK`, the lead frees the
   space in that turn without asking, and no job starts that would push a volume under the floor.
+- Heavy programs (editors, DCC apps) are the lead's to open and close under full delegation, at any time, unasked: an idle
+  one is closed in that turn, unsaved work saved as a copy first, headless runs preferred; free RAM is read before every
+  heavy job (`machines.md`, Open programs and RAM).
 - The tracker is part of leading (`tracker.md`): every row linked, a comment in the wake that changed its state, none
   older than 2 h on a running task; creating a task or subtask is the user's yes (autonomous: `lead.py decide`).
 - A release branch equals a device-tested build: device-test the integrated tree before the default branch moves.
