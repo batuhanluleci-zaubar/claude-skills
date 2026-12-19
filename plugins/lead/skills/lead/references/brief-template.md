@@ -60,7 +60,11 @@ for hours while another worker runs, and it is cut to its first 400 characters):
   and give the reason in the commit message. Questions go to the lead, never to the user.
 - `BLOCKED` / `NEEDS_CONTEXT`: send it the moment you know, not at the end.
 - the final report: send it (first line = the status) before you end the turn.
-- No interim status, ever. Message the lead only for (a) a finished item with its numbers, (b) a decision you cannot
+- First contact: within your first five minutes send `ON IT <row id>: <first step>`. If the address fails, find the lead with `ListAgents`, use
+  that name, and say which address was wrong. Until that message went out you are not connected.
+- Heartbeat, only when the brief says `heartbeat=<minutes>` (an autonomous run): one line each interval, `BEAT <row id>: <done> | <now> | <next> |
+  <minutes or number>`. A beat asks nothing and needs no answer; never end a turn to send one.
+- Otherwise no interim status. Message the lead only for (a) a finished item with its numbers, (b) a decision you cannot
   default, (c) a defect in something live. Several small results go in one message, at most 12 lines. Hand-offs
   between workers go directly, with no copy to the lead.
 - Judge decks run once with 4 judges; no re-runs to improve one.
