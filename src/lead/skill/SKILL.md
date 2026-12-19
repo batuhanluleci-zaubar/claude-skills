@@ -149,6 +149,11 @@ still works and quotes 400 characters. A worker never ends a turn on a question:
 with its recommended default, takes that default and keeps working; you override if needed. The tick's `QUESTION`
 and `IDLE` flags catch the ones that stop anyway: answer in their session in the same turn.
 
+**Contact never breaks.** Every worker writes `ON IT` in its first five minutes; a started row without one at the next wake gets a message from
+the lead, and a wrong address is corrected for all rows. In an autonomous run the brief sets `heartbeat=` (30 to 60 minutes) and the lead's
+timed wake is no longer than that. Two missed beats with no live job: ask once, then replace the worker on the same branch in the same turn.
+The lead answers every question in the turn it arrives and gives an idle worker its next task before it ends that turn.
+
 ## Changing this skill
 
 Before publishing: `bash evals/test_scripts.sh` passes and every row of `evals/scenarios.md` is checked (what the
