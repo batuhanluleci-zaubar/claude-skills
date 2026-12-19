@@ -27,6 +27,8 @@ never read back by the lead. Commands (all print compact text):
   disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
                       `disk local:/ mini:/ pc:C:` sets the list, `disk` alone measures it now; the tick flags DISK
                       below the floor
+  machines [idle=PCT] HOST[:win] ... | machines off | machines   every machine the run may use (`local`, SSH hosts,
+                      `pc:win` for Windows). The tick flags MACHINE when one is less than PCT % busy (default 35)
   budget [usd=N] | budget ack   today's token spend per row from the transcripts (scripts/usage.py), the daily
                       budget in API-list USD, or silence BUDGET until spend grows another 50 points of percent
   lead [local_...]    the lead's own session (default: the calling session)
@@ -357,6 +359,30 @@ def disk_free(st, repo):
     return out
 
 
+def machines_busy(st):
+    """[(machine, busy % or None, cores)] of the machines the run may use (`lead.py machines`), asked in parallel: the
+    one-minute load over the cores, on Windows the processor load. None = not reachable."""
+    def ask(m):
+        h, _, kind = m.partition(":")
+        if kind == "win":
+            cmd = ("powershell -NoProfile -Command \"$p = Get-CimInstance Win32_Processor; "
+                   "[string][int]($p | Measure-Object LoadPercentage -Average).Average + ' ' + "
+                   "($p | Measure-Object NumberOfLogicalProcessors -Sum).Sum\"")
+        else:
+            cmd = ('n=$(sysctl -n hw.ncpu 2>/dev/null || nproc); uptime | sed "s/.*load averages*: //" | tr -s ", " " " '
+                   '| awk -v n="$n" \'{printf "%d %d\\n", 100 * $1 / n, n}\'')
+        if h == "local":
+            _, t = sh(["bash", "-c", cmd], timeout=15)
+        else:
+            _, t = sh(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", h, cmd], timeout=25)
+        got = re.findall(r"^(\d+) (\d+)\s*$", t, re.M)
+        return (h, int(got[-1][0]), int(got[-1][1])) if got else (h, None, 0)
+
+    names = ((st or {}).get("machines") or {}).get("names") or []
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        return list(ex.map(ask, names))
+
+
 def jobs_under(probe, paths):
     """Names of processes whose working directory is under one of `paths`, minus the session's own processes
     (tools, shells, and helpers that descend from `claude` with no shell in between: MCP servers)."""
@@ -637,6 +663,10 @@ def tick(sd, st, argv):
                     flags.append(f"IDLE \"{compact(tail, 80)}\": status now")
             elif sess["state"] == "idle" and r.get("status") == "running" and live is not True:
                 flags.append("IDLE (no last message): status now")
+            if (sess["state"] == "idle" and r.get("status") == "running" and live is True and not r.get("second")
+                    and not flags):
+                flags.append("WAITING its job runs without it: give it a second task now "
+                             f"(`lead.py set {rid} second=<task>`; second=none when its job needs it soon)")
         if "missing" not in g and g.get("age", 0) > SILENT_MIN and r.get("status") == "running":
             if live is True or (sess and sess["state"] == "working"):
                 parts.append("(no commit, but alive)")
@@ -690,6 +720,15 @@ def tick(sd, st, argv):
                 room.append(f"{v} " + ("?" if free is None else f"{free:.0f}"))
         if room:
             lines.append("  disk free GB: " + ", ".join(room))
+        limit, calm = float((st.get("machines") or {}).get("idle", 35)), []
+        for m, busy, cores in machines_busy(st):
+            if busy is not None and busy < limit:
+                glob_flag("MACHINE", f"MACHINE {m} {busy} % busy of {cores} cores: give it work in this turn "
+                          "(checkpoint.md, Nothing stands still)")
+            else:
+                calm.append(f"{m} " + ("not reachable" if busy is None else f"{busy} %"))
+        if calm:
+            lines.append("  machines busy: " + ", ".join(calm))
         if st.get("pending"):
             glob_flag("PENDING", "PENDING STARTS " + ", ".join(f"{x['id']}({x.get('why', '')})" for x in st["pending"])
                       + ": start them now if this turn may start sessions (a user turn), else leave queued")
@@ -1041,6 +1080,24 @@ def main(argv):
             print(f"{v}: " + ("not reachable" if free is None else f"{free:.1f} GB free"
                               + (f" - {floor - free:.1f} GB under the floor" if free < floor else "")))
         print(f"floor {floor:.0f} GB"); return 1 if low else 0
+    if cmd == "machines":
+        names = [x for x in rest if not x.startswith("idle=")]
+        bad = [x for x in names if not re.fullmatch(r"[\w.@-]+(:win)?", x)]
+        pct = [x[5:] for x in rest if x.startswith("idle=")]
+        if bad or any(not re.fullmatch(r"\d+(\.\d+)?", x) for x in pct):
+            print("refused: machines [idle=PCT] HOST[:win] ... | off"); return 2
+        if names == ["off"]:
+            st.pop("machines", None); save(sd, st); event(sd, "machines off"); print("machines off"); return 0
+        if rest:
+            d = st.get("machines") or {}
+            if names:
+                d["names"] = names
+            if pct:
+                d["idle"] = float(pct[0])
+            st["machines"] = d; save(sd, st); event(sd, f"machines {d}")
+        for m, busy, cores in machines_busy(st):
+            print(f"{m}: " + ("not reachable" if busy is None else f"{busy} % busy of {cores} cores"))
+        return 0
     if cmd == "budget":
         if rest and rest[0] == "ack":
             if st.get("budget_usd"):
