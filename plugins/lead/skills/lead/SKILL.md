@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-19 21:56"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-19 22:23"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -70,8 +70,9 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
 - Heavy programs (editors, DCC apps) are the lead's to open and close under full delegation, at any time, unasked: an idle
   one is closed in that turn, unsaved work saved as a copy first, headless runs preferred; free RAM is read before every
   heavy job (`machines.md`, Open programs and RAM).
-- The tracker is part of leading (`tracker.md`): every row linked, a comment in the wake that changed its state, none
-  older than 2 h on a running task; creating a task or subtask is the user's yes (autonomous: `lead.py decide`).
+- The tracker is the lead's, unasked (`tracker.md`, `lead.py tracker <project>`): new work gets its task in the turn it is opened,
+  a comment in the wake that changed its state (none older than 2 h while it runs), `completed` in the turn its row closes.
+  In the project the user or the profile named no yes is needed; in other people's projects creating is asked once.
 - A release branch equals a device-tested build: device-test the integrated tree before the default branch moves.
 - Every GPU or device timing on a shared machine holds a slot (`lead.py lock`) and is labelled with machine and busy
   state; jobs are found by full command line (`ps` args, `pgrep -f`), wait loops match a NEW done line.

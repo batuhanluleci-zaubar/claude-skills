@@ -18,7 +18,10 @@ never read back by the lead. Commands (all print compact text):
                       a row's own rounds= counts when no rounds are given
   queue ID [why]      a start that was refused (notification turn): flushed at the next turn that may start
   started ID session=local_...   take ID off the queue, status running
-  tracked ID          a comment was written on ID's tracker task now (the tick's TRACKER flag counts from it)
+  tracked ID [closed] a comment was written on ID's tracker task now (the tick's TRACKER flag counts from it); closed: the
+                      task was completed there (or commented as dropped), which a merged / dropped row needs once
+  tracker ID|none     the tracker project this run keeps: from then on every open row needs its own task there (tracker=<id>,
+                      or tracker=none for a row that is no work of its own) and every closed row a closed task
   lock NAME owner=ID [until=HH:MM] | unlock NAME
   note|decide|backlog|ruled TEXT   learning / user decision waiting / backlog arm / parked finding with ruling
   done KIND N         remove entry N (1-based) from decide|backlog
@@ -680,8 +683,10 @@ def tick(sd, st, argv):
         if eta and now() > eta and r.get("status") == "running":
             flags.append(f"ETA {r.get('eta')} passed: status + new ETA")
         last_c = r.get("tracked_at") or r.get("since")
-        if r.get("tracker") and r.get("status") == "running" and last_c and now() - float(last_c) > TRACKER_MIN * 60:
+        if r.get("tracker") not in (None, "", "none") and r.get("status") == "running" and last_c and now() - float(last_c) > TRACKER_MIN * 60:
             flags.append(f"TRACKER {int((now() - float(last_c)) // 60)}m without a comment on {r['tracker']}: comment now, then `lead.py tracked {rid}`")
+        if st.get("tracker_project") and not r.get("tracker") and r.get("status") in ("running", "reported", "changes", "gated"):
+            flags.append(f"TRACKER no task: create it in {st['tracker_project']} now, then `lead.py set {rid} tracker=<id>`")
         name = rid + (f" {r['task'][:24]}" if r.get("task") else "")
         mdl = (r.get("model", "").replace("claude-", "").split("-")[0] + "/" + r.get("effort", "")[:3]) if r.get("model") else ""
         head = f"{name} [{r.get('status', '?')}{' ' + mdl if mdl else ''}{' @' + r['_host'] if r['_host'] != 'local' else ''}]"
@@ -743,6 +748,12 @@ def tick(sd, st, argv):
         if st.get("pending"):
             glob_flag("PENDING", "PENDING STARTS " + ", ".join(f"{x['id']}({x.get('why', '')})" for x in st["pending"])
                       + ": start them now if this turn may start sessions (a user turn), else leave queued")
+        undone = [f"{k}({v['tracker']})" for k, v in st["rows"].items() if st.get("tracker_project")
+                  and v.get("status") in ("merged", "dropped") and v.get("tracker") not in (None, "", "none")
+                  and not v.get("tracker_closed")]
+        if undone:
+            glob_flag("TRACKER", f"TRACKER still open for closed rows {' '.join(undone[:8])}: merged -> result comment and completed, "
+                      "dropped -> say why; then `lead.py tracked <row> closed`")
         lead_sid = lead_session(st)
         unarchived, closed = [], {}
         for k, v in st["rows"].items():
@@ -1047,7 +1058,12 @@ def main(argv):
         row = st["rows"].get(rest[0]) if rest else None
         if row is None:
             print(f"no row {rest[0] if rest else ''}"); return 2
-        row["tracked_at"] = now(); save(sd, st); event(sd, f"tracked {rest[0]} {' '.join(rest[1:])}")
+        row["tracked_at"] = now()
+        if rest[1:2] == ["closed"]:
+            if row.get("status") not in ("merged", "dropped"):
+                print(f"refused: {rest[0]} is {row.get('status')}; a tracker task is closed after its row (merged / dropped)"); return 2
+            row["tracker_closed"] = True
+        save(sd, st); event(sd, f"tracked {rest[0]} {' '.join(rest[1:])}")
         print(f"tracked {rest[0]} at {hhmm()}" + (f" ({row['tracker']})" if row.get("tracker") else " (no tracker= on the row)")); return 0
     if cmd == "lock":
         name, vals = rest[0], kv(rest[1:])
@@ -1091,6 +1107,18 @@ def main(argv):
             print(f"{v}: " + ("not reachable" if free is None else f"{free:.1f} GB free"
                               + (f" - {floor - free:.1f} GB under the floor" if free < floor else "")))
         print(f"floor {floor:.0f} GB"); return 1 if low else 0
+    if cmd == "tracker":
+        if len(rest) != 1:
+            print(f"tracker project: {st.get('tracker_project', 'none')}"); return 0 if not rest else 2
+        if rest[0] == "none":
+            st.pop("tracker_project", None)
+        else:
+            if not st.get("tracker_project"):      # rows closed before the tracker was kept are not chased
+                for v in st["rows"].values():
+                    if v.get("status") in ("merged", "dropped"):
+                        v["tracker_closed"] = True
+            st["tracker_project"] = rest[0]
+        save(sd, st); event(sd, f"tracker {rest[0]}"); print(f"tracker project: {st.get('tracker_project', 'none')}"); return 0
     if cmd == "usage":
         if not rest or not re.fullmatch(r"\d+(\.\d+)?%?", rest[0]):
             print("usage PCT: the weekly plan usage just read"); return 2
