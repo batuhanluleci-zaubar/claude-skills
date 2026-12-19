@@ -233,7 +233,7 @@ check "three tasks on one path: serial (scenario 2)" "Verdict: serial" "$w"
 mkdir -p "$T/bin"; cat > "$T/bin/ssh" <<'EOF'
 #!/bin/bash
 case "$*" in
-  *" pc "*) [[ "$*" == *Get-PSDrive* ]] && printf 'C: 125829120\r\nD: 10485760\r\n';;
+  *" pc "*) [[ "$*" == *Get-PSDrive* ]] && printf 'C: 125829120\r\nD: 10485760\r\n'; [[ "$*" == *LoadPercentage* ]] && printf '2 16\r\n';;
   *) echo "ssh: connect to host: Operation timed out" >&2; exit 255;;
 esac
 EOF
@@ -245,4 +245,17 @@ check "an unreachable host is named" "gone:/: not reachable" "$out"; [[ $rc == 1
 out=$(DISK_FLOOR_GB= PATH="$T/bin:$PATH" $L tick); check "the tick flags the volume under the floor (scenario 47)" "! DISK pc:D: 10 GB free < 50: free 40 GB" "$out"
 nocheck "no DISK flag for a volume above the floor or a dead host" "! DISK (pc:C:|gone)" "$out"
 out=$(DISK_FLOOR_GB=999999 $L tick); check "the local volume is measured too" "! DISK local:/ " "$out"
+
+# nothing stands still (scenario 52): a free machine, a Windows machine, a dead host, a worker idle beside its own job
+out=$($L machines 'bad name' 2>&1); check "machines refuses a bad name" "^refused: machines" "$out"
+out=$(PATH="$T/bin:$PATH" $L machines idle=35 local pc:win gone 2>&1); check "machines reads this machine" "^local: [0-9]+ % busy of [0-9]+ cores" "$out"
+check "machines reads Windows" "^pc: 2 % busy of 16 cores" "$out"; check "machines names a dead host" "^gone: not reachable" "$out"
+out=$(PATH="$T/bin:$PATH" $L tick); check "the tick flags the free machine" "! MACHINE pc 2 % busy of 16 cores: give it work" "$out"
+nocheck "no MACHINE flag for a dead host" "! MACHINE gone" "$out"
+$L machines idle=0 >/dev/null 2>&1; out=$(PATH="$T/bin:$PATH" $L tick); nocheck "no MACHINE flag above the limit" "! MACHINE" "$out"
+$L machines off >/dev/null; nocheck "machines off" "machines busy|! MACHINE" "$($L tick)"
+git -C "$T/main" worktree add -q -b feature/w "$T/wt-w" "$base" 2>/dev/null; sess local_www "$T/wt-w" 0 10 local_lead c-w
+$L add W task=suite branch=feature/w base="$base" wt="$T/wt-w" session=local_www class=code paths=src/w "watch=proc:sleep 4242" status=running >/dev/null
+out=$($L tick --all); check "a worker idle beside its running job is flagged" "WAITING its job runs without it" "$out"
+$L set W second=docs >/dev/null; nocheck "a second task clears WAITING" "WAITING" "$($L tick --all)"
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail

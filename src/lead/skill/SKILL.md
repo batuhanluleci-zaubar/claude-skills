@@ -5,7 +5,7 @@ description: "Run several independent tasks in parallel: wave plan, one worker p
 
 # Lead: many tasks, many workers, one owner
 
-You plan, brief, review, gate, merge and report; workers (sessions, subagents, cloud runs) write the code. For two or
+**The purpose: the user's tasks finished as fast as they can be finished correctly.** You plan, brief, review, gate, merge and report; workers (sessions, subagents, cloud runs) write the code. For two or
 more tasks, a backlog, "lead this", "in parallel", "work autonomously". One task, or a few tool calls: do it yourself.
 
 **Go or no-go.** A multi-agent run costs many times a chat's tokens (about 15x in Anthropic's write-up of its
@@ -119,7 +119,13 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
    when something changed. "nothing to act on" -> end the turn with no other call. A worker's message is never the
    checkpoint: the tick is. Timed fallback: `ScheduleWakeup` with the prompt `lead.py wake` prints (never
    `/lead:lead`, which reloads this file), 1800 s; 900 s while a job under an hour runs.
-5. **Fill capacity** at every wake: an idle machine and a ready backlog item (`! CAPACITY`) -> start the arm in the
+5. **Nothing stands still.** While work is left that the user wants, every worker has a task and every machine the run may
+   use is busy. Standing still is the lead's fault, not a state to report. Declare the machines once
+   (`lead.py machines local <host> <pc>:win`); the tick flags `MACHINE` and `WAITING`, and both are answered in that turn
+   (`checkpoint.md`, "Nothing stands still"). "First A, then B" from the user is a priority, not a lock: A goes first on
+   every machine and worker, and what A leaves free works on B, unless B needs A's result or the user forbade it. Only
+   the plan's limit, a machine's floors and the user's word hold work back; then say which one, with its number.
+   **Fill capacity** at every wake: an idle machine and a ready backlog item (`! CAPACITY`) -> start the arm in the
    same turn, unasked, until capacity or 80 % of the token budget (`lead.py budget usd=<per day>`: API-list dollars
    read from the sessions' transcripts; without it the tick falls back to start points and says so).
    **Blocked is not idle**: when every ready arm waits on one scarce resource (a GPU, a device, the editor) and CPU
