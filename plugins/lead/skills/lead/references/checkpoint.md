@@ -32,6 +32,8 @@ that count, with its date and n.
 | `TRACKER Nm` | a running task's tracker task has had no comment for 2 h: comment what is true now (step, number with its label, ETA after `date`), then `lead.py tracked ID` (`tracker.md`). |
 | `MODEL` | the session runs another model or effort than its row: fix the row or the session. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
+| `MACHINE host N % busy` | a declared machine has room: give it work in this turn ("Nothing stands still"). Held free on purpose (a timed run, its owner): `lead.py machines` without it, until then. |
+| `WAITING` | the worker is idle while its own job runs: a second task now, recorded as `second=`; `second=none` when the job ends in minutes. |
 | `CAPACITY` | start the backlog arm now, unasked; memory- or GPU-bound arms get an explicit gate in the brief ("compile only after the cook ends and memory >= N"). |
 | `DISK host:path N GB free < 50` | free space on that volume in this turn, in the order of `machines.md` (Disk floor); start no job that writes there before it is back above the floor. |
 | `USAGE` line | the tick's reminder, not a flag: read the plan's weekly limit (`get_usage`) if the last read is a few hours old; above the pace line (100 / days left, % per day) cut as in SKILL.md "Talk and tokens". |
@@ -61,6 +63,21 @@ commits, diffs, logs and last messages every ~10 minutes, keeps `CRITIC-LOG.md`,
 corrections, method answers, "commit now" and stopping a plainly wrong run; never for tasks, scope, boxes, gates,
 locks, merges or the user's decisions. Tell every worker it exists. Stop it after two rounds in a row with no finding.
 The lead still reads each diff before a merge.
+
+## Nothing stands still
+
+The user should never have to ask why workers wait or a machine is idle. Before a wake's turn ends, three questions:
+
+1. **Who waits on a job?** A suite, a render or a build runs without its worker. Give the worker a second task in the same
+   message that starts the job: other files, or reading, measuring, writing. Record it (`set <id> second=<task>`).
+2. **Which machine is free?** Work fitted to it, longest unattended run first: suites and walks on the next tip, builds for
+   its platform (few compile jobs when memory is short), frozen rounds, renders. A machine that failed a job for lack
+   of memory gets the same job smaller, not no job.
+3. **What has the next phase that needs nothing from this one?** Start it now, on its own files, behind the first phase.
+
+Fast is not the same as many: when the plan's limit is the narrow place, prefer long machine runs and short reports to more
+workers, and tell the user the figure and what it does to the date. A machine whose owner needs it, the RAM and disk floors
+and a run that must be timed on a calm machine stay as they are.
 
 ## Blocked on a slot
 
