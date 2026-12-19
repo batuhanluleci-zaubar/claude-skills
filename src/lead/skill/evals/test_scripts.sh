@@ -265,4 +265,18 @@ $L usage 71% >/dev/null; nocheck "no HANDOFF flag at 71 %" "! HANDOFF|! USAGE" "
 $L usage 91 >/dev/null; check "HANDOFF at 91 % without files" "! HANDOFF plan at 91 %: write HANDOFF.md and RESUME_PROMPT.md" "$($L tick)"
 echo h > "$T/main/.lead/HANDOFF.md"; echo p > "$T/main/.lead/RESUME_PROMPT.md"; nocheck "fresh files clear it" "! HANDOFF" "$($L tick)"
 touch -t "$(ago 2H +%Y%m%d%H%M)" "$T/main/.lead/RESUME_PROMPT.md"; check "an old prompt is flagged" "! HANDOFF .*write RESUME_PROMPT.md in" "$($L tick)"
+
+# the tracker is kept by the lead itself (scenario 55)
+$L add TX task=x branch=feature/w base="$base" wt="$T/wt-w" class=code paths=src/x watch=none status=running >/dev/null
+$L add TOLD task=old tracker=900 status=dropped >/dev/null
+nocheck "no missing-task flag without a tracker project" "TRACKER no task|TRACKER still open" "$($L tick --all)"
+$L tracker 555 >/dev/null; out=$($L tick --all)
+check "a running row without a tracker task is flagged" "TRACKER no task: create it in 555 now, then .lead.py set TX tracker=" "$out"
+nocheck "rows closed before are not chased" "TRACKER still open" "$out"
+$L set TX tracker=777 >/dev/null; out=$($L tick --all); nocheck "the linked row is clear" "set TX tracker=" "$out"
+$L tracked TX closed >/dev/null; [[ $? == 2 ]] && ok "an open row's task is not closed" || bad "an open row's task was closed"
+$L set TX status=merged force=test >/dev/null; check "a merged row's open task is flagged" "! TRACKER still open for closed rows TX\(777\)" "$($L tick --all)"
+$L tracked TX closed >/dev/null; nocheck "closed clears it" "TRACKER still open" "$($L tick --all)"
+$L add TN task=n tracker=none watch=none status=running since=1 >/dev/null; nocheck "tracker=none opts a row out" "TRACKER .*(TN|none)" "$($L tick --all)"
+$L tracker none >/dev/null; $L set TN status=dropped >/dev/null
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail

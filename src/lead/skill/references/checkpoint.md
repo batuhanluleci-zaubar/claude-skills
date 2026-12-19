@@ -30,6 +30,7 @@ that count, with its date and n.
 | `DRIFT` / `OVERLAP` | the later branch stops at a commit and waits for the earlier merge, or moves the change; re-wave if needed. |
 | `ETA passed` | status and a new ETA, or re-plan. An investigation past its timebox gets no extension: stop the hunt, ship the fix or workaround; the hunt becomes a follow-up only if the root cause would change the fix. |
 | `TRACKER Nm` | a running task's tracker task has had no comment for 2 h: comment what is true now (step, number with its label, ETA after `date`), then `lead.py tracked ID` (`tracker.md`). |
+| `TRACKER no task` / `TRACKER still open` | create the missing task now and link it / comment the result and complete it, then `lead.py tracked ID closed` (`tracker.md`). |
 | `MODEL` | the session runs another model or effort than its row: fix the row or the session. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
 | `MACHINE host N % busy` | a declared machine has room: give it work in this turn ("Nothing stands still"). Held free on purpose (a timed run, its owner): `lead.py machines` without it, until then. |
