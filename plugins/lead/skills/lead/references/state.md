@@ -38,6 +38,26 @@ tick are the truth, not the chat summary. A row the tick cannot find (branch gon
 the restart line; commit that one file. The next lead copies `.lead/` (or runs `init` and re-adds the open rows from
 the handoff) and continues with `tick`. Lessons go into `failures.md` or the profile, not into the handoff.
 
+## Another account goes on (the plan's limit)
+
+A lead at its limit cannot write any more, so the handoff is written before it, never at it. Record each reading with
+`lead.py usage PCT`; the tick flags `HANDOFF` from 90 % on. Two files in the state's folder:
+
+- `HANDOFF.md`: where it stands (branches with commits, running gates with their log paths, what to do when each ends), what to read
+  first, the worker table (address, branch, worktree, now, next), the rules and limits the user set, the user's open decisions.
+- `RESUME_PROMPT.md`: one block the user pastes into a new session of the other account, in the user's language: who it is, the files to
+  read, `lead.py lead` / `resume` / `tick`, take the workers over instead of starting new ones, what comes first.
+
+| Weekly usage | The lead |
+| --- | --- |
+| when a user names an account switch, or 80 % | writes both files once, while there is room for care |
+| 90 % | refreshes them at every wake; starts nothing that cannot finish or stop cleanly |
+| 95 % | has every worker commit, push and write its resume line; long jobs run detached and write a done line |
+| 97 % | last refresh; sends `RESUME_PROMPT.md` to the user and notifies; ends the loop and its timed wake, so two leads never run |
+
+Subagents end with their session: their work must be on a branch, with the next step in the table. No key, password, signed link or
+private picture goes into either file. If the user named another figure for the switch, finish two points before it.
+
 ## Repos that keep the ledger in git
 
 If the profile says the ledger is committed, set `LEAD_DIR=<briefs dir>/lead` (and drop the exclude line); commit

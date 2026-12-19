@@ -29,6 +29,8 @@ never read back by the lead. Commands (all print compact text):
                       below the floor
   machines [idle=PCT] HOST[:win] ... | machines off | machines   every machine the run may use (`local`, SSH hosts,
                       `pc:win` for Windows). The tick flags MACHINE when one is less than PCT % busy (default 35)
+  usage PCT           the weekly plan usage just read (get_usage). The tick flags HANDOFF from 90 % on while <dir>/HANDOFF.md
+                      or RESUME_PROMPT.md is missing or older than an hour, and USAGE when the last read is over 3 h old
   budget [usd=N] | budget ack   today's token spend per row from the transcripts (scripts/usage.py), the daily
                       budget in API-list USD, or silence BUDGET until spend grows another 50 points of percent
   lead [local_...]    the lead's own session (default: the calling session)
@@ -720,6 +722,15 @@ def tick(sd, st, argv):
                 room.append(f"{v} " + ("?" if free is None else f"{free:.0f}"))
         if room:
             lines.append("  disk free GB: " + ", ".join(room))
+        use = st.get("usage") or {}
+        if use and now() - use["at"] > 3 * 3600:
+            glob_flag("USAGE", f"USAGE last read {int((now() - use['at']) / 3600)} h ago ({use['pct']:.0f} %): read it, then `lead.py usage PCT`")
+        if use and use["pct"] >= 90:
+            old = [f for f in ("HANDOFF.md", "RESUME_PROMPT.md") if not os.path.exists(os.path.join(sd, f))
+                   or now() - os.path.getmtime(os.path.join(sd, f)) > 3600]
+            if old:
+                glob_flag("HANDOFF", f"HANDOFF plan at {use['pct']:.0f} %: write {' and '.join(old)} in {sd} now "
+                          "(state.md, Another account goes on)")
         limit, calm = float((st.get("machines") or {}).get("idle", 35)), []
         for m, busy, cores in machines_busy(st):
             if busy is not None and busy < limit:
@@ -1080,6 +1091,11 @@ def main(argv):
             print(f"{v}: " + ("not reachable" if free is None else f"{free:.1f} GB free"
                               + (f" - {floor - free:.1f} GB under the floor" if free < floor else "")))
         print(f"floor {floor:.0f} GB"); return 1 if low else 0
+    if cmd == "usage":
+        if not rest or not re.fullmatch(r"\d+(\.\d+)?%?", rest[0]):
+            print("usage PCT: the weekly plan usage just read"); return 2
+        st["usage"] = {"pct": float(rest[0].rstrip("%")), "at": now()}; save(sd, st); event(sd, f"usage {rest[0]}")
+        print(f"weekly plan usage {st['usage']['pct']:.0f} %"); return 0
     if cmd == "machines":
         names = [x for x in rest if not x.startswith("idle=")]
         bad = [x for x in names if not re.fullmatch(r"[\w.@-]+(:win)?", x)]

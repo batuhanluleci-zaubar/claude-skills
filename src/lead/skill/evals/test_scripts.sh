@@ -258,4 +258,11 @@ git -C "$T/main" worktree add -q -b feature/w "$T/wt-w" "$base" 2>/dev/null; ses
 $L add W task=suite branch=feature/w base="$base" wt="$T/wt-w" session=local_www class=code paths=src/w "watch=proc:sleep 4242" status=running >/dev/null
 out=$($L tick --all); check "a worker idle beside its running job is flagged" "WAITING its job runs without it" "$out"
 $L set W second=docs >/dev/null; nocheck "a second task clears WAITING" "WAITING" "$($L tick --all)"
+
+# another account goes on (scenario 54)
+$L usage many >/dev/null 2>&1; [[ $? == 2 ]] && ok "usage refuses a word" || bad "usage took a word"
+$L usage 71% >/dev/null; nocheck "no HANDOFF flag at 71 %" "! HANDOFF|! USAGE" "$($L tick)"
+$L usage 91 >/dev/null; check "HANDOFF at 91 % without files" "! HANDOFF plan at 91 %: write HANDOFF.md and RESUME_PROMPT.md" "$($L tick)"
+echo h > "$T/main/.lead/HANDOFF.md"; echo p > "$T/main/.lead/RESUME_PROMPT.md"; nocheck "fresh files clear it" "! HANDOFF" "$($L tick)"
+touch -t "$(ago 2H +%Y%m%d%H%M)" "$T/main/.lead/RESUME_PROMPT.md"; check "an old prompt is flagged" "! HANDOFF .*write RESUME_PROMPT.md in" "$($L tick)"
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail

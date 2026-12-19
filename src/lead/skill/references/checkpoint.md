@@ -33,6 +33,7 @@ that count, with its date and n.
 | `MODEL` | the session runs another model or effort than its row: fix the row or the session. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
 | `MACHINE host N % busy` | a declared machine has room: give it work in this turn ("Nothing stands still"). Held free on purpose (a timed run, its owner): `lead.py machines` without it, until then. |
+| `HANDOFF` | the plan is at 90 % or more and the files for the next account are missing or old: refresh both in this turn (`state.md`). |
 | `WAITING` | the worker is idle while its own job runs: a second task now, recorded as `second=`; `second=none` when the job ends in minutes. |
 | `CAPACITY` | start the backlog arm now, unasked; memory- or GPU-bound arms get an explicit gate in the brief ("compile only after the cook ends and memory >= N"). |
 | `DISK host:path N GB free < 50` | free space on that volume in this turn, in the order of `machines.md` (Disk floor); start no job that writes there before it is back above the floor. |
