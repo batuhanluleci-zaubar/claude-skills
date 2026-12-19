@@ -94,6 +94,8 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
 - **The lead's own model** follows its phase: planning an architecture batch -> the strongest; leading (rulings,
   reviews, merges) -> opus/medium; only long runs left to watch -> sonnet/medium. At a phase change switch with
   `set_session_model` on your own session where the surface and the profile allow it, else ask the user in one line.
+- **The handoff is ready before the limit is.** The user may go on from another account: `HANDOFF.md` and `RESUME_PROMPT.md` in the
+  state's folder, written by 80 %, fresh from 90 % on, final at 97 % (`state.md`, "Another account goes on"; `lead.py usage PCT`).
 - **Watch the plan's limit, not only API-list dollars.** At intake and at least every few hours read the plan's usage
   (desktop app: `mcp__ccd_session_mgmt__get_usage`, the weekly figure). Pace line = 100 / days left in the window, in
   % of the weekly limit per day. Burn above the pace: cut in this order, pause the lowest-priority streams after
