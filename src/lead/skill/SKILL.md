@@ -18,7 +18,7 @@ Steps of one change that must land together are one task.
 
 | Step | Read | Run |
 | --- | --- | --- |
-| set up, intake, waves | `references/intake.md` (+ `machines.md` with more than one machine) | `preflight.sh`, `lead.py init`, `waves.py` |
+| set up, intake, waves | `references/intake.md` (+ `machines.md` with more than one machine or a lead on each) | `preflight.sh`, `lead.py init`, `waves.py` |
 | brief, start | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
 | every wake | nothing: the tick is the checkpoint | `lead.py tick` |
 | a flagged tick line | `checkpoint.md`, once per context | |
