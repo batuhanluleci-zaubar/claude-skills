@@ -33,6 +33,27 @@ reads over one `ssh` call per host.
   machine with a lane. A machine busy with another lead's work is not taken; check again next wave.
 - Say honestly how each machine is used (busy, idle, why), and fix an idle one rather than report it.
 
+## Sub-leads: a machine with its own lead
+
+A machine may run its own lead session (e.g. "Mac mini Lead", "Windows PC Lead", reached over Remote Control) that opens
+workers on that machine itself; the main lead cannot start sessions there (`surfaces.md`, "Several machines"). Operator
+rule (2026-12-20): one main lead, one sub-lead per machine, every question routed to the main lead.
+
+- **Streams, not tasks.** The main lead gives a sub-lead a backlog of streams (each a goal, its gate, its order and what
+  may run in parallel), brief variant in `brief-template.md`, "Sub-lead". The sub-lead splits them into workers, reviews and
+  gates them on its machine, and starts the next stream unasked when one ends.
+- **One row per stream** in the main lead's state: `lead.py add <id> machine=<host> session=<sub-lead id> watch=none
+  next="sub-lead stream"`. The sub-lead's own workers are its rows, not the main lead's.
+- **Reports: one line per stream end** to the main lead's address: `DONE|RED|BLOCKED <stream>: <numbers> | <branch/commit>
+  | <next stream>`. No interim status; questions as in SKILL.md, "Questions up, answers down".
+- **Shared slots.** The machine also serves other projects' sessions. The sub-lead reserves capacity before each heavy job
+  through the machine's reservation (a slot script or `lead.py lock`, with owner and `until=`), frees it at the end, and
+  never takes a slot another project holds. Its worker cap is the machine's capacity minus those reservations.
+- **Merges.** A sub-lead merges into the shared branch only where the main lead's brief grants it; otherwise it stops at
+  "reviewed and gated" and the stream line says so.
+- **Its own user.** A permission prompt, an OS privacy grant or consent words on the sub-lead's machine are answered by
+  that machine's user in that session, never by the main lead's relay (`surfaces.md`, "Known limits").
+
 ## Capacity
 
 Count over every machine the profile lists (this one, SSH hosts, cloud environments the user allowed), measured

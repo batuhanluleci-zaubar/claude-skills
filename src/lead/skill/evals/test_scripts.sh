@@ -138,7 +138,7 @@ check "flag log: a cleared flag goes to events.log" "flag- " "$(cat .lead/events
 $L set LJ status=parked >/dev/null; $L set D archived=1 >/dev/null
 
 $L queue C "notification turn" >/dev/null; $L backlog "C2: follow-up from A" >/dev/null
-out=$($L tick); check "PENDING STARTS listed (scenario 24)" "PENDING STARTS C\(notification turn\)" "$out"
+out=$($L tick); check "PENDING STARTS listed (scenarios 24, 59)" "PENDING STARTS C\(notification turn\)" "$out"
 check "CAPACITY with backlog (scenario 17)" "CAPACITY 2/3 running" "$out"
 out=$($L started C session=local_ccc 2>&1); check "started without watch= is refused" "refused: a running row needs watch=" "$out"
 $L started C session=local_ccc watch=none >/dev/null; out=$($L tick)
