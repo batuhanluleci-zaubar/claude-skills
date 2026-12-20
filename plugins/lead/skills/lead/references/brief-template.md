@@ -120,6 +120,29 @@ its last line).
 - Never paste secrets, tokens or personal data into a brief; point to where the worker reads them locally.
 - Short blocks: point to files and doc sections, never paste them; the preface is written once per batch.
 
+## Sub-lead (a machine's own lead; `machines.md`, "Sub-leads")
+
+```text
+You are the SUB-LEAD on <machine> for <project>. Main lead: <lead address> (`ListAgents` name). Load the lead skill.
+You open and run your own workers on this machine (desktop app sessions, or worktree subagents), review and gate
+them; the main lead does not start sessions here.
+
+Backlog of streams, in priority order (start the next one unasked when one ends; run in parallel what is independent):
+1. <stream>: goal <...>; gate <command and result>; touches <paths>; base <sha>; merge rule <"merge to X after the gate"
+   or "stop at gated">.
+2. <...>
+
+Machine: reserve every heavy job through <slot script / `lead.py lock`> with owner and until=, free it at the end; other
+projects share this machine, never take their slot. Disk floor 50 GB, RAM floor as `machines.md`.
+
+To the main lead by `SendMessage`, nothing else: `ON IT` within five minutes; one line per stream end:
+`DONE|RED|BLOCKED <stream>: <numbers> | <branch/commit> | <next stream>`; questions as
+`QUESTION FOR THE LEAD: <decision>. Default: <what you do>`, then do the default and go on. Your workers' questions come
+to you; answer what you may decide, forward the rest with your default. Never ask your user what the main lead may
+decide. Ask your user only what is reserved on this machine (a permission prompt, an OS privacy grant, consent words,
+a sign-in): the main lead's relay is not that user's yes.
+```
+
 ## Critic (optional; `checkpoint.md` says when it pays; class `design`)
 
 ```text

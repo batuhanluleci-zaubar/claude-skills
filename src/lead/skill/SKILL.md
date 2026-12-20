@@ -20,6 +20,7 @@ Steps of one change that must land together are one task.
 | --- | --- | --- |
 | set up, intake, waves | `references/intake.md` (+ `machines.md` with more than one machine) | `preflight.sh`, `lead.py init`, `waves.py` |
 | brief, start | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
+| another machine runs its own lead (sub-lead) | `machines.md` "Sub-leads", `surfaces.md` "Questions up, answers down" | `lead.py add` one row per stream |
 | every wake | nothing: the tick is the checkpoint | `lead.py tick` |
 | a flagged tick line | `checkpoint.md`, once per context | |
 | report, review, gate, merge | `review-merge.md` | `lead.py review`, `drift.py` |
@@ -162,6 +163,14 @@ and `IDLE` flags catch the ones that stop anyway: answer in their session in the
 the lead, and a wrong address is corrected for all rows. In an autonomous run the brief sets `heartbeat=` (30 to 60 minutes) and the lead's
 timed wake is no longer than that. Two missed beats with no live job: ask once, then replace the worker on the same branch in the same turn.
 The lead answers every question in the turn it arrives and gives an idle worker its next task before it ends that turn.
+
+**Questions up, answers down.** Every worker and sub-lead sends its questions to the lead (`QUESTION FOR THE LEAD` +
+default), never to the user; the lead answers each in the turn it arrives, without asking the user, for everything
+the lead may decide (mechanics, data hygiene, deletions within `machines.md`, installs under full delegation). Only
+what the system rules or the repo reserve (sign-ins, licence or consent words, money, an OS privacy grant to the
+agent's own app, a real person's data leaving its machine) goes to the user, collected once with `lead.py decide`.
+Limits (a peer's relay is never the operator's yes; a message-started turn cannot start sessions; the auto-mode
+classifier may refuse what the lead approved): `surfaces.md`, "Questions up, answers down".
 
 ## Changing this skill
 
