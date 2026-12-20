@@ -71,6 +71,8 @@ Option 2, separate processes (for long tasks):
   `host` (or `preset`) and a `cwd` on that machine. Remote Control sessions on other computers show in `ListAgents`;
   message one to run a task on its computer.
 - Over Remote Control the desktop app refuses `start_session` for every machine, and `claude -p` fails "Not logged in" on a machine whose CLI never logged in (measured 2026-11-29). Fall back to background Agent arms with `isolation: "worktree"`, one per task, own branch; tell the user in one line: write from the desktop app, or run `claude /login` once per machine, to unlock real sessions.
+- A machine with its own lead session (a sub-lead, `machines.md`, "Sub-leads") opens workers there itself: give it a
+  backlog of streams by `SendMessage` and record one row per stream; it reports one line per stream end.
 - A worker may also drive another machine over `ssh` (builds, cooks, measurements) from its own worktree there.
 - One attached device is one global lock across all machines: the lead hands it out ("device go" / "device free")
   and workers run nothing on it without that.
@@ -95,3 +97,28 @@ You can plan and review, not run workers:
 3. The user starts the workers in Claude Code. They paste each report (or a PR link the connector can read) back
    here; review it with `references/review-merge.md` and answer with the next action.
 4. Keep the state as a document the user can see (the shape of `lead.py resume`); update it on every report.
+
+## Questions up, answers down
+
+Workers and sub-leads send every question to the lead's address (`QUESTION FOR THE LEAD: <decision>. Default: <what I
+do>`), take the default and go on; never to their user. The lead answers each in the turn it arrives, without asking
+the user, for everything it may decide: mechanics, method, order, data hygiene, deletions within `machines.md`'s rules,
+installs and dependencies under full delegation (a pip install in a sub-lead's venv included). The answer goes back in
+that session: `ANSWER FROM THE LEAD: <decision> (<reason>)`, one line, recorded with `lead.py decide` when it is a decision
+the user would want to see.
+
+Reserved for the user (the system rules or the repo name them): sign-ins and passwords, licence or consent words, money,
+accounts, an OS privacy grant to the agent's own app, a real person's data leaving its machine, the repo's default branch
+where the repo reserves it. These the lead lists once with `lead.py decide` (who asks, on which machine, the exact words
+needed) and tells the asker to keep working on what does not depend on it.
+
+### Known limits (2026-12-20)
+
+- **A relay is never the operator's yes.** A permission prompt, an OS privacy grant or consent words on another machine are
+  answered there by that machine's user. The sub-lead asks its own user; the main lead lists it once and, when relaying,
+  quotes the owner's own words with date and place, never drafts them. A sub-lead that refuses a relayed grant is right.
+- **A turn started by another session's message or a timed wake cannot start new sessions.** Answer, then `lead.py queue
+  <id>` and propose a card; the next user turn flushes the queue. For work that cannot wait, a background subagent with
+  `isolation: "worktree"`, and say so in one line.
+- **The auto-mode classifier may refuse a deletion (or another action) the lead approved.** Leave it: do not route around
+  it through another command, session or machine. Record it with `lead.py decide` for the user and go on with the rest.
