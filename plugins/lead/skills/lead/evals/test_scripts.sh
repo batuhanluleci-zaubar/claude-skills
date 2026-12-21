@@ -198,7 +198,18 @@ $L add CS task=critic status=running critic=1 watch=none class=design >/dev/null
 out=$($L tick); check "a critic row without a session keeps CRITIC (scenario 62)" "CRITIC none \(2 workers; CS has no session" "$out"
 $L set CS session=agent-a1b2c3 >/dev/null
 out=$($L tick); check "a subagent id is no critic session (scenario 62)" "CS session agent-a1b2c3 not found" "$out"
-$L set CS status=dropped >/dev/null; $L set W1 status=dropped >/dev/null; $L set W2 status=dropped >/dev/null
+$L set CS status=dropped >/dev/null
+# the second standing critic: direction (scenario 63), its own flag, cleared only by its own running session
+check "two workers without a direction session raise DIRECTION (scenario 63)" "DIRECTION none \(2 workers" "$out"
+$L add DP task=direction status=planned direction=1 class=design >/dev/null
+out=$($L tick); check "a planned direction row keeps DIRECTION (scenario 63)" "DIRECTION none \(2 workers; DP planned" "$out"
+$L set DP status=dropped >/dev/null
+sess local_ddd "$T/wt-b" 0 10 local_lead c-d
+$L add DR task=direction session=local_ddd status=running direction=1 watch=none class=design >/dev/null
+out=$($L tick); nocheck "a running direction session clears DIRECTION (scenario 63)" "! DIRECTION" "$out"
+check "the direction session does not stand for the measurement critic (scenario 63)" "CRITIC none \(2 workers" "$out"
+out=$(DIRECTION_MIN=5 $L tick); check "DIRECTION_MIN flags a quiet direction critic" "DIRECTION DR quiet 1[0-9]m" "$out"
+$L set DR status=dropped >/dev/null; $L set W1 status=dropped >/dev/null; $L set W2 status=dropped >/dev/null
 $L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null
 $L add B2 task=net session=local_bbb watch=none status=running >/dev/null
 out=$($L tick); check "loop shown with its end (scenario 38)" "loop until [0-9-]+T23:59:00: 60-s take <= 2 h" "$out"

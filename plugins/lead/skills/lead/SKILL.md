@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-21 20:56"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-21 21:01"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -74,6 +74,9 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
   user may go on with the task in that session. A worker that says it is finished (`FINISHED` on the tick) gets its
   row closed in that same turn (merged or dropped) and is told to stop its background jobs; its session and worktree
   stay. When the user archives the session, the tick's `CLEANUP` line says to remove its worktree.
+- **Two standing critic sessions beside every run with two or more workers**, started in the turn the first workers
+  start: measurement (`critic=1`) and direction (`direction=1`), each its own session, never a subagent
+  (`checkpoint.md`, "Standing critics"). The direction critic reports to the lead only; the lead decides and relays.
 - Every machine keeps 50 GB of disk free, always (`lead.py disk`, `machines.md`): the tick flags `DISK`, the lead frees the
   space in that turn without asking, and no job starts that would push a volume under the floor.
 - Heavy programs (editors, DCC apps) are the lead's to open and close under full delegation, at any time, unasked: an idle
@@ -125,11 +128,13 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
    watch (`log:`, `proc:`, `cmd:`, or `watch=none`; a running row without one is refused). The tick also finds jobs on
    its own: processes in the worktree, command lines naming it, screens named after the row. A start the surface refuses (a turn begun by a notification or another session):
    `lead.py queue <id>`; the first turn that may start sessions (the user's) flushes the queue before anything else.
-   **The critic is a session, always.** In every run with two or more workers, the turn that starts the first workers
-   also starts the standing critic as its OWN SESSION (`brief-template.md` "Critic", class `design`), recorded
-   `lead.py add <id> session=local_... status=running critic=1`. A subagent round is not the standing critic, and a
-   `planned` row does not stand for it; the tick flags `CRITIC` until the session runs (`checkpoint.md`, "Standing
-   critic"). A refused start: `lead.py queue` it like the workers; the user's next turn flushes it first.
+   **Two critics, each a session, always.** In every run with two or more workers, the turn that starts the first
+   workers also starts two standing critics, each as its OWN SESSION, class `design`: the **measurement critic**
+   (`brief-template.md` "Critic": claims and numbers; row `critic=1`) and the **direction critic** ("Direction
+   critic": is each worker on the most valuable path, with sound reasoning; row `direction=1`). Record each
+   `lead.py add <id> session=local_... status=running critic=1` (or `direction=1`). A subagent round is neither, and a
+   `planned` row stands for neither; the tick flags `CRITIC` / `DIRECTION` until each session runs (`checkpoint.md`,
+   "Standing critics"). A refused start: `lead.py queue` it like the workers; the user's next turn flushes it first.
 4. **Wake** (a worker's message, a turn-end note, a timed wake, a final subagent notification, a user message while
    workers run; a non-final progress notification gets no call): the FIRST call is
    `lead.py tick`. Act only on its `!` lines (`checkpoint.md` says what each flag wants); one line to the user only
@@ -154,8 +159,8 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
    measure, and if it is unmet and no experiment toward it is queued, open the next one (`checkpoint.md`, "Run until
    the goal"). The run ends on the goal, the stated time, a 100 % budget stop or a user's decision - never on silence.
    The lead sets the run's end when the user leaves it open and records it (`lead.py loop`).
-   Its **standing critic** (step 3; `checkpoint.md`, row `critic=1`) runs a round on every new result and at least every two
-   hours, measurement first, findings sent to the owning worker in the same turn.
+   Its **standing critics** (step 3; `checkpoint.md`) run: the measurement critic a round on every new result and at
+   least every two hours, findings sent to the owning worker in the same turn; the direction critic every 90 minutes.
 6. **Review, gate, merge** each report as `review-merge.md` says (`lead.py review`, then `set status=gated gate=...`);
    a gap goes back to the same worker. Each branch
    passes the local precheck; CI gates small integration batches (two to four branches); merge as soon as a batch is

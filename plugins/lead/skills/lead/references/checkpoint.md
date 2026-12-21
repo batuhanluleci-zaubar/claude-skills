@@ -9,7 +9,7 @@ running row without `watch=` is refused. Without a declared job the tick still f
 directory is in the row's worktree (not the session's own helpers), a command line naming the worktree, a `screen`
 named after the row id or branch ("job alive (found: ...)").
 
-Thresholds (`SILENT_MIN` 45, `DIRTY_MIN` 60, `BIG_LINES` 100, `TRACKER_MIN` 120, `CRITIC_MIN` 120, environment
+Thresholds (`SILENT_MIN` 45, `DIRTY_MIN` 60, `BIG_LINES` 100, `TRACKER_MIN` 120, `CRITIC_MIN` 120, `DIRECTION_MIN` 90, environment
 variables) are policy [R], not calibrated. The tick logs every flag's rise and fall to `events.log` (`flag+ <row> <KIND>`,
 `flag- <row> <KIND>`): a flag that rises and clears with no lead action between is a false one; re-set a threshold from
 that count, with its date and n.
@@ -33,7 +33,7 @@ that count, with its date and n.
 | `TRACKER Nm` | a running task's tracker task has had no comment for 2 h: comment what is true now (step, number with its label, ETA after `date`), then `lead.py tracked ID` (`tracker.md`). |
 | `TRACKER no task` / `TRACKER still open` | create the missing task now and link it / comment the result and complete it, then `lead.py tracked ID closed` (`tracker.md`). |
 | `MODEL` | the session runs another model or effort than its row: fix the row or the session. |
-| `CRITIC none` / `CRITIC <id> ...` | two or more workers (or a loop) run without a standing critic SESSION: start it now ("Standing critic"); a critic row that is planned, has no session or is unknown to the app is named. `CRITIC <id> quiet Nm`: send it the newest result for a round. |
+| `CRITIC none` / `DIRECTION none` | two or more workers (or a loop) run without the measurement / the direction critic SESSION: start it now ("Standing critics"); a row of that kind that is planned, has no session or is unknown to the app is named. `CRITIC <id> quiet Nm` / `DIRECTION <id> quiet Nm`: send it the newest results for a round. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
 | `MACHINE host N % busy` | a declared machine has room: give it work in this turn ("Nothing stands still"). Held free on purpose (a timed run, its owner): `lead.py machines` without it, until then. |
 | `HANDOFF` | the plan is at 90 % or more and the files for the next account are missing or old: refresh both in this turn (`state.md`). |
@@ -60,8 +60,8 @@ without an answered challenge is not accepted. One `lead.py note` per checkpoint
 
 ## The critic session
 
-The standing critic ("Standing critic" below) is started with the first workers of every run with two or more; this
-section is what it does (brief: `brief-template.md`, "Critic"; class `design`, the one critic class). A second critic
+The measurement critic ("Standing critics" below) is started with the first workers of every run with two or more; this
+section is what it does (brief: `brief-template.md`, "Critic"; class `design`, the one critic class). A second measurement critic
 pays only when three or more workers run jobs longer than an hour, or two checkpoints in a row found a method error the
 lead had missed [R policy: when a second critic pays has not been measured]. It reads
 commits, diffs, logs and last messages every ~10 minutes, keeps `CRITIC-LOG.md`, and has the lead's authority for
@@ -111,7 +111,7 @@ The user gave an end ("until morning", "until the take is under an hour", "until
 work autonomously. When the user leaves the length to the lead ("stay in the loop", "you decide how long"), the lead
 sets the end itself - the goal's measure met, or a stated time - and records it: `lead.py loop "<goal>" until=HH:MM
 measure="<unit>"`. The tick then shows the loop, flags `LOOP END` once the time passes and `CRITIC none` while no
-standing critic session runs ("Standing critic"). Then at every wake, after the tick:
+standing measurement critic session runs, `DIRECTION none` while no direction critic session runs ("Standing critics"). Then at every wake, after the tick:
 
 1. **Measure the goal**, in its own unit, from the newest result on disk; keep one line of it in the state
    (`lead.py note`). No new number since the last wake and nothing running toward one is a stall, not a quiet tick.
@@ -131,18 +131,33 @@ standing critic session runs ("Standing critic"). Then at every wake, after the 
 The morning report is the goal's measure before and after, what was tried with its number, what is running, and the
 decision list.
 
-## Standing critic
+## Standing critics
 
-Every run with two or more workers, and every "run until the goal" run, has a critic beside the work for the whole run,
-as its OWN SESSION (`brief-template.md` "Critic", class `design`). The lead starts it in the same turn as the first
-workers and records it `lead.py add <id> session=local_... status=running critic=1 watch=none`. A subagent round does not
-count as the standing critic. Where the surface cannot start a session (a turn begun by a notification or by another
+Every run with two or more workers, and every "run until the goal" run, has two critics beside the work for the whole
+run, each as its OWN SESSION, class `design`, started in the same turn as the first workers:
+
+| Critic | Brief | Row | Round | Asks | Sends to |
+| --- | --- | --- | --- | --- | --- |
+| measurement | `brief-template.md` "Critic" | `critic=1` | every new result, at least every 2 h (`CRITIC_MIN`) | is the claim's number real (below) | the owning worker, with the lead's authority |
+| direction | `brief-template.md` "Direction critic" | `direction=1` | every 90 min (`DIRECTION_MIN`) | is each worker on the most valuable path toward the goal, with sound reasoning | the lead only, a ranked list |
+
+Record each `lead.py add <id> session=local_... status=running critic=1 watch=none` (or `direction=1`). A subagent
+round counts as neither. Where the surface cannot start a session (a turn begun by a notification or by another
 session), `lead.py queue` it; the first user turn flushes it first. Where no turn can start any session (Remote Control
-refusals, a CLI with no session tools and no logged-in `claude`), it stays queued, the flag stays, and the one line
-that tells the user how to get real sessions names the critic too. The tick's `CRITIC` flag clears only for a running
-`critic=1` row with a session id the app knows; a `planned` row, a row without a session, or a critic session quiet for
-`CRITIC_MIN` minutes keeps it. Never silence the flag with a row: start the session. It never produced the results it
-judges and it gets the artefacts (files, logs, diffs, numbers), never the lead's explanation.
+refusals, a CLI with no session tools and no logged-in `claude`), they stay queued, the flags stay, and the one line
+that tells the user how to get real sessions names both critics. The tick's `CRITIC` / `DIRECTION` flag clears only
+for a running row of that kind with a session id the app knows; a `planned` row, a row without a session, or a critic
+quiet past its threshold keeps it. Never silence a flag with a row: start the session. Neither critic produced the
+results it judges; each gets the artefacts (files, logs, diffs, numbers, transcripts), never the lead's explanation.
+
+**The direction critic** is read-only. Every 90 minutes it reads each worker's transcript (`list_events`,
+`get_session`), branch and notes and asks, per worker: is this the most valuable path toward the goal; is the
+reasoning sound; is it stuck in small arms with no decision, looping, idle or past its ETA; does it duplicate another
+worker; does it spend effort on the wrong lever; does another worker's finding (a shared cause, a fix, a refuted idea)
+give it a link it misses. It sends the lead one ranked list (finding, evidence, the decision it recommends). The lead
+decides each item in that turn and relays it to the worker; a rejected item gets one line with the reason.
+
+**The measurement critic**:
 
 - **A round starts** on every new result toward the goal, on every refuted line, and at least every two hours of the
   run (`CRITIC_MIN`, 120 by default, flags a quieter critic). One round, one question: "why is this number not better, and what is the cheapest test that proves it?"
