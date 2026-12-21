@@ -9,7 +9,7 @@ never read back by the lead. Commands (all print compact text):
   add ID k=v ...      a task row. keys: task branch base wt (path or host:path) session model effort class machine
                       status eta (HH:MM or ISO; an HH:MM before now is tomorrow) paths (a,b) watch (log:PATH;proc:PATTERN;cmd:COMMAND, or none) wave next
                       tracker (the task's id in the tracker, e.g. an Asana gid: references/tracker.md) rounds outcome
-                      critic. A running row needs watch= (or watch=none).
+                      critic direction. A running row needs watch= (or watch=none).
   set ID k=v ...      update a row (status: planned running reported changes gated merged dropped parked; any other
                       value is refused - free text goes in next=). gated / merged need `review` of the branch tip and
                       gate=; force=REASON bypasses, logged
@@ -29,8 +29,9 @@ never read back by the lead. Commands (all print compact text):
                       opens with it
   done KIND N         remove entry N (1-based) from decide|backlog|ask
   loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
-                      shows it and flags LOOP END past the time. CRITIC: in a loop and whenever two or more workers
-                      run, until a running critic=1 row with a session id stands (checkpoint.md "Standing critic")
+                      shows it and flags LOOP END past the time. CRITIC / DIRECTION: in a loop and whenever two or
+                      more workers run, until a running critic=1 / direction=1 row with a session id stands each
+                      (checkpoint.md "Standing critics")
   disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
                       `disk local:/ mini:/ pc:C:` sets the list, `disk` alone measures it now; the tick flags DISK
                       below the floor
@@ -67,6 +68,7 @@ DIRTY_MIN = int(os.environ.get("DIRTY_MIN", "60"))
 BIG_LINES = int(os.environ.get("BIG_LINES", "100"))
 TRACKER_MIN = int(os.environ.get("TRACKER_MIN", "120"))   # a running task's tracker comment may be this old (references/tracker.md)
 CRITIC_MIN = int(os.environ.get("CRITIC_MIN", "120"))     # a standing critic's round at least this often (checkpoint.md)
+DIRECTION_MIN = int(os.environ.get("DIRECTION_MIN", "90"))  # the direction critic's round at least this often
 DISK_FLOOR_GB = 50                                        # free space every machine keeps (operator, 2026-12-12; machines.md)
 # Thresholds above are policy [R], not calibrated: the tick logs every flag's rise and fall (`flag+` / `flag-` in
 # events.log) so each one's precision can be measured and the number re-set with its date and n.
@@ -810,34 +812,36 @@ def tick(sd, st, argv):
             else:
                 lines.append(f"  loop until {lp.get('until', '?')}: {lp.get('goal', '')[:70]}"
                              + (f" | measure: {lp['measure'][:50]}" if lp.get("measure") else ""))
-        # a standing critic SESSION beside every run with two or more workers, and beside every loop (checkpoint.md).
-        # It counts only as a running critic=1 row with a session id the app knows; a planned row, a row without a
-        # session or a subagent round does not clear the flag.
-        is_crit = lambda v: str(v.get("critic", "")) in ("1", "true")
-        workers = sum(1 for v in st["rows"].values() if v.get("status") == "running" and not is_crit(v))
+        # two standing critic SESSIONS beside every run with two or more workers, and beside every loop (checkpoint.md):
+        # the measurement critic (critic=1) and the direction critic (direction=1). Each counts only as a running row
+        # with a session id the app knows; a planned row, a row without a session or a subagent round does not.
+        is_on = lambda v, key: str(v.get(key, "")) in ("1", "true")
+        workers = sum(1 for v in st["rows"].values() if v.get("status") == "running"
+                      and not is_on(v, "critic") and not is_on(v, "direction"))
         if lp or workers >= 2:
-            crit, why = [], []
-            for k, v in st["rows"].items():
-                if not is_crit(v) or v.get("status") in ("merged", "dropped"):
-                    continue
-                sid = str(v.get("session", ""))
-                si = session_info(sid) if sid and session_index() else None
-                if v.get("status") != "running":
-                    why.append(f"{k} {v.get('status')}")
-                elif not sid:
-                    why.append(f"{k} has no session")
-                elif session_index() and (si is None or si.get("state") == "archived"):
-                    why.append(f"{k} session {sid} not found or archived")
-                elif si and si.get("quiet", 0) > CRITIC_MIN:
-                    glob_flag("CRITIC", f"CRITIC {k} quiet {si['quiet']}m: send it the newest result for a round")
-                    crit.append(k)
-                else:
-                    crit.append(k)
-            if not crit:
-                glob_flag("CRITIC", f"CRITIC none ({'a loop' if lp else f'{workers} workers'}"
-                          + (f"; {', '.join(why[:3])}" if why else "") + "): start the critic SESSION now "
-                          "(brief-template.md \"Critic\", class design), then `lead.py add <id> session=local_... "
-                          "status=running critic=1 watch=none`; a subagent round or a planned row does not count")
+            for key, flag, quiet_min, brief in (("critic", "CRITIC", CRITIC_MIN, "Critic"),
+                                                ("direction", "DIRECTION", DIRECTION_MIN, "Direction critic")):
+                live, why = [], []
+                for k, v in st["rows"].items():
+                    if not is_on(v, key) or v.get("status") in ("merged", "dropped"):
+                        continue
+                    sid = str(v.get("session", ""))
+                    si = session_info(sid) if sid and session_index() else None
+                    if v.get("status") != "running":
+                        why.append(f"{k} {v.get('status')}")
+                    elif not sid:
+                        why.append(f"{k} has no session")
+                    elif session_index() and (si is None or si.get("state") == "archived"):
+                        why.append(f"{k} session {sid} not found or archived")
+                    else:
+                        live.append(k)
+                        if si and si.get("quiet", 0) > quiet_min:
+                            glob_flag(flag, f"{flag} {k} quiet {si['quiet']}m: send it the newest results for a round")
+                if not live:
+                    glob_flag(flag, f"{flag} none ({'a loop' if lp else f'{workers} workers'}"
+                              + (f"; {', '.join(why[:3])}" if why else "") + f"): start the {brief.lower()} SESSION now "
+                              f"(brief-template.md \"{brief}\", class design), then `lead.py add <id> session=local_... "
+                              f"status=running {key}=1 watch=none`; a subagent round or a planned row does not count")
         if st.get("decide"):
             lines.append(f"  waiting on the user: {len(st['decide'])}")
         for i, a in enumerate(st.get("ask") or [], 1):
@@ -910,7 +914,7 @@ def budget_lines(sd, st, lines, glob_flag):
 
 def row_line(rid, r):
     keys = ["task", "status", "branch", "base", "session", "class", "model", "effort", "rounds", "machine", "eta", "next",
-            "tracker", "reviewed", "gate", "merge", "outcome", "archived", "critic"]
+            "tracker", "reviewed", "gate", "merge", "outcome", "archived", "critic", "direction"]
     return f"{rid}: " + " ".join(f"{k}={r[k] if k != 'reviewed' else str(r[k])[:9]}" for k in keys if r.get(k))
 
 
