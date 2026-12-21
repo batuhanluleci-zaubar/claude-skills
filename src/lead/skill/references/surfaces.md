@@ -110,7 +110,10 @@ the user would want to see.
 Reserved for the user (the system rules or the repo name them): sign-ins and passwords, licence or consent words, money,
 accounts, an OS privacy grant to the agent's own app, a real person's data leaving its machine, the repo's default branch
 where the repo reserves it. These the lead lists once with `lead.py decide` (who asks, on which machine, the exact words
-needed) and tells the asker to keep working on what does not depend on it.
+needed) and tells the asker to keep working on what does not depend on it. When the asker STOPS until the user answers
+(it will not take a relayed yes, or nothing else is left for it), it is `lead.py ask` instead: the tick flags `USER
+FIRST` on every wake and the lead's reply opens with it, the session linked and the exact words to type there, until
+`lead.py done ask N`.
 
 ### Known limits (2026-12-20)
 
