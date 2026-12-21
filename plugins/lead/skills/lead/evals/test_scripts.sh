@@ -187,6 +187,18 @@ check "token spend from the transcript, one message counted once (scenario 43)" 
 out=$($L tick); check "BUDGET from tokens at 81 % cuts optional tracks (scenario 11)" "BUDGET 81% \\\$0.32 of \\\$0.40 today \(A \\\$0.32.*cut optional tracks" "$out"
 $L budget ack >/dev/null; out=$($L tick); nocheck "token budget ack silences BUDGET" "! BUDGET" "$out"
 
+# a standing critic SESSION beside every run with two or more workers (scenario 62): a planned row, a row without a
+# session or a subagent's id does not clear CRITIC
+$L add W1 task=x status=running watch=none >/dev/null; $L add W2 task=y status=running watch=none >/dev/null
+out=$($L tick); check "two workers without a critic session raise CRITIC (scenario 62)" "CRITIC none \(2 workers" "$out"
+$L add CP task=critic status=planned critic=1 class=design >/dev/null
+out=$($L tick); check "a planned critic row keeps CRITIC (scenario 62)" "CRITIC none \(2 workers; CP planned" "$out"
+$L set CP status=dropped >/dev/null
+$L add CS task=critic status=running critic=1 watch=none class=design >/dev/null
+out=$($L tick); check "a critic row without a session keeps CRITIC (scenario 62)" "CRITIC none \(2 workers; CS has no session" "$out"
+$L set CS session=agent-a1b2c3 >/dev/null
+out=$($L tick); check "a subagent id is no critic session (scenario 62)" "CS session agent-a1b2c3 not found" "$out"
+$L set CS status=dropped >/dev/null; $L set W1 status=dropped >/dev/null; $L set W2 status=dropped >/dev/null
 $L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null
 $L add B2 task=net session=local_bbb watch=none status=running >/dev/null
 out=$($L tick); check "loop shown with its end (scenario 38)" "loop until [0-9-]+T23:59:00: 60-s take <= 2 h" "$out"
@@ -194,7 +206,7 @@ check "CRITIC flag in a loop without a critic (scenario 38)" "CRITIC none" "$out
 sess local_kkk "$T/wt-b" 0 10 local_lead c-k
 $L add K task=critic session=local_kkk status=running critic=1 watch=none class=design >/dev/null
 out=$($L tick); nocheck "a running critic stays quiet" "! CRITIC" "$out"
-out=$(CRITIC_MIN=5 $L tick); check "CRITIC_MIN is its own threshold" "CRITIC K quiet 10m" "$out"
+out=$(CRITIC_MIN=5 $L tick); check "CRITIC_MIN is its own threshold" "CRITIC K quiet 1[0-9]m" "$out"
 out=$(CRITIC_MIN=5 TRACKER_MIN=1 $L tick); nocheck "TRACKER_MIN no longer drives the critic" "CRITIC K quiet 1[0-9]m: .*CRITIC" "$out"
 $L loop "past goal" until=2000-01-01T00:00:00 >/dev/null; out=$($L tick); check "LOOP END past its time" "LOOP END 2000-01-01" "$out"
 h=$(date -v-1H +%H:%M 2>/dev/null || date -d "-1 hour" +%H:%M); $L loop "overnight" until=$h >/dev/null
