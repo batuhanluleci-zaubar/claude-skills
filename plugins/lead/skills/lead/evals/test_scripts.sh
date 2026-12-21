@@ -279,4 +279,12 @@ $L set TX status=merged force=test >/dev/null; check "a merged row's open task i
 $L tracked TX closed >/dev/null; nocheck "closed clears it" "TRACKER still open" "$($L tick --all)"
 $L add TN task=n tracker=none watch=none status=running since=1 >/dev/null; nocheck "tracker=none opts a row out" "TRACKER .*(TN|none)" "$($L tick --all)"
 $L tracker none >/dev/null; $L set TN status=dropped >/dev/null
+# a worker stopped until the user answers leads every reply until it is answered (scenario 61)
+$L ask 'stefan-runpod waits: user must type "onaylıyorum" in that session' >/dev/null
+out=$($L tick --all)
+check "an ask is flagged USER FIRST on the tick" '! USER FIRST 1 \([0-9]+m\): "stefan-runpod waits' "$out"
+check "it is still there on the next tick" "USER FIRST 1" "$($L tick --all)"
+check "resume shows it" "^USER FIRST: stefan-runpod waits" "$($L resume)"
+$L done ask 1 >/dev/null; nocheck "done ask clears it" "USER FIRST" "$($L tick --all)"
+$L ask >/dev/null; [[ $? == 2 ]] && ok "an empty ask is refused" || bad "an empty ask was accepted"
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail
