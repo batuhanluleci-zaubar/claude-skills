@@ -29,7 +29,8 @@ never read back by the lead. Commands (all print compact text):
                       opens with it
   done KIND N         remove entry N (1-based) from decide|backlog|ask
   loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
-                      shows it, flags LOOP END past the time and CRITIC when no standing critic runs (row critic=1)
+                      shows it and flags LOOP END past the time. CRITIC: in a loop and whenever two or more workers
+                      run, until a running critic=1 row with a session id stands (checkpoint.md "Standing critic")
   disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
                       `disk local:/ mini:/ pc:C:` sets the list, `disk` alone measures it now; the tick flags DISK
                       below the floor
@@ -809,15 +810,34 @@ def tick(sd, st, argv):
             else:
                 lines.append(f"  loop until {lp.get('until', '?')}: {lp.get('goal', '')[:70]}"
                              + (f" | measure: {lp['measure'][:50]}" if lp.get("measure") else ""))
-            crit = [k for k, v in st["rows"].items() if v.get("status") == "running"
-                    and (str(v.get("critic", "")) in ("1", "true") or v.get("class") == "critic")]
-            if not crit:
-                glob_flag("CRITIC", "CRITIC none: a run until the goal keeps a standing critic (checkpoint.md) - start one, "
-                          "`lead.py add <id> ... critic=1`")
-            for k in crit:
-                si = session_info(st["rows"][k].get("session", "")) if session_index() else None
-                if si and si.get("quiet", 0) > CRITIC_MIN:
+        # a standing critic SESSION beside every run with two or more workers, and beside every loop (checkpoint.md).
+        # It counts only as a running critic=1 row with a session id the app knows; a planned row, a row without a
+        # session or a subagent round does not clear the flag.
+        is_crit = lambda v: str(v.get("critic", "")) in ("1", "true")
+        workers = sum(1 for v in st["rows"].values() if v.get("status") == "running" and not is_crit(v))
+        if lp or workers >= 2:
+            crit, why = [], []
+            for k, v in st["rows"].items():
+                if not is_crit(v) or v.get("status") in ("merged", "dropped"):
+                    continue
+                sid = str(v.get("session", ""))
+                si = session_info(sid) if sid and session_index() else None
+                if v.get("status") != "running":
+                    why.append(f"{k} {v.get('status')}")
+                elif not sid:
+                    why.append(f"{k} has no session")
+                elif session_index() and (si is None or si.get("state") == "archived"):
+                    why.append(f"{k} session {sid} not found or archived")
+                elif si and si.get("quiet", 0) > CRITIC_MIN:
                     glob_flag("CRITIC", f"CRITIC {k} quiet {si['quiet']}m: send it the newest result for a round")
+                    crit.append(k)
+                else:
+                    crit.append(k)
+            if not crit:
+                glob_flag("CRITIC", f"CRITIC none ({'a loop' if lp else f'{workers} workers'}"
+                          + (f"; {', '.join(why[:3])}" if why else "") + "): start the critic SESSION now "
+                          "(brief-template.md \"Critic\", class design), then `lead.py add <id> session=local_... "
+                          "status=running critic=1 watch=none`; a subagent round or a planned row does not count")
         if st.get("decide"):
             lines.append(f"  waiting on the user: {len(st['decide'])}")
         for i, a in enumerate(st.get("ask") or [], 1):

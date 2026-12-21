@@ -33,6 +33,7 @@ that count, with its date and n.
 | `TRACKER Nm` | a running task's tracker task has had no comment for 2 h: comment what is true now (step, number with its label, ETA after `date`), then `lead.py tracked ID` (`tracker.md`). |
 | `TRACKER no task` / `TRACKER still open` | create the missing task now and link it / comment the result and complete it, then `lead.py tracked ID closed` (`tracker.md`). |
 | `MODEL` | the session runs another model or effort than its row: fix the row or the session. |
+| `CRITIC none` / `CRITIC <id> ...` | two or more workers (or a loop) run without a standing critic SESSION: start it now ("Standing critic"); a critic row that is planned, has no session or is unknown to the app is named. `CRITIC <id> quiet Nm`: send it the newest result for a round. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
 | `MACHINE host N % busy` | a declared machine has room: give it work in this turn ("Nothing stands still"). Held free on purpose (a timed run, its owner): `lead.py machines` without it, until then. |
 | `HANDOFF` | the plan is at 90 % or more and the files for the next account are missing or old: refresh both in this turn (`state.md`). |
@@ -57,14 +58,15 @@ noise; measured or estimated; gate met in substance or only in its letter; does 
 Read the code behind the number, not the comment above it. Send the challenge while the worker still runs; "gate met"
 without an answered challenge is not accepted. One `lead.py note` per checkpoint that changed something.
 
-## A critic session, only when it pays
+## The critic session
 
-Start one (brief: `brief-template.md`, "Critic"; class `design`, the one critic class) when three or more workers run
-jobs longer than an hour, or two checkpoints in a row found a method error the lead had missed [R policy: when a critic
-pays has not been measured]. It reads
+The standing critic ("Standing critic" below) is started with the first workers of every run with two or more; this
+section is what it does (brief: `brief-template.md`, "Critic"; class `design`, the one critic class). A second critic
+pays only when three or more workers run jobs longer than an hour, or two checkpoints in a row found a method error the
+lead had missed [R policy: when a second critic pays has not been measured]. It reads
 commits, diffs, logs and last messages every ~10 minutes, keeps `CRITIC-LOG.md`, and has the lead's authority for
 corrections, method answers, "commit now" and stopping a plainly wrong run; never for tasks, scope, boxes, gates,
-locks, merges or the user's decisions. Tell every worker it exists. Stop it after two rounds in a row with no finding.
+locks, merges or the user's decisions. Tell every worker it exists. Two rounds in a row with no finding pause its rounds until the next result; its session stays.
 The lead still reads each diff before a merge.
 
 ## Nothing stands still
@@ -109,7 +111,7 @@ The user gave an end ("until morning", "until the take is under an hour", "until
 work autonomously. When the user leaves the length to the lead ("stay in the loop", "you decide how long"), the lead
 sets the end itself - the goal's measure met, or a stated time - and records it: `lead.py loop "<goal>" until=HH:MM
 measure="<unit>"`. The tick then shows the loop, flags `LOOP END` once the time passes and `CRITIC none` while no
-standing critic runs (its row carries `critic=1`). Then at every wake, after the tick:
+standing critic session runs ("Standing critic"). Then at every wake, after the tick:
 
 1. **Measure the goal**, in its own unit, from the newest result on disk; keep one line of it in the state
    (`lead.py note`). No new number since the last wake and nothing running toward one is a stall, not a quiet tick.
@@ -131,9 +133,16 @@ decision list.
 
 ## Standing critic
 
-In a "run until the goal" run a critic stands beside the work for the whole run: its own session where the surface can
-start one (`surfaces.md`), else one read-only subagent per round. It never produced the results it judges and it gets
-the artefacts (files, logs, diffs, numbers), never the lead's explanation.
+Every run with two or more workers, and every "run until the goal" run, has a critic beside the work for the whole run,
+as its OWN SESSION (`brief-template.md` "Critic", class `design`). The lead starts it in the same turn as the first
+workers and records it `lead.py add <id> session=local_... status=running critic=1 watch=none`. A subagent round does not
+count as the standing critic. Where the surface cannot start a session (a turn begun by a notification or by another
+session), `lead.py queue` it; the first user turn flushes it first. Where no turn can start any session (Remote Control
+refusals, a CLI with no session tools and no logged-in `claude`), it stays queued, the flag stays, and the one line
+that tells the user how to get real sessions names the critic too. The tick's `CRITIC` flag clears only for a running
+`critic=1` row with a session id the app knows; a `planned` row, a row without a session, or a critic session quiet for
+`CRITIC_MIN` minutes keeps it. Never silence the flag with a row: start the session. It never produced the results it
+judges and it gets the artefacts (files, logs, diffs, numbers), never the lead's explanation.
 
 - **A round starts** on every new result toward the goal, on every refuted line, and at least every two hours of the
   run (`CRITIC_MIN`, 120 by default, flags a quieter critic). One round, one question: "why is this number not better, and what is the cheapest test that proves it?"

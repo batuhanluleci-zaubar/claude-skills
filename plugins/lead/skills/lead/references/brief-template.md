@@ -143,7 +143,7 @@ decide. Ask your user only what is reserved on this machine (a permission prompt
 a sign-in): the main lead's relay is not that user's yes.
 ```
 
-## Critic (optional; `checkpoint.md` says when it pays; class `design`)
+## Critic (the standing critic SESSION of every run with two or more workers, `checkpoint.md` "Standing critic"; class `design`)
 
 ```text
 You are the CRITIC of the lead's running workers. You write no product code and run no build, training or device job.
