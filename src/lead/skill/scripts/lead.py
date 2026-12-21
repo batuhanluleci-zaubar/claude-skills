@@ -24,7 +24,10 @@ never read back by the lead. Commands (all print compact text):
                       or tracker=none for a row that is no work of its own) and every closed row a closed task
   lock NAME owner=ID [until=HH:MM] | unlock NAME
   note|decide|backlog|ruled TEXT   learning / user decision waiting / backlog arm / parked finding with ruling
-  done KIND N         remove entry N (1-based) from decide|backlog
+  ask TEXT            a worker is stopped until the USER answers (session, what it waits on, the exact words and where
+                      to type them): the tick flags USER FIRST on every wake until `done ask N`, and the lead's reply
+                      opens with it
+  done KIND N         remove entry N (1-based) from decide|backlog|ask
   loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
                       shows it, flags LOOP END past the time and CRITIC when no standing critic runs (row critic=1)
   disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
@@ -817,6 +820,12 @@ def tick(sd, st, argv):
                     glob_flag("CRITIC", f"CRITIC {k} quiet {si['quiet']}m: send it the newest result for a round")
         if st.get("decide"):
             lines.append(f"  waiting on the user: {len(st['decide'])}")
+        for i, a in enumerate(st.get("ask") or [], 1):
+            t_ = a.get("text", "") if isinstance(a, dict) else str(a)
+            age = int((now() - float(a.get("at", now()))) // 60) if isinstance(a, dict) else 0
+            glob_flag("USER", f"USER FIRST {i} ({age}m): \"{compact(t_, 140)}\" - the first paragraph of your reply, "
+                      "alone, with the session link and the exact words to type there; `lead.py done ask "
+                      f"{i}` once answered")
         # flag log: one line when a flag rises and one when it clears, so each flag's precision can be measured later
         now_flags = {f"{r_} {k_}": t_[:100] for r_, k_, t_ in raised}
         before = prev.get("_flags", {})
@@ -901,6 +910,8 @@ def resume_text(sd, st, limit=RESUME_MAX):
             ids = [k for k, v in st["rows"].items() if v.get("status") == status]
             if ids:
                 out.append(f"{status} {len(ids)}: " + " ".join(ids[-n_list * 2:]) + (" ..." if len(ids) > n_list * 2 else ""))
+        for a in st.get("ask") or []:
+            out.append("USER FIRST: " + (a.get("text", "") if isinstance(a, dict) else str(a))[:160])
         for key, label in (("pending", "pending starts"), ("decide", "decisions"), ("backlog", "backlog"),
                            ("ruled", "rulings"), ("notes", "notes")):
             vals = [x["id"] if isinstance(x, dict) else x for x in st.get(key) or []]
@@ -1073,6 +1084,11 @@ def main(argv):
         print(f"lock {name}: {vals}"); return 0
     if cmd == "unlock":
         st["locks"].pop(rest[0], None); save(sd, st); event(sd, f"unlock {rest[0]}"); print(f"unlocked {rest[0]}"); return 0
+    if cmd == "ask":
+        if not rest:
+            print("ask TEXT: who waits, on what, the exact words for the user and where to type them"); return 2
+        st.setdefault("ask", []).append({"text": " ".join(rest), "at": now()}); save(sd, st)
+        event(sd, f"ask {' '.join(rest)}"); print(f"ask: {len(st['ask'])} waiting on the user"); return 0
     if cmd in ("note", "decide", "backlog", "ruled"):
         key = "notes" if cmd == "note" else cmd
         st.setdefault(key, []).append(" ".join(rest)); save(sd, st); event(sd, f"{cmd} {' '.join(rest)}")
@@ -1201,7 +1217,8 @@ def main(argv):
         print(f"recorded reviewed={tip[:9]}; gate and merge with `lead.py set {rid} status=gated gate=\"...\"`"); return 0
     if cmd == "done":
         key, n = rest[0], int(rest[1]) - 1
-        item = st[key].pop(n); save(sd, st); event(sd, f"done {key} {item}"); print(f"removed: {item[:80]}"); return 0
+        item = st[key].pop(n); save(sd, st); event(sd, f"done {key} {item}")
+        print(f"removed: {(item.get('text', '') if isinstance(item, dict) else item)[:80]}"); return 0
     if cmd == "show":
         for rid, r in st["rows"].items():
             print(row_line(rid, r))

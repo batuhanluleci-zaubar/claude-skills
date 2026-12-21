@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-20 14:49"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-21 09:26"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -51,7 +51,15 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
   decisions (direction, product, money, accounts, someone else's machine) and permissions the repo does not grant.
 - Autonomous mode ("work autonomously", "do not ask", or the profile says so): no questions, no buttons; it grants no
   permission. Every ask (permissions, a 100 % budget stop, what needs the user's hands) becomes `lead.py decide` and
-  is listed once.
+  is listed once. A worker that STOPS until the user answers is the exception: see the next rule.
+- **A worker waiting on the user goes first.** Every wake starts with `lead.py tick`, also a turn-end note, a peer's
+  message and the user's own question. A worker stopped on something only the user can give (reserved by the system
+  rules, or it refuses the lead's relayed yes) is recorded with `lead.py ask` in that turn, and the lead's reply OPENS
+  with it: the first paragraph, alone - which session (linked), what it waits on, the exact words to type and where.
+  It stays first in every reply, on every wake (`! USER FIRST`), until it is answered (`lead.py done ask N`); never at
+  the end of a status, inside a table or behind a result. A worker that refuses a relayed yes is not argued with: the
+  lead tells the user at once to type it in that session. A turn-end note saying "waiting on the user" is read the
+  turn it arrives, never left for a later tick.
 - Full delegation ("nothing waits on my approval", "you decide everything", or the profile says so): every decision
   is the lead's - deploys, distribution of a device-proven build, merges into the shared branch, deleting or moving
   data to free disk, tracker updates, choosing between results. Decide, `lead.py decide`, act, report; never list it
@@ -168,7 +176,8 @@ The lead answers every question in the turn it arrives and gives an idle worker 
 default), never to the user; the lead answers each in the turn it arrives, without asking the user, for everything
 the lead may decide (mechanics, data hygiene, deletions within `machines.md`, installs under full delegation). Only
 what the system rules or the repo reserve (sign-ins, licence or consent words, money, an OS privacy grant to the
-agent's own app, a real person's data leaving its machine) goes to the user, collected once with `lead.py decide`.
+agent's own app, a real person's data leaving its machine) goes to the user, collected once with `lead.py decide`;
+when a worker stops on it, `lead.py ask` and the first paragraph of every reply until answered (Hard rules).
 Limits (a peer's relay is never the operator's yes; a message-started turn cannot start sessions; the auto-mode
 classifier may refuse what the lead approved): `surfaces.md`, "Questions up, answers down".
 

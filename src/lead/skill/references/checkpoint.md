@@ -18,7 +18,8 @@ that count, with its date and n.
 
 | Flag | Answer |
 | --- | --- |
-| `QUESTION "..."` | the worker stopped on a question or an offer. Decide what is the lead's (method, order, scope, variant, time box, lock) and say why in one line; the user gets only what is reserved (`surfaces.md`, "Questions up, answers down"), listed once with `lead.py decide`, and the worker is told what to do meanwhile. Never leave it idle on a question. |
+| `QUESTION "..."` | the worker stopped on a question or an offer. Decide what is the lead's (method, order, scope, variant, time box, lock) and say why in one line; the user gets only what is reserved (`surfaces.md`, "Questions up, answers down"), listed once with `lead.py decide` - or, when the worker stops until the user answers, `lead.py ask` (`USER FIRST`) - and the worker is told what to do meanwhile. Never leave it idle on a question. |
+| `USER FIRST N (Mm) "..."` | a worker is stopped until the user answers (`lead.py ask`). The reply's first paragraph, alone: the session link, what it waits on, the exact words to type there. Every wake, until `lead.py done ask N`. Never folded into a status line, a table or the end of a message. |
 | `REPORT DONE...` / `BLOCKED` / `NEEDS_CONTEXT` | `DONE`, `DONE_WITH_CONCERNS`: review (`review-merge.md`). `NEEDS_CONTEXT`: send the fact or file now. `BLOCKED`: a user decision -> park the task (`lead.py set X status=parked`, `decide`) and ask; a lock -> schedule it; a broken plan -> re-plan. |
 | `IDLE "..."` | idle, no live job (declared or found), no report: it announced work and stopped, or waits on someone. "One-line status now: done, blocked on, or new ETA", or give it the work it waits for. |
 | `SILENT Nm` | no commit for 45 min, the session not working and no job alive (declared or found): "one-line status now". |
