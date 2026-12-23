@@ -56,6 +56,11 @@
       "name": "asana-fancy",
       "source": "./plugins/asana-fancy",
       "description": "Asana comments and task descriptions in the fancy style: emoji heads, bold labels, short links, valid Asana rich text, posted on the user's yes."
+    },
+    {
+      "name": "slack-fancy",
+      "source": "./plugins/slack-fancy",
+      "description": "Slack messages in the fancy style: mrkdwn with emoji heads, bold labels and short links, as one paste-ready block. Never posts."
     }
   ]
 }

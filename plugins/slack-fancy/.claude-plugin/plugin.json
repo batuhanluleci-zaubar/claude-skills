@@ -1,0 +1,8 @@
+{
+  "name": "slack-fancy",
+  "description": "Write any Slack message the user will send (a reply to a colleague or client, a status update, a channel post, a DM, a question to someone) in Slack's 'fancy' style - mrkdwn with emoji section heads, bold labels, emoji-led lines and short link labels - handed over as one paste-ready block. Use whenever you draft, rewrite or translate a Slack message, a 'mesaj taslağı', 'Slack'e yaz', 'Slack cevabı', or the user pastes a Slack text and asks for it nicer. Never posts anything.",
+  "author": {
+    "name": "Zaubar"
+  },
+  "version": "2026.1223.165206"
+}
