@@ -51,6 +51,11 @@
       "name": "critic",
       "source": "./plugins/critic",
       "description": "Standing critic for measured results: noise floor, n and coverage, the right gate and baseline, modelled vs measured, recomputed projections; ranked findings with the cheapest settling test."
+    },
+    {
+      "name": "asana-fancy",
+      "source": "./plugins/asana-fancy",
+      "description": "Asana comments and task descriptions in the fancy style: emoji heads, bold labels, short links, valid Asana rich text, posted on the user's yes."
     }
   ]
 }
