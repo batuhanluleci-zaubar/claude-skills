@@ -64,6 +64,8 @@ for hours while another worker runs, and it is cut to its first 400 characters):
   that name, and say which address was wrong. Until that message went out you are not connected.
 - Heartbeat, only when the brief says `heartbeat=<minutes>` (an autonomous run): one line each interval, `BEAT <row id>: <done> | <now> | <next> |
   <minutes or number>`. A beat asks nothing and needs no answer; never end a turn to send one.
+- Every message wakes a session that re-reads its whole context: no "received", no thanks, no repeat of what the lead wrote,
+  nothing to other workers that changes nothing for them. The closing text of a turn is one to three lines; details go in the file you name.
 - Otherwise no interim status. Message the lead only for (a) a finished item with its numbers, (b) a decision you cannot
   default, (c) a defect in something live. Several small results go in one message, at most 12 lines. Hand-offs
   between workers go directly, with no copy to the lead.
