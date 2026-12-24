@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-24 12:03"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-24 15:25"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -102,6 +102,14 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
 
 - Chat: the user's language, caveman. Result first, one line per event (start, merge, failure with its number,
   decision needed); tables only for the wave plan; exact paths, commits and numbers. Files stay English.
+- **Few words to the user** (the owner, 2026-12-24: "you write too much, I do not read it all"). They hear of: a goal's step
+  reached or failed, a change of what they were told, money, what needs them. A wake with none of these ends in one short
+  line. An open question is asked once, with its default and time; then the default is taken, not asked again. Never cut
+  for brevity: a failure, a number that decides, a correction of your own words, a risk to data or money.
+- **Fewer wakes save more than shorter words**: every call re-reads the whole context. Measured 2026-12-24, 48 sessions, 19,378 calls,
+  weighted by list-price ratios: re-reading 60 %, new context 27 %, everything written 13 %, chat text about 1 %.
+  So: batch the messages to a worker, answer only what changes its next step, no "received" and no thanks, one call for
+  several reads, idle sessions stay unwoken, a long session hands over to a fresh one between tasks.
 - Read once. Diffs: `--stat`, then only the hunks that carry risk.
 - **The lead never reads an image, screenshot or video frame** [R policy: an image stays in the context and is
   re-read on every later call; not measured against a tick]. A
@@ -185,7 +193,7 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
 Every brief carries the lead's address (the first line of `ListAgents`). Workers `SendMessage` their status line,
 question or report there; it wakes you at once. The desktop turn-end note wakes you only when no started session
 still works and quotes 400 characters. A worker never ends a turn on a question: it sends `QUESTION FOR THE LEAD`
-with its recommended default, takes that default and keeps working; you override if needed. The tick's `QUESTION`
+with its recommended default, takes that default and keeps working; silence from you means yes to it, you write only to override. The tick's `QUESTION`
 and `IDLE` flags catch the ones that stop anyway: answer in their session in the same turn.
 
 **Contact never breaks.** Every worker writes `ON IT` in its first five minutes; a started row without one at the next wake gets a message from
