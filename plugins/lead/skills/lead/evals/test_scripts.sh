@@ -361,10 +361,23 @@ nb=$(printf '%s' "$res" | wc -c | tr -d ' '); [[ $nb -le 1500 ]] && ok "resume s
 prof '| all | `/fix-run`, `/ship-it`, `/own-one`, `/on:*`, `/sheets` |'
 nocheck "a current map adds no line" "SKILLS" "$(cd "$P" && $L resume)"
 $M "$T/no-such-folder" >/dev/null; [[ $? == 2 ]] && ok "skills refuses a missing folder" || bad "skills took a missing folder"
+# 71: the box - one line per step, read once per reader
+export LEAD_BOX="$T/box"; B="$S/box.sh"
+"$B" put CLOTHES "sleeves fit 5 of 6 | hem | needs: nothing"; "$B" put HAIR "ON IT"
+out=$("$B"); check "the lead reads every new line" "^CLOTHES: [0-9:]{5} \\| sleeves fit 5 of 6 \\| hem \\| needs: nothing$" "$out"; check "of every worker" "^HAIR: .*ON IT$" "$out"
+[[ -z "$("$B")" ]] && ok "a line is read once" || bad "a line was printed twice"
+check "a head reads its member on its own" "^HAIR: .*ON IT$" "$("$B" BODY HAIR)"
+nocheck "and nobody else's lines" "CLOTHES" "$("$B" peek HEAD2 HAIR)"
+"$B" put HAIR "second"; check "peek shows it" "second" "$("$B" peek)"; check "and does not mark it" "second" "$("$B")"
+nocheck "the lead of groups reads the heads only" "HAIR" "$("$B" put HAIR third; "$B" LEAD CLOTHES)"; check "a member's line is not lost" "third" "$("$B")"
+"$B" put HAIR "$(printf 'x%.0s' $(seq 1 251))" >/dev/null; [[ $? == 2 ]] && ok "a line over 250 characters is refused" || bad "a long line was taken"
+"$B" put ../x "y" >/dev/null; [[ $? == 2 ]] && ok "a name with a path is refused" || bad "a path was taken as a name"
+echo "09:00 | new file" > "$T/box/HAIR.md"; check "a file written anew is read from its start" "new file" "$("$B")"
+unset LEAD_BOX; check "the wake prompt reads the box, then the tick" "box.sh; python3 .*lead.py tick --dir .*answer the box" "$($L wake)"
 # 70: what a lead loads stays small (bytes). SKILL.md is in the context of every call and comes back after each compaction, where Claude
 # Code keeps at most 5,000 tokens of a skill. Over a limit: shorten or move, do not raise it without a measured reason.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over its limit of $2: shorten it or move a part"; }
-size SKILL.md 11500; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 9000; done
+size SKILL.md 11000; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 9000; done
 while read -r f; do [[ -f "$here/references/$f" ]] && ok "SKILL.md names $f, it is there" || bad "SKILL.md names $f, no such reference"; done \
   < <(grep -oE '`[a-z-]+\.md`' "$here/SKILL.md" | tr -d '`' | sort -u)
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail

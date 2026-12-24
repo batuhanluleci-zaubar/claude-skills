@@ -58,8 +58,9 @@ user can see.
 
 ## Questions up, answers down
 
-Workers and sub-leads ask the lead (`QUESTION FOR THE LEAD: ... Default: ...`), take the default and go on. The lead answers in the turn it
-arrives, in that session: `ANSWER FROM THE LEAD: <decision> (<reason>)`, for everything it may decide: mechanics, method, order, data
+Workers write a question with its default into the box, take the default and go on (`groups.md`); a sub-lead on another machine, and a worker that cannot
+wait, send `QUESTION FOR THE LEAD: ... Default: ...`. The lead answers a message in the turn it arrives, box lines in its round:
+`ANSWER FROM THE LEAD: <decision> (<reason>)`, for everything it may decide: mechanics, method, order, data
 hygiene, deletions within `machines.md`, installs under full delegation (a pip install in a sub-lead's venv too).
 
 Reserved for the user: sign-ins and passwords, licence or consent words, money, accounts, an OS privacy grant to the agent's own app, a

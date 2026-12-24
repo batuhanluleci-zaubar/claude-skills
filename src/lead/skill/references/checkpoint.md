@@ -42,7 +42,7 @@ flags) against acted ones, with its date and n next to the constant.
 | `LOOP END` | the stated time passed: report the goal's measure and stop, or set a new end |
 | lock `OVERDUE` | hand the lock on or extend it with a reason |
 
-A worker that starts its own subagents, reviewers or workflows is told to stop them; the lead reviews. The user must never be the one
+A worker that starts its own reviewers or workflows, or more subagents than its brief allows, is told to stop them; the lead reviews. The user must never be the one
 who notices an idle worker.
 
 ## Criticise, do not only check

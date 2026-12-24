@@ -31,31 +31,31 @@ extension name: official docs, source cited next to the code. No secrets in code
 Done means: <build command> and <test command> pass, <check command> prints <success marker>, tests cover the new code, the owning doc
 is updated. A step that cannot run here (device, paid key, window, server): say so and simulate it, marked "simulated".
 
-No subagents, workflows, sessions or reviewers of your own: the lead reviews. Commit small, conventional commits ending with
+No workflows, sessions or reviewers of your own: the lead reviews. Subagents: <"none", or "up to two in the background, narrow brief, cheap model">. Commit small, conventional commits ending with
 "<attribution line>". <"Do not push" or "Push your branch only">. Never merge into <default branch>.
 
 Jobs: in the foreground, or `run_in_background` / a `Monitor` whose end re-invokes you, never a detached job you stop watching: nobody
 wakes a session whose turn ended on a job in `screen` / `nohup`. While a long job runs do the work that does not need its result;
 before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
 full command line (`pgrep -f`), match a NEW done line, label every timing with machine and busy state. Disk: no job that
-leaves less than <floor> free; delete your finished outputs at the end.
+leaves less than <floor> free; delete your OWN finished outputs at the end, never another worker's.
 
-Talk to the lead by `SendMessage` (it wakes the lead; your turn-end note may sit unread and is cut at 400 characters). Every message
-makes a session re-read its whole context, so only these:
-- within five minutes `ON IT <row id>: <first step>`. The address fails: find the lead with `ListAgents` and say which one was wrong.
-- `QUESTION FOR THE LEAD: <one decision>. Default: <what you will do>`, then DO the default and go on. Only what changes the work;
-  never to the user.
-- `BLOCKED` / `NEEDS_CONTEXT` the moment you know; a defect in something live; a finished item with its numbers. Several small
-  results in one message of at most 12 lines. Hand-offs between workers go directly, without a copy.
-- the final report, before you end the turn.
-- only with `heartbeat=<minutes>` in the brief: `BEAT <row id>: <done> | <now> | <next> | <minutes or number>` each interval.
-No "received", no thanks, no repeats. The closing text of a turn is one to three lines. No `SendMessage` here: the same first line at
-the TOP of your last message.
+Report into the box, not by message (a message makes its reader re-read a whole conversation): `<box.sh path> put <NAME> "<what is true now, with its
+number> | <next step> | needs: nothing / yes to X / $N for X"`, one line per step, at most 250 characters, details in your document. The first one
+within five minutes: `ON IT`; then at least every <heartbeat, else 60> minutes while you work. The lead (or your head: <name>) reads every 30 minutes.
+- A decision: write your default as "yes to X" and DO it; no answer is a yes. Never for money, deleting, privacy or what is reserved: go on with
+  something else. Never ask the user.
+- `SendMessage` to <lead or head address> only when it cannot wait 30 minutes: a run would break, you stand still without a default
+  (`QUESTION FOR THE LEAD: <one decision>`, `BLOCKED`, `NEEDS_CONTEXT`), money or a machine is needed now, only the user can unblock you. At
+  most 8 lines, the question first. The address fails: find the lead with `ListAgents` and say which one was wrong.
+- To the colleague who owns a thing directly, once, with everything in it. No "received", no thanks, no copy to a third.
+- One turn, one piece. The closing text of a turn is one to three lines. Finished: the report in your document, the last line in the box with its
+  path, your jobs stopped.
 
 Never end a turn on a question, choices, buttons, "shall I ...", or an announcement without the action ("running the scores now").
 Work quietly: no narration, no recaps, no re-reading, independent commands in one message. Judge decks run once with 4 judges.
 
-Final report, at most 15 lines: a status line, exactly one of `DONE`, `DONE_WITH_CONCERNS: <what>`, `NEEDS_CONTEXT: <the fact>`,
+Final report (in your document, its status line also in the box), at most 15 lines: a status line, exactly one of `DONE`, `DONE_WITH_CONCERNS: <what>`, `NEEDS_CONTEXT: <the fact>`,
 `BLOCKED: <the decision or lock>`; branch and last commit; acceptance criteria one per line (met, not met, simulated); check result
 (one line, the failing tail only if red); numbers with their headers; open questions; refuted ideas with their numbers.
 
