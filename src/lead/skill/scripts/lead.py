@@ -869,7 +869,7 @@ def tick(sd, st, argv):
             json.dump(cur, f)
     print(f"tick {hhmm()} {len(rows)} active, {flagged} flagged")
     if rows:
-        lines.append("  USAGE: plan's weekly limit (get_usage) read in the last few hours? pace = 100 / days left, % per day")
+        lines.append("  USAGE: plan's weekly limit (get_usage) read in the last few hours? pace = (100 - used) / days left, % per day")
     print("\n".join(lines))
     if not flagged:
         print("nothing to act on: end the turn")
@@ -1104,7 +1104,9 @@ def budget_short(st):
 def wake_prompt(sd):
     me = os.path.abspath(__file__)
     skill = os.path.join(os.path.dirname(os.path.dirname(me)), "SKILL.md")
-    return (f"lead wake: run `python3 {me} tick --dir {os.path.abspath(sd)}` first and act only on its flagged lines. "
+    box = os.path.join(os.path.dirname(me), "box.sh")
+    return (f"lead wake: run `LEAD_DIR={shlex.quote(os.path.abspath(sd))} {shlex.quote(box)}; python3 {me} tick --dir {os.path.abspath(sd)}` first; "
+            f"answer the box's new lines in one go and act only on the tick's flagged lines. "
             f"The lead rules are in context; only if they are not (after a compaction) read {skill} once; "
             f"if that path is gone (plugin updated), run /lead:lead once and take the new prompt from `lead.py wake`. "
             f"Then schedule the next wake with this same prompt.")
