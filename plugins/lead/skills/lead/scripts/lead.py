@@ -31,7 +31,7 @@ never read back by the lead. Commands (all print compact text):
   loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
                       shows it and flags LOOP END past the time. CRITIC / DIRECTION / PIPELINE / SPEED / QUALITY: in a loop
                       and whenever two or more workers run, until a running row with that key =1 and a session id stands
-                      (checkpoint.md "Standing critics")
+                      (critics.md)
   disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
                       `disk local:/ mini:/ pc:C:` sets the list, `disk` alone measures it now; the tick flags DISK
                       below the floor
@@ -70,10 +70,10 @@ SILENT_MIN = int(os.environ.get("SILENT_MIN", "45"))
 DIRTY_MIN = int(os.environ.get("DIRTY_MIN", "60"))
 BIG_LINES = int(os.environ.get("BIG_LINES", "100"))
 TRACKER_MIN = int(os.environ.get("TRACKER_MIN", "120"))   # a running task's tracker comment may be this old (references/tracker.md)
-CRITIC_MIN = int(os.environ.get("CRITIC_MIN", "120"))     # a standing critic's round at least this often (checkpoint.md)
+CRITIC_MIN = int(os.environ.get("CRITIC_MIN", "120"))     # a standing critic's round at least this often (critics.md)
 DIRECTION_MIN = int(os.environ.get("DIRECTION_MIN", "60"))  # the direction critic's round at least this often
 IMPROVE_MIN = int(os.environ.get("IMPROVE_MIN", "240"))   # an improvement critic is woken at least this often
-# the standing critics: row key, tick flag, quiet threshold, the brief's name in brief-template.md
+# the standing critics: row key, tick flag, quiet threshold, the brief's name in critics.md
 CRITICS = (("critic", "CRITIC", CRITIC_MIN, "Critic"), ("direction", "DIRECTION", DIRECTION_MIN, "Direction critic"),
            ("pipeline", "PIPELINE", IMPROVE_MIN, "Pipeline critic"), ("speed", "SPEED", IMPROVE_MIN, "Speed critic"),
            ("quality", "QUALITY", IMPROVE_MIN, "Quality critic"))
@@ -821,7 +821,7 @@ def tick(sd, st, argv):
                 lines.append(f"  loop until {lp.get('until', '?')}: {lp.get('goal', '')[:70]}"
                              + (f" | measure: {lp['measure'][:50]}" if lp.get("measure") else ""))
         # the standing critic SESSIONS (CRITICS) beside every run with two or more workers, and beside every loop
-        # (checkpoint.md): each has its own row key and its own flag. Each counts only as a running row
+        # (critics.md): each has its own row key and its own flag. Each counts only as a running row
         # with a session id the app knows; a planned row, a row without a session or a subagent round does not.
         is_on = lambda v, key: str(v.get(key, "")) in ("1", "true")
         workers = sum(1 for v in st["rows"].values() if v.get("status") == "running"
@@ -847,7 +847,7 @@ def tick(sd, st, argv):
                 if not live:
                     glob_flag(flag, f"{flag} none ({'a loop' if lp else f'{workers} workers'}"
                               + (f"; {', '.join(why[:3])}" if why else "") + f"): start the {brief.lower()} SESSION now "
-                              f"(brief-template.md \"{brief}\", class design), then `lead.py add <id> session=local_... "
+                              f"(critics.md \"{brief}\", class design), then `lead.py add <id> session=local_... "
                               f"status=running {key}=1 watch=none`; a subagent round or a planned row does not count")
         if st.get("decide"):
             lines.append(f"  waiting on the user: {len(st['decide'])}")

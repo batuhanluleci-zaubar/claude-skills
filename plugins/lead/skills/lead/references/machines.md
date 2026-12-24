@@ -4,119 +4,73 @@ All three are the lead's decisions. Never ask the user which machine or how many
 
 ## Pick the machine per worker
 
-A free machine that has the task's toolchain and data: the profile's `Machines`, the user's memory, the session
-tools' SSH targets and presets, Remote Control sessions on other computers. Write the machine in the row (`lead.py set <id> machine=...`); a worktree there is `wt=host:path`, which the tick
-reads over one `ssh` call per host.
-
-- Read that list at set-up, before the first brief, not when a task turns out to need it: call the start-target
-  listing, read `~/.ssh/config`, and probe each host once (`ssh -o BatchMode=yes <host>`: OS, GPU, free disk, the
-  repo's clone, what runs). A capability the lead's own machine lacks (CUDA, Windows, an attached device) is looked
-  for on the others before a brief says it is missing.
-- No profile, or a profile without a machine you found: write it into `.claude/lead-profile.md` in the same turn
-  (how to reach it, OS, GPU and memory, clone path, role, its limits), so the next lead starts with it.
-
-- Run each worker ON the machine that does its heavy work (desktop app: `start_session` with that machine's SSH
-  target or preset), not on the lead's machine driving builds over `ssh`. Keep the lead's machine light enough to
-  review, merge and hand out the device.
-- Give each machine a role by fit: an OS-specific task to that OS; GPU or measurement work to the machine the
-  numbers are about; heavy builds, cooks and GPU jobs on different machines so they do not compete.
-- Work that needs an attached device (headset, phone, board) stays on the machine it is plugged into, or the built
-  artifact is copied there. The device is usually the bottleneck: workers build and dry-run before their slot, each
-  device run is one command, the next build is ready when the slot frees, the lead hands the slot on at once.
-- A machine without the build cache, cook or dependencies gets a lane-setup task first (sync, one full build), so
-  later workers there do incremental builds.
-- Device-free proof first: each arm is proved on the development machine (simulator or twin, offline render, unit
-  tests, cross-compile and link) before it asks for the device or GPU; those arms queue by the machine's capacity,
-  the rest start at once in their own worktrees, and the device gets one integrated pass at the end.
-- A worker on another machine uses its own worktree there and never switches that machine's main checkout.
-- Re-measure every machine (load, disk, what runs) at each wave and report; the next build goes to the least loaded
-  machine with a lane. A machine busy with another lead's work is not taken; check again next wave.
-- Say honestly how each machine is used (busy, idle, why), and fix an idle one rather than report it.
+- Read the list at set-up, before the first brief: the profile's `Machines`, the user's memory, the start targets, `~/.ssh/config`, Remote
+  Control sessions; probe each host once (`ssh -o BatchMode=yes <host>`: OS, GPU, free disk, clone, what runs). A capability this
+  machine lacks (CUDA, Windows, a device) is looked for on the others before a brief says it is missing. A machine the profile lacks is
+  written into it in the same turn (reach, OS, GPU, memory, clone path, role, limits).
+- Run each worker ON the machine that does its heavy work, not from the lead's machine over `ssh`; keep the lead's machine light. Its row
+  says `machine=`, a worktree there is `wt=host:path`. It uses its own worktree there, never that machine's main checkout.
+- Fit: an OS-specific task to that OS; measurement to the machine the numbers are about; heavy builds, cooks and GPU jobs apart.
+- Device work stays where the device is plugged in, or the built artifact is copied there. Prove each arm without the device first
+  (simulator, offline render, unit tests, cross-compile and link); each device run is one command, the next build is ready when the
+  slot frees, and the device gets one integrated pass at the end.
+- A machine without build cache or dependencies gets a lane-setup task first (sync, one full build).
+- Re-measure load, disk and what runs at each wave; the next build goes to the least loaded machine with a lane. A machine busy with another
+  lead's work is not taken. Fix an idle machine rather than report it.
 
 ## Sub-leads: a machine with its own lead
 
-A machine may run its own lead session (e.g. "Mac mini Lead", "Windows PC Lead", reached over Remote Control) that opens
-workers on that machine itself; the main lead cannot start sessions there (`surfaces.md`, "Several machines"). Operator
-rule (2026-12-20): one main lead, one sub-lead per machine, every question routed to the main lead.
+One main lead, one sub-lead per machine (operator, 2026-12-20), reached over Remote Control; the main lead cannot start sessions there.
 
-- **Streams, not tasks.** The main lead gives a sub-lead a backlog of streams (each a goal, its gate, its order and what
-  may run in parallel), brief variant in `brief-template.md`, "Sub-lead". The sub-lead splits them into workers, reviews and
-  gates them on its machine, and starts the next stream unasked when one ends.
-- **One row per stream** in the main lead's state: `lead.py add <id> machine=<host> session=<sub-lead id> watch=none
-  next="sub-lead stream"`. The sub-lead's own workers are its rows, not the main lead's.
-- **Reports: one line per stream end** to the main lead's address: `DONE|RED|BLOCKED <stream>: <numbers> | <branch/commit>
-  | <next stream>`. No interim status; questions as in SKILL.md, "Questions up, answers down".
-- **Shared slots.** The machine also serves other projects' sessions. The sub-lead reserves capacity before each heavy job
-  through the machine's reservation (a slot script or `lead.py lock`, with owner and `until=`), frees it at the end, and
-  never takes a slot another project holds. Its worker cap is the machine's capacity minus those reservations.
-- **Merges.** A sub-lead merges into the shared branch only where the main lead's brief grants it; otherwise it stops at
-  "reviewed and gated" and the stream line says so.
-- **Its own user.** A permission prompt, an OS privacy grant or consent words on the sub-lead's machine are answered by
-  that machine's user in that session, never by the main lead's relay (`surfaces.md`, "Known limits").
+- **Streams, not tasks**: a backlog of goals with gate, order and merge rule (`brief-template.md`, "Sub-lead"). The sub-lead splits, reviews
+  and gates them and starts the next one unasked.
+- **One row per stream**: `lead.py add <id> machine=<host> session=<sub-lead id> watch=none next="sub-lead stream"`.
+- **Reports**: one line per stream end, `DONE|RED|BLOCKED <stream>: <numbers> | <branch/commit> | <next stream>`; questions to the main lead.
+- **Shared slots**: it reserves each heavy job through the machine's slot script or `lead.py lock` (owner, `until=`), frees it at the end,
+  never takes a slot another project holds; its worker cap is the capacity minus those reservations.
+- **Merges** only where the main lead's brief grants it, else "reviewed and gated". A permission prompt, privacy grant or consent words
+  are answered by that machine's user in that session.
 
 ## Capacity
 
-Count over every machine the profile lists (this one, SSH hosts, cloud environments the user allowed), measured
-now (`uptime`, `df -h`, `sysctl -n hw.ncpu`, locally and over SSH): per machine
-`min(cores / 3, free disk / per-worktree cost, its own cap)` building workers. Docs-only and research workers do not
-count. Account for global locks (one GPU window, one device, one simulator), shared API quotas and other leads'
-workers. Keep a per-machine cap in the profile and one script that reads load, disk and worktrees of all machines in
-one call.
+Per machine, measured now (`uptime`, `df -h`, cores, over SSH too): `min(cores / 3, free disk / per-worktree cost, its own cap)` building
+workers; docs and research workers do not count. Mind global locks, shared API quotas and other leads' workers. Keep the cap in the profile
+and one script that reads all machines in one call.
 
 ## Disk floor: 50 GB free on every machine, always
 
-Operator rule (2026-12-12). Every volume the work writes to, on every machine, keeps at least 50 GB free. Set the list
-once per repo (`lead.py disk local:/ local:<project volume> mini:/ pc:C: pc:D:`, another floor with `floor=`); every
-tick measures it and flags `DISK` below the floor. The lead frees the space in the turn the flag rises, unasked, and
-says in one line what went and the new number. A job that writes N GB starts only where free - N >= 50; every brief
-carries that limit and "delete your finished outputs at the end".
+Operator rule (2026-12-12); a higher floor in the profile or the user's memory wins (`lead.py disk ... floor=`). Set the volumes once:
+`lead.py disk local:/ local:<project volume> mini:/ pc:C: pc:D:`. The lead frees the space in the turn `DISK` rises, unasked, and says in
+one line what went and the new number. A job that writes N GB starts only where free - N stays over the floor.
 
-Order, cheapest loss first; after each step measure with `df`, not with `du`:
+Order, cheapest loss first; measure with `df` after each step, not with `du`:
 
-1. what a tool makes again by itself: package and build caches, simulator caches (`xcrun simctl runtime
-   dyld_shared_cache remove --all`), staged builds, old installer downloads;
-2. scratch folders of sessions with no open file and nothing written for half a day (a git worktree inside one stays
-   until it is clean and pushed);
-3. outputs of finished runs whose numbers and logs are in the docs: keep the JSON, logs and the recipe, delete the bulk
-   and leave a `DELETED.txt` that says how to make it again;
-4. builds the release store already marked pruned;
-5. data that only exists once: move it to a machine with room, compare checksums, then delete the original.
+1. what a tool makes again: package, build and simulator caches, staged builds, old installers; build output of finished, pushed, idle
+   workers;
+2. scratch folders of sessions with no open file and nothing written for half a day (a git worktree inside one stays until it is clean
+   and pushed); worktrees whose branch is merged or fully pushed with a clean tree AND whose session is archived
+   (`git status --porcelain`, `git rev-list --count origin/<branch>..HEAD`, then `git worktree remove`, `git worktree prune`);
+3. outputs of finished runs whose numbers and logs are in the docs: keep JSON, logs and the recipe, leave a `DELETED.txt` that says how
+   to make them again;
+4. builds the release store marked pruned; regenerable `out/` the profile names;
+5. data that exists once: move it to a machine with room, compare checksums, then delete the original.
 
-Traps, each measured: copies made with `cp -c` share their blocks, so deleting a "duplicate" frees nothing (`du` counts
-it, `df` does not move); a disk image's free space can be the free space of the disk it lies on, so free that disk;
-check every "duplicate" for the few files that exist only there. Never: another lead's or the user's own data, anything
-under a hold, sources, unpushed work, a live job's output. If the floor cannot be met without those, say which volume,
-how many GB are missing and whose data fills it.
+Traps, each measured: `cp -c` copies share their blocks, so deleting one frees nothing; a disk image's free space may be that of the disk
+it lies on; a "duplicate" may hold the few files that exist only there. Never: another lead's or the user's own data, anything under a
+hold, sources, uncommitted or unpushed work, a live job's output, the main checkout's state. In doubt, keep it. If the floor cannot be
+met without those, say which volume, how many GB are missing and whose data fills it.
 
-## Open programs and RAM: the lead opens and closes them itself
+## Open programs and RAM
 
-With full delegation, or a standing word of the user or the profile, the lead opens and closes heavy programs (game
-editors, DCC apps such as Blender or Houdini, their helpers) whenever the work needs it, without asking. A program left open
-with nobody using it is closed in the same turn. Order:
+Under full delegation, or a standing word of the user or the profile, the lead opens and closes heavy programs (editors, DCC apps, their
+helpers) without asking. One left open with nobody using it is closed in the same turn:
 
-1. **Who uses it?** The lease or lock of the editor, the worker that started it, its last activity. In use by a worker: ask
-   that worker to close it at its next step. Started by us and idle: close it.
-2. **Unsaved work?** A window may hold the user's scene. Save it as a COPY beside the original under a name that says so,
-   never over it, and say where; never Save All. If a copy cannot be made, leave the program open and say so in one line.
-3. **Close it politely** (the app's own quit, then TERM to its recorded pid). KILL only for a process that hangs after that, and
-   never by a short name pattern.
-4. **Prefer no window at all**: a headless or command-line run for imports, checks and renders; a window only for what has to be
-   seen, its steps done in one go, then closed.
+1. **Who uses it?** Its lease or lock, the worker that started it, its last activity. In use: that worker closes it at its next step.
+2. **Unsaved work?** Save a COPY beside the original under a name that says so, never over it, and say where; never Save All. No copy
+   possible: leave it open and say so in one line.
+3. **Close it politely** (its own quit, then TERM to its recorded pid); KILL only for a hang after that, never by a short name pattern.
+4. **Prefer no window**: headless runs for imports, checks and renders; a window only for what has to be seen, then closed.
 
-Never close the program that hosts the sessions, or a user's program that is not part of the work. RAM: before a heavy
-job read the free memory and the swap, not only the load; the job queue refuses a start under a floor (a quarter of the
-machine's RAM; more while a second heavy job runs). When the machine runs short: idle programs first, then the newest queued
-job waits, a running job is stopped last.
-
-## Disk and worktrees
-
-Before a wave and whenever a machine runs short, without asking: measure (`df -h`, each worktree's `build/` size,
-`git status --porcelain`, `git rev-list --count origin/<branch>..HEAD`), then free space in this order:
-
-1. build output of finished, pushed and idle workers;
-2. worktrees whose branch is merged or fully pushed with a clean tree (`git worktree remove`, then
-   `git worktree prune`);
-3. regenerable `out/` and caches the profile names.
-
-Then open the worktrees the plan needs. Never delete sources, uncommitted changes, unpushed commits, the main
-checkout's state, or anything another session is still writing; when in doubt about a worktree, keep it.
+Never close the program that hosts the sessions, or a user's program outside the work. Before a heavy job read free memory and swap,
+not only the load; under a quarter of the machine's RAM free (more beside a second heavy job) it does not start. When memory runs
+short: idle programs first, then the newest queued job waits, a running job is stopped last.
