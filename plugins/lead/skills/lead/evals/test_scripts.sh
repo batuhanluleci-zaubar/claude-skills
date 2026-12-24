@@ -14,6 +14,7 @@ g() { git -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
 ago() { date -v-"$1" "$2" 2>/dev/null || date -d "-${1%H} hours" "$2"; }
 munge() { echo "$1" | sed 's/[^A-Za-z0-9]/-/g'; }
 unset CLAUDE_CODE_SESSION_ID     # the calling session must not become the scratch lead
+export CLAUDE_CONFIG_DIR="$T/claude"   # the machine's own skills must not show in the skill map checks
 export DISK_FLOOR_GB=0           # the test machine's own disk must not raise flags; the DISK checks set their own floor
 
 git init -q --bare "$T/origin.git"; git clone -q "$T/origin.git" "$T/main" 2>/dev/null
@@ -47,6 +48,7 @@ printf '%s\n%s\n' "$q" "$q" > "$PA/c-a.jsonl"      # one message written twice: 
 L="python3 $S/lead.py --dir $T/main/.lead"
 cd "$T/main"
 out=$($L init --repo "$T/main" --lead "Lead [x1]" --budget 100 --cap 3); check "init writes state and a wake prompt" "wake prompt: lead wake" "$out"
+check "init says that the project has no skill map (scenario 67)" "^SKILLS no map: run .lead.py skills.$" "$out"
 check "init git-excludes .lead/" ".lead/" "$(cat .git/info/exclude)"
 $L lead local_lead >/dev/null
 out=$($L add E task=x branch=feature/e status=running 2>&1); check "a running row without watch= is refused" "refused: a running row needs watch=" "$out"
@@ -322,4 +324,41 @@ check "it is still there on the next tick" "USER FIRST 1" "$($L tick --all)"
 check "resume shows it" "^USER FIRST: stefan-runpod waits" "$($L resume)"
 $L done ask 1 >/dev/null; nocheck "done ask clears it" "USER FIRST" "$($L tick --all)"
 $L ask >/dev/null; [[ $? == 2 ]] && ok "an empty ask is refused" || bad "an empty ask was accepted"
+# the project's skill map (scenario 67): what it does not name, what is gone, plugins off, other accounts, no state needed
+C="$CLAUDE_CONFIG_DIR"; P="$T/proj-skills"; sk() { mkdir -p "$1" && echo "---" > "$1/SKILL.md"; }
+git init -q "$P"; P="$(cd "$P" && pwd -P)"; mkdir -p "$P/.claude"; sk "$P/skills/fix-run"; sk "$P/.claude/skills/ship-it"; sk "$C/skills/own-one"
+for x in on:a on:b off:c far:d; do sk "$C/cache/${x%:*}/skills/${x#*:}"; done
+sk "$C/skills/synced/old/gone-account"; sk "$C/skills/synced/new/sheets"
+echo '{"lastUpdated": 1}' > "$C/skills/synced/old/manifest.json"; echo '{"lastUpdated": 2}' > "$C/skills/synced/new/manifest.json"
+echo '{"enabledPlugins": {"off@m": true}}' > "$C/settings.json"; echo '{"enabledPlugins": {"off@m": false}}' > "$P/.claude/settings.json"
+mkdir -p "$C/plugins"; echo "{\"plugins\": {\"on@m\": [{\"scope\": \"user\", \"installPath\": \"$C/cache/on\"}], \"off@m\": [{\"installPath\": \"$C/cache/off\"}],
+  \"far@m\": [{\"scope\": \"project\", \"projectPath\": \"/elsewhere\", \"installPath\": \"$C/cache/far\"}]}}" > "$C/plugins/installed_plugins.json"
+M="python3 $S/lead.py --dir $T/nostate skills"
+out=$($M "$P"); rc=$?; check "skills without a map says so (scenario 67)" "^no skill map: .*Skills for this project" "$out"
+[[ $rc == 1 ]] && ok "skills exits 1 without a map" || bad "skills exit code $rc"
+check "it lists the project's skills with their folder" "^project skills not in the map: fix-run \(skills/fix-run\), ship-it \(\.claude/skills/ship-it\)$" "$out"
+check "and the installed ones, a whole plugin as one" "^installed skills not in the map: own-one, anthropic-skills:sheets, on:\* \(2\)$" "$out"
+nocheck "a plugin switched off here, another project's, another account's: not listed" "off:|far:|gone-account" "$out"
+prof() { printf '# Lead profile\n\n## Skills for this project\n| Work | Load first |\n| --- | --- |\n%s\n\n## Later\n- `/not-in-the-map`\n' "$1" > "$P/.claude/lead-profile.md"; }
+prof '| runs | `/fix-run <name>`, `/ship-it`, `/own-one`; logs in `/var/log/x`, `/tmp/` |
+| b | `/on:a`, `/b` |
+- Built in, no file to check: `/code-review high`
+- Not used here: `/anthropic-skills:*`'
+out=$($M "$P"); rc=$?; check "a full map is current" "^the map is current$" "$out"; [[ $rc == 0 ]] && ok "skills exits 0 on a current map" || bad "skills exit code $rc"
+check "built-in names are told apart" "^built in, no file to check: code-review$" "$out"
+nocheck "paths and other sections are no skills" "not on this machine|but gone|not-in-the-map" "$out"
+prof '| runs | `/fix-run`, `/ship-old`, `/own-one`, `/on:a`, `/on:z` |
+- Not used here: `/sheets`,
+  `/old-thing`, `/runpod:*`
+- `/elsewhere:x` on the other machine'
+out=$($M "$P"); check "a renamed project skill shows under its new name" "^project skills not in the map: ship-it " "$out"
+check "a new skill of a plugin that is partly named" "^installed skills not in the map: on:b$" "$out"
+check "and its old name is gone, a plugin's too" "^in a row but gone .*: on:z, ship-old$" "$out"
+check "what may be right on another machine is told, not counted" "^not on this machine, not counted .*: elsewhere:x, old-thing, runpod:\*$" "$out"
+check "the count" "^4 to settle" "$out"
+res=$(cd "$P" && $L resume); check "resume says it in one line" "^SKILLS map: 4 to settle: run .lead.py skills.$" "$res"
+nb=$(printf '%s' "$res" | wc -c | tr -d ' '); [[ $nb -le 1500 ]] && ok "resume stays small with it ($nb B)" || bad "resume is $nb B"
+prof '| all | `/fix-run`, `/ship-it`, `/own-one`, `/on:*`, `/sheets` |'
+nocheck "a current map adds no line" "SKILLS" "$(cd "$P" && $L resume)"
+$M "$T/no-such-folder" >/dev/null; [[ $? == 2 ]] && ok "skills refuses a missing folder" || bad "skills took a missing folder"
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail

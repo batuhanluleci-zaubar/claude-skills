@@ -4,7 +4,8 @@
 
 1. Read `CLAUDE.md`, `README.md`, `.claude/lead-profile.md` and memory. No profile: derive one (commands from CI
    config, `Makefile`, `package.json`, `pyproject.toml`, `Cargo.toml`, `CMakePresets.json`; doc owners from the
-   README) and offer to save it (`profile-template.md`).
+   README) and offer to save it (`profile-template.md`). Its section "Skills for this project" is the skill map:
+   `lead.py skills` checks it; without one, make it now (the project's skills folder plus the installed list).
 2. List the machines before any plan: the profile's `Machines`, the start targets (desktop app:
    `list_start_targets`), `~/.ssh/config`, memory. Never write "not available here" (a GPU, CUDA, another OS, a
    device) into a brief before this list is read; a machine the profile lacks is added to it (`machines.md`).
