@@ -7,7 +7,8 @@ therefore come from fewer messages, not from fewer workers.
 
 `<main checkout>/.lead/inbox/<NAME>.md`, one line per step: `HH:MM | what is true now, with its number | next step | needs: nothing / yes to X /
 $N for X`, at most 250 characters, details in the worker's document. `scripts/box.sh put NAME "<line>"` writes it (over `ssh` from another
-machine), `box.sh` prints what is new since the reader's last round.
+machine), `box.sh` prints what is new since the reader's last round. A put is also the diary line (`.lead/diary.md`: nobody writes one by hand) and
+prints the rules changed since this worker's last line. A rule for everybody goes out as `box.sh news "<rule, and its file>"`, never as a message to each.
 
 - **Round**: the lead reads every 30 minutes on its timed wake, box first, then the tick, and answers everything in one go, one message per worker
   at most. A "needs: nothing" line gets no answer.

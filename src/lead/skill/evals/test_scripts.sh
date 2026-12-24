@@ -373,6 +373,14 @@ nocheck "the lead of groups reads the heads only" "HAIR" "$("$B" put HAIR third;
 "$B" put HAIR "$(printf 'x%.0s' $(seq 1 251))" >/dev/null; [[ $? == 2 ]] && ok "a line over 250 characters is refused" || bad "a long line was taken"
 "$B" put ../x "y" >/dev/null; [[ $? == 2 ]] && ok "a name with a path is refused" || bad "a path was taken as a name"
 echo "09:00 | new file" > "$T/box/HAIR.md"; check "a file written anew is read from its start" "new file" "$("$B")"
+# 77: a put is the diary line and brings the news; nobody writes a diary by hand or sends a rule to every worker
+out=$(bash "$B" put NEWS1 "ON IT"); check "a put lands in the diary with date and name (scenario 77)" "^[0-9-]+ [0-9:]+ NEWS1 \| ON IT$" "$(tail -1 "$T/diary.md")"
+nocheck "a put without news is silent" "." "$out"
+bash "$B" news "disk floor is 100 GB, machines.md"; out=$(bash "$B" put NEWS1 "step 1 done")
+check "the next put prints the changed rule (scenario 77)" "disk floor is 100 GB" "$out"
+nocheck "news is told once" "disk floor" "$(bash "$B" put NEWS1 "step 2 done")"
+nocheck "a new worker is not told what it has just read" "disk floor" "$(bash "$B" put NEWS2 "ON IT")"
+nocheck "diary and news are no worker's lines" "diary|news\.md" "$(bash "$B" peek)"
 unset LEAD_BOX; check "the wake prompt reads the box, then the tick" "box.sh; python3 .*lead.py tick --dir .*answer the box" "$($L wake)"
 # the roles of a result (scenarios 73-75): an empty one, a gone row, a tester who is a maker, a silent wait
 R="python3 $S/lead.py --dir $T/roles/.lead"; mkdir -p "$T/roles"; $R init --repo "$T/roles" --lead "Lead [r]" >/dev/null
