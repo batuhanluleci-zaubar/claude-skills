@@ -1,0 +1,8 @@
+{
+  "name": "one-at-a-time",
+  "description": "How to talk to the user: one topic in one short sentence, then ask whether to go on, and stop. Use in every conversation where news, results or answers are told to the user, above all by voice or while work or other sessions run in the background, and when they say 'teker teker', 'tek tek', 'sıradaki', 'sıradakine geç', 'geç', 'devam et', 'kısa anlat', 'uzun yazma', 'one at a time', 'next', 'keep it short'.",
+  "author": {
+    "name": "Zaubar"
+  },
+  "version": "2026.1224.231329"
+}
