@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-24 03:07"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-24 12:03"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -28,7 +28,7 @@ Steps of one change that must land together are one task.
 | intake, every wake with a state change, a `TRACKER` flag | `tracker.md` | `lead.py add ... tracker=<gid>`, `lead.py tracked` |
 | something broke | `failures.md` | |
 | resume, handoff, state rules | `state.md` | `lead.py resume` / `handoff` |
-| no `.claude/lead-profile.md` | `profile-template.md` | |
+| no `.claude/lead-profile.md`, no skill map in it, a `SKILLS` line on `init` or `resume` | `profile-template.md` | `lead.py skills` |
 
 Scripts are in this skill's `scripts/`. State lives in `<main checkout>/.lead/state.json` (git-excluded), written
 only by `lead.py`: one row per task, pending starts, locks, decisions, backlog. Never re-read briefs, ledgers or
@@ -74,6 +74,11 @@ handoffs to learn the state; `lead.py resume` prints it in at most 1.5 KB (open 
   user may go on with the task in that session. A worker that says it is finished (`FINISHED` on the tick) gets its
   row closed in that same turn (merged or dropped) and is told to stop its background jobs; its session and worktree
   stay. When the user archives the session, the tick's `CLEANUP` line says to remove its worktree.
+- **Which skill for which work stands in the project, not in a memory.** At intake read the profile's section "Skills for
+  this project" (kind of work -> skill or tool -> machine -> do not). None there: make it in that turn from the project's
+  skills folder and the installed list (`lead.py skills` prints both), committed as the repo's rules allow. Every brief names the skill the worker
+  loads first, from the map's row. A skill that is new or renamed gets its row in the same turn; `lead.py skills` checks the
+  map against the disk at every resume. A row says what each skill is FOR: read its `SKILL.md`, never guess from the name.
 - **Five standing critic sessions beside every run with two or more workers**, started in the turn the first workers
   start, each its own session, never a subagent: measurement (`critic=1`), direction (`direction=1`), pipeline
   (`pipeline=1`), speed (`speed=1`), quality (`quality=1`) (`checkpoint.md`, "Standing critics"). They report to the

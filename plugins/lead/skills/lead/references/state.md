@@ -19,6 +19,7 @@ append-only history for people; the lead never reads it back.
 | everything, one line per row | `lead.py show` |
 | resume after a compaction or in a new session | `lead.py resume` (at most 1.5 KB: open rows, then the newest entries of each list with counts; `lead.py show` for every row) |
 | the timed wake prompt | `lead.py wake` |
+| the project's skill map against the disk | `lead.py skills [REPO]` (what the map does not name, what is gone; exit 1 = something to settle) |
 
 Spec and quality verdicts, gate runs and merge commits go in the row as `spec=pass quality=pass gate="CI 1234 green"
 merge=<sha>` (`review` writes `reviewed=<tip>`). The token budget is measured (`scripts/usage.py`: each row's session
@@ -28,8 +29,9 @@ flag's rise and fall) and `pick-override` lines, for measuring the thresholds an
 
 ## Resume
 
-After a compaction or in a new session: `lead.py resume`, then `lead.py tick`. The state, `git worktree list` and the
-tick are the truth, not the chat summary. A row the tick cannot find (branch gone, worktree missing) is fixed first
+After a compaction or in a new session: `lead.py resume`, then `lead.py tick`. A line `SKILLS ...` means that the project's
+skill map and the disk differ: run `lead.py skills` and settle what it lists before the next brief. The state,
+`git worktree list` and the tick are the truth, not the chat summary. A row the tick cannot find (branch gone, worktree missing) is fixed first
 (`set ... status=` or `wt=`). Read `SKILL.md` again only if its rules are no longer in context.
 
 ## Handoff (day end, machine move)

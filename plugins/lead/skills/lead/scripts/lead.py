@@ -42,6 +42,9 @@ never read back by the lead. Commands (all print compact text):
   budget [usd=N] | budget ack   today's token spend per row from the transcripts (scripts/usage.py), the daily
                       budget in API-list USD, or silence BUDGET until spend grows another 50 points of percent
   lead [local_...]    the lead's own session (default: the calling session)
+  skills [REPO]       the project's skill map (.claude/lead-profile.md, "Skills for this project") against the disk: project
+                      skills and installed ones the map does not name, names in its rows that are gone; exit 1 when something is to
+                      settle. Needs no state; `init` and `resume` print its count as one SKILLS line
   tick [--all] [SPEC ...]   one line per active worker, flags first; exit 1 when something is flagged; flag changes
                       go to events.log (`flag+` / `flag-`) for measuring each flag's precision
                       SPEC = branch[@base][=worktree] checks branches without a state file (old checkpoint.sh style)
@@ -873,6 +876,140 @@ def tick(sd, st, argv):
     return 1 if flagged else 0
 
 
+# ---------- the project's skill map (references/profile-template.md, "Skills for this project") ----------
+
+SKILL_RE = re.compile(r"`/([A-Za-z0-9][\w.-]*(?::(?:[\w.-]+|\*))?)(?: [^`]*)?`")   # `/name`, `/plugin:name`, `/plugin:*`; no path
+
+
+def read_json(path):
+    try:
+        with open(path) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def skill_dirs(root):
+    return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(root, "*", "SKILL.md")))
+
+
+def skill_map(repo):
+    """(names in the rows, on the "- Built in" line, on the "- Not used here" line), or None without the section."""
+    try:
+        with open(os.path.join(repo, ".claude", "lead-profile.md"), encoding="utf-8") as f:
+            m = re.search(r"^## Skills for this project[^\n]*\n(.*?)(?=^## |\Z)", f.read(), re.M | re.S)
+    except OSError:
+        return None
+    if not m:
+        return None
+    rows, built, unused = set(), set(), set()
+    into = rows
+    for line in m[1].splitlines():
+        if not line.startswith("  "):                    # an indented line goes on with the list line above it
+            into = (built if re.match(r"[-*] \**Built in\b", line, re.I) else
+                    unused if re.match(r"[-*] \**Not used here\b", line, re.I) else rows)
+        into.update(SKILL_RE.findall(line))
+    return rows - built, built, unused - rows - built
+
+
+def skills_on_disk(repo):
+    """({project skill: folder}, {installed skill: True when it is live here}). Installed: the user's own, those of enabled
+    plugins as plugin:name, and claude.ai's synced copies, of which only the newest account's count as live. Plugins synced
+    from claude.ai are left out: their folders do not say whether they are switched on."""
+    conf = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    project = {n: f"{d}/{n}" for d in (".claude/skills", "skills") for n in skill_dirs(os.path.join(repo, d))}
+    have = {n: True for n in skill_dirs(os.path.join(conf, "skills")) if n not in project}
+    enabled = {}
+    for p in (os.path.join(conf, "settings.json"), os.path.join(repo, ".claude", "settings.json"),
+              os.path.join(repo, ".claude", "settings.local.json")):
+        enabled.update(read_json(p).get("enabledPlugins") or {})
+    home = main_checkout(repo) or repo
+    for key, entries in (read_json(os.path.join(conf, "plugins", "installed_plugins.json")).get("plugins") or {}).items():
+        for e in entries if enabled.get(key, True) is not False else []:
+            if e.get("projectPath") in (None, repo, home):
+                have.update((f"{key.split('@')[0]}:{n}", True) for n in skill_dirs(os.path.join(e.get("installPath") or "", "skills")))
+    synced = glob.glob(os.path.join(conf, "skills", "synced", "*", "manifest.json"))
+    age = {p: read_json(p).get("lastUpdated") or 0 for p in synced}
+    for p in sorted(synced, key=age.get):                # the newest account last: its entries win
+        have.update((f"anthropic-skills:{n}", p == max(synced, key=age.get)) for n in skill_dirs(os.path.dirname(p)))
+    return project, have
+
+
+def skill_named(full, names):
+    """Does one of `names` mean the skill `full` (`skill` or `plugin:skill`)? A bare name fits any plugin's skill."""
+    return full in names or full.split(":")[-1] in names or (":" in full and full.split(":")[0] + ":*" in names)
+
+
+def skill_check(repo):
+    """The map against the disk, as the lists that `skills` prints. `gone` is to be settled: a name in the rows that a skill
+    here should have. `absent` is only told, because it may be right on another machine: a plugin that is not installed here,
+    and whatever the map does not use anyway."""
+    project, have = skills_on_disk(repo)
+    got = skill_map(repo)
+    rows, built, unused = got or (set(), set(), set())
+    named = rows | unused
+    every = list(project) + list(have)
+    lost = {n for n in named if not any(skill_named(full, {n}) for full in every)}
+    plugins = {n.split(":")[0] for n in have if ":" in n}
+    gone = {n for n in lost & rows if ":" not in n or n.split(":")[0] in plugins}
+    return {"map": got is not None, "named": named, "built": built, "project": project,
+            "installed": [n for n, live in have.items() if live],
+            "new_project": sorted(n for n in project if not skill_named(n, named)),
+            "new_installed": sorted(n for n, live in have.items() if live and not skill_named(n, named)),
+            "gone": sorted(gone), "absent": sorted(lost - gone)}
+
+
+def skills_to_settle(c):
+    return len(c["new_project"]) + len(c["new_installed"]) + len(c["gone"])
+
+
+def skills_text(repo):
+    c = skill_check(repo)
+    where = os.path.join(repo, ".claude", "lead-profile.md")
+    out = [f"skill map {where}: {len(c['named'])} named, {len(c['project'])} project skills, {len(c['installed'])} installed"
+           if c["map"] else f"no skill map: {where} has no section \"Skills for this project\" (references/profile-template.md)"]
+    if c["new_project"]:
+        out.append("project skills not in the map: " + ", ".join(f"{n} ({c['project'][n]})" for n in c["new_project"]))
+    groups = {}
+    for n in c["new_installed"]:
+        groups.setdefault(n.split(":")[0] if ":" in n else "", []).append(n)
+    if groups:
+        out.append("installed skills not in the map: " + ", ".join(
+            f"{g}:* ({len(v)})" if g and len(v) == sum(x.startswith(g + ":") for x in c["installed"]) > 1 else ", ".join(v)
+            for g, v in sorted(groups.items())))
+    if c["gone"]:
+        out.append("in a row but gone (renamed or removed): " + ", ".join(c["gone"]))
+    if c["absent"]:
+        out.append("not on this machine, not counted (take out only what is gone on every machine): " + ", ".join(c["absent"]))
+    if c["built"]:
+        out.append("built in, no file to check: " + ", ".join(sorted(c["built"])))
+    n = skills_to_settle(c)
+    out.append(f"{n} to settle: give each a row or the \"Not used here\" line, take gone names out, commit the profile"
+               if n or not c["map"] else "the map is current")
+    return "\n".join(out), 1 if n or not c["map"] else 0
+
+
+def skills_line(repo):
+    """One line for `resume`, or nothing when the map is current."""
+    c = skill_check(repo)
+    n = skills_to_settle(c)
+    return f"SKILLS {'map: ' + str(n) + ' to settle' if c['map'] else 'no map'}: run `lead.py skills`\n" if n or not c["map"] else ""
+
+
+def profile_repo(st):
+    """The checkout whose profile counts: the one the caller stands in when it has a profile, else the state's repo."""
+    rc, top = sh(["git", "rev-parse", "--show-toplevel"])
+    if not rc and os.path.exists(os.path.join(top, ".claude", "lead-profile.md")):
+        return top
+    return (st or {}).get("repo") or (top if not rc else os.getcwd())
+
+
+def resume_print(sd, st):
+    line = skills_line(profile_repo(st))
+    return line + resume_text(sd, st, RESUME_MAX - len(line.encode()))
+
+
 def money(x):
     return f"${x:,.2f}" if x < 10 else f"${x:,.0f}"
 
@@ -1023,7 +1160,7 @@ def main(argv):
     st = load(sd)
     if cmd == "init":
         if st:
-            print(f"resuming {sd}\n" + resume_text(sd, st)); return 0
+            print(f"resuming {sd}\n" + resume_print(sd, st)); return 0
         repo = rest[rest.index("--repo") + 1] if "--repo" in rest else (main_checkout() or os.getcwd())
         sd = os.path.join(repo, ".lead") if "--dir" not in argv else sd
         os.makedirs(sd, exist_ok=True)
@@ -1042,7 +1179,7 @@ def main(argv):
                 with open(excl, "a") as f:
                     f.write("\n.lead/\n")
         save(sd, st); event(sd, "init")
-        print(f"state {sd}/state.json (git-excluded)\nwake prompt: {wake_prompt(sd)}"); return 0
+        print(f"state {sd}/state.json (git-excluded)\n{skills_line(profile_repo(st))}wake prompt: {wake_prompt(sd)}"); return 0
     if cmd == "tick":
         return tick(sd, st, rest)
     if cmd == "pick":
@@ -1055,6 +1192,11 @@ def main(argv):
         print(f"{m} {e}"); return 0
     if cmd == "wake":
         print(wake_prompt(sd)); return 0
+    if cmd == "skills":
+        if rest and not os.path.isdir(rest[0]):
+            print(f"no folder {rest[0]}"); return 2
+        text, rc = skills_text(os.path.abspath(rest[0]) if rest else profile_repo(st))
+        print(text); return rc
     if not st:
         print(f"no state in {sd}: run `lead.py init` first"); return 2
     if cmd in ("add", "set"):
@@ -1252,7 +1394,7 @@ def main(argv):
             print(row_line(rid, r))
         return 0
     if cmd == "resume":
-        print(resume_text(sd, st)); return 0
+        print(resume_print(sd, st)); return 0
     if cmd == "handoff":
         out = rest[rest.index("--out") + 1] if "--out" in rest else None
         _, head = sh(["git", "log", "-1", "--format=%h %s", "origin/HEAD"], cwd=st["repo"])

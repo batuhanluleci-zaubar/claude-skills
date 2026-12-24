@@ -51,9 +51,32 @@ not apply, fill the rest.
 ## Worker rules to put in every common preface
 - <background only, no windows; language rules; measurement rules; simulated items>
 
-## Skills workers load
-- <project skills>
+## Skills for this project
+| Kind of work | Load first | Machine | Do not |
+| --- | --- | --- | --- |
+| <a run that failed> | `/<project skill>` (`skills/<name>/SKILL.md`), then <the tool or MCP server> | <where> | <the trap, one clause> |
+| <editor work> | <our own tool>; `/<plugin>:<skill>` only for <what ours cannot do> | <where> | <...> |
+
+- Built in, no file to check: `/code-review`, `/dataviz`
+- Not used here: `/<skill>`, `/<plugin>:*` (<why, when it is not plain>)
 ```
+
+## The skill map ("Skills for this project")
+
+The lead reads it at intake and takes each brief's "Load first" line from it. One row per kind of work the project has.
+
+- Facts only: read each `SKILL.md` before its row is written. The project's own skill or tool stands first; an installed one
+  comes with the case in which it is the right one.
+- A skill is written `` `/name` `` or `` `/plugin:name` ``: `scripts/lead.py skills` finds the names by that form (a file path in backticks is
+  not taken for one). A bare name also fits a plugin's skill. `` `/plugin:*` `` names all of a plugin: only for plugins the
+  project does not use, because a new skill in it is then never reported.
+- The two list lines keep the check quiet: "Built in" for skills without a file on disk, "Not used here" for installed ones
+  that do not belong to this work. Every installed skill is in a row or in one of them, so a new one shows.
+- MCP servers and command-line tools stand in the rows as plain words; the check does not read them.
+- "Load first" must be possible for the worker: a skill folder that the worker's session does not list (a plugin's source, not
+  installed) is read as a file, so give its path.
+- The file is in git: every machine and the next lead get it with a pull. The check looks at the machine it runs on: a
+  plugin that is not installed there is told but not counted, and its row stays when it is right on another machine.
 
 Without a profile, the lead derives these from `CLAUDE.md`, CI config and build files, states the guesses in the
 state (`lead.py note`), and offers to save them here.
