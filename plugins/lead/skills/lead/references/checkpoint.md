@@ -78,6 +78,12 @@ The user should never have to ask why workers wait or a machine is idle. Before 
 2. **Which machine is free?** Work fitted to it, longest unattended run first: suites and walks on the next tip, builds for
    its platform (few compile jobs when memory is short), frozen rounds, renders. A machine that failed a job for lack
    of memory gets the same job smaller, not no job.
+   **A full line is not a busy machine.** Read the load, not the places: cores in use of cores there are, free RAM, swap,
+   GPU, on EVERY machine, at least hourly and each time the user speaks of machines. Places taken by one-core jobs while
+   the cores idle and others wait: more places for such jobs, with RAM, swap and CPU as the gate and an end date.
+   One machine over its cores while another idles: the next jobs go to the idle one (private data stays where it is).
+   A job that only waits for another one's name, or runs on an older commit than the tip, is stopped by its owner.
+   Each machine has a written line of work for hours, so that no worker's pause empties it.
 3. **What has the next phase that needs nothing from this one?** Start it now, on its own files, behind the first phase.
 
 Fast is not the same as many: when the plan's limit is the narrow place, prefer long machine runs and short reports to more
