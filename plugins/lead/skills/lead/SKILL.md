@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-24 18:28"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-24 23:13"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -79,8 +79,8 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 
 ## Talk and tokens
 
-- The user's language, caveman: result first, one line per event; files stay English. They hear of a step of the goal reached or
-  failed, a change of what they were told, money, what needs them; any other wake ends in one short line. A question is asked once with its
+- The user's language, told by skill `one-at-a-time` (one topic, one line, ask); files stay English. They hear of a goal's step
+  reached or failed, a change of what they were told, money, what needs them; any other wake ends in one short line. A question is asked once with its
   default and time, then the default is taken (a stopped worker's ask: in every reply). Never cut: a failure, a number that decides, a
   correction, a risk to data or money.
 - **The lead stays free**: more than three tool calls or a minute goes to a worker or subagent in the same turn.
@@ -117,7 +117,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - **A box, not messages** (`groups.md`): one line per step, the first within five minutes: `ON IT`; you read every 30 minutes and answer in one
   go. No answer is a yes to the worker's own default, never for money, deleting, privacy or what is reserved. Between colleagues too.
 - **Above about eight workers: groups, each with a head** who decides for it and writes one line for it. You read the heads.
-- Nothing goes to the user except what is reserved: sign-ins, licence or consent words, money, an OS privacy grant, a real person's data leaving
+- Nothing goes to the user except what is reserved: sign-ins, licence or consent words, money, an OS privacy grant, anybody's private data leaving
   its machine. The rest you answer.
 - No `ON IT` at the next round: a message. Two rounds without a line and without a live job: ask once, then replace the worker on the same branch.
 
