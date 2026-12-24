@@ -63,20 +63,14 @@ not apply, fill the rest.
 
 ## The skill map ("Skills for this project")
 
-The lead reads it at intake and takes each brief's "Load first" line from it. One row per kind of work the project has.
+The lead takes each brief's "Load first" line from it. One row per kind of work the project has.
 
-- Facts only: read each `SKILL.md` before its row is written. The project's own skill or tool stands first; an installed one
-  comes with the case in which it is the right one.
-- A skill is written `` `/name` `` or `` `/plugin:name` ``: `scripts/lead.py skills` finds the names by that form (a file path in backticks is
-  not taken for one). A bare name also fits a plugin's skill. `` `/plugin:*` `` names all of a plugin: only for plugins the
-  project does not use, because a new skill in it is then never reported.
-- The two list lines keep the check quiet: "Built in" for skills without a file on disk, "Not used here" for installed ones
-  that do not belong to this work. Every installed skill is in a row or in one of them, so a new one shows.
-- MCP servers and command-line tools stand in the rows as plain words; the check does not read them.
-- "Load first" must be possible for the worker: a skill folder that the worker's session does not list (a plugin's source, not
-  installed) is read as a file, so give its path.
-- The file is in git: every machine and the next lead get it with a pull. The check looks at the machine it runs on: a
-  plugin that is not installed there is told but not counted, and its row stays when it is right on another machine.
+- Facts only: read each `SKILL.md` before its row is written, never guess from the name. The project's own skill or tool stands first; an
+  installed one comes with the case in which it is the right one. A skill the worker's session does not list is given as a file path.
+- Written `` `/name` `` or `` `/plugin:name` ``: `scripts/lead.py skills` finds names by that form. `` `/plugin:*` `` names all of a plugin: only for
+  plugins the project does not use. MCP servers and command-line tools stand as plain words.
+- Every installed skill is in a row, in "Built in" (no file on disk) or in "Not used here", so a new one shows.
+- The file is in git, the check looks at the machine it runs on: a plugin missing there is told but not counted.
 
 Without a profile, the lead derives these from `CLAUDE.md`, CI config and build files, states the guesses in the
 state (`lead.py note`), and offers to save them here.
