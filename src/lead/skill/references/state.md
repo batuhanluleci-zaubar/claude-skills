@@ -2,8 +2,7 @@
 
 The lead's state is `<main checkout>/.lead/state.json`, written only by `scripts/lead.py` (`--dir` or `LEAD_DIR`
 picks another place; without either it is found by walking up from the current directory, then in the main checkout).
-`init` adds `.lead/` to `.git/info/exclude`: the state no longer grows the product repo. `events.log` beside it is
-append-only history for people; the lead never reads it back.
+`init` excludes `.lead/` from git. `events.log` beside it is history for people; the lead never reads it back.
 
 | Need | Command |
 | --- | --- |
@@ -21,11 +20,8 @@ append-only history for people; the lead never reads it back.
 | the timed wake prompt | `lead.py wake` |
 | the project's skill map against the disk | `lead.py skills [REPO]` (what the map does not name, what is gone; exit 1 = something to settle) |
 
-Spec and quality verdicts, gate runs and merge commits go in the row as `spec=pass quality=pass gate="CI 1234 green"
-merge=<sha>` (`review` writes `reviewed=<tip>`). The token budget is measured (`scripts/usage.py`: each row's session
-transcripts, `message.usage`, priced per model, per day). Without `budget usd=`, a start counts S = 1, M = 2, L = 4
-points against `--budget`: a count of starts, not of tokens. `events.log` also carries `flag+` / `flag-` lines (each
-flag's rise and fall) and `pick-override` lines, for measuring the thresholds and the model classes.
+The token budget is measured from each row's session transcripts (`scripts/usage.py`, priced per model, per day); without `budget usd=` a
+start counts S = 1, M = 2, L = 4 points, a count of starts. `events.log` also carries `flag+` / `flag-` and `pick-override` lines.
 
 ## Resume
 

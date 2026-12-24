@@ -361,4 +361,10 @@ nb=$(printf '%s' "$res" | wc -c | tr -d ' '); [[ $nb -le 1500 ]] && ok "resume s
 prof '| all | `/fix-run`, `/ship-it`, `/own-one`, `/on:*`, `/sheets` |'
 nocheck "a current map adds no line" "SKILLS" "$(cd "$P" && $L resume)"
 $M "$T/no-such-folder" >/dev/null; [[ $? == 2 ]] && ok "skills refuses a missing folder" || bad "skills took a missing folder"
+# 70: what a lead loads stays small (bytes). SKILL.md is in the context of every call and comes back after each compaction, where Claude
+# Code keeps at most 5,000 tokens of a skill. Over a limit: shorten or move, do not raise it without a measured reason.
+size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over its limit of $2: shorten it or move a part"; }
+size SKILL.md 11500; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 9000; done
+while read -r f; do [[ -f "$here/references/$f" ]] && ok "SKILL.md names $f, it is there" || bad "SKILL.md names $f, no such reference"; done \
+  < <(grep -oE '`[a-z-]+\.md`' "$here/SKILL.md" | tr -d '`' | sort -u)
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail
