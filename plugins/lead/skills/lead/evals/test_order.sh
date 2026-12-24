@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Tests of the order card, the proof, the preflight, the lists, the claims and the machine look (order.py, box.sh, claim.sh, look.sh).
+# Scenario numbers: evals/scenarios.md. Every check here fails with the skill as it was before 2026-12-24 18:00: the scripts did not exist.
+set -uo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"; S="$here/scripts"; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+fail=0; n=0; ok() { n=$((n+1)); echo "ok   $1"; }; bad() { n=$((n+1)); echo "FAIL $1"; fail=1; }
+check() { if grep -qE -- "$2" <<<"$3"; then ok "$1"; else bad "$1"; echo "$3" | sed 's/^/     /'; fi; }
+nocheck() { if grep -qE -- "$2" <<<"$3"; then bad "$1"; echo "$3" | sed 's/^/     /'; else ok "$1"; fi; }
+code() { if [[ "$2" == "$3" ]]; then ok "$1"; else bad "$1: exit $3, expected $2"; fi; }
+export LEAD_DIR="$T/.lead" DISK_FLOOR_GB=0 PYTHONDONTWRITEBYTECODE=1; unset CLAUDE_CODE_SESSION_ID LEAD_BOX; O=(python3 "$S/order.py")
+
+# 73: the page of 24 December as it was ordered and as it was briefed: function and words had an owner, the maker tested, the people were invented
+W="An admin panel with a very good UI/UX, manage and produce from there, many workers"
+out=$("${O[@]}" new panel page "$W" "data=P1 | invented people" function=P1 look=P1 words=P3 test=P1); code "the day's briefs do not make a card (scenario 73)" 1 $?
+check "motion has no owner" "no owner for motion" "$out"; check "the maker is no tester" "the tester P1 also makes data, function, look" "$out"
+check "invented data is named" "data is 'invent', not the user's own" "$out"; check "look on the side of function" "look and function have one owner" "$out"
+check "the user's quality word waits for its mark (scenario 74)" '"very good" needs role' "$out"
+out=$("${O[@]}" show panel next=17:25); code "the page is not ready" 1 $?; check "the address tells the truth" "Not ready, next at 17:25" "$(cat "$LEAD_DIR/orders/panel.html")"
+out=$("${O[@]}" new site page "$W" "data=P1 | their own 14 records in db/, 'show mine' 16:52" function=P1 look=P2 motion=P2 words=P3 "place=P1 | local, they sign in" speed=P1 closed=P1 "money=none: nothing is bought" test=P4)
+code "with every owner the start card is complete (scenario 73)" 0 $?; check "the marks wait for the head" "start card: complete.*" "$out"
+"${O[@]}" check site full >/dev/null; code "full wants the head's part" 1 $?
+C="$LEAD_DIR/orders/site.md"
+python3 - "$C" <<'PY'
+import sys; p = sys.argv[1]; s = open(p).read()
+s = s.replace('- "very good": ', '- "very good": look | against Linear\'s issue list, linear.app | it is beautiful | P4 | fails when it is not')
+for i, x in enumerate(("where are my own records", "this button does nothing", "it looks cheap", "the port is taken", "the sign-in needs them", "the list is empty"), 0):
+    a, b = s.split("## Three ways", 1) if i > 2 else (s, "")
+    s = a + "## Three ways" + b.replace(f"\n{i-2}. ", f"\n{i-2}. {x}", 1) if i > 2 else s.replace(f"\n{i+1}. ", f"\n{i+1}. {x}", 1)
+open(p, "w").write(s)
+PY
+check "a mark without a command or a count is none (scenario 74)" '"very good" has no command and no count' "$("${O[@]}" check site full)"
+sed -i.bak 's/it is beautiful | P4 | fails when it is not/5 readers side by side, unlabelled | P4 | fails under 4 of 5/' "$C"
+"${O[@]}" check site full >/dev/null; code "a mark that can fail closes the card" 0 $?
+echo v1 > "$T/build"; sed -i.bak "s#^build: #build: \`cat $T/build\`#" "$C"
+"${O[@]}" proof site >/dev/null; P="$LEAD_DIR/orders/site.proof.md"
+check "without a proof it is not ready (scenario 75)" "NOT READY.*the proof is by nobody" "$("${O[@]}" show site)"
+fill() { printf 'by: %s\nbuild: %s\nopened: here, phone, signed in\ncontrols: %s\ndata seen: 14 of 14 records\nworks: list, search\nnot yet: %s\n\n## Answers to the three\n\n1. a\n2. b\n3. c\n\n## What the user will complain about first\n\n1. grey\n' "$1" "$2" "$3" "$4" > "$P"; }
+fill P1 v1 "18 of 18" ""; check "a proof by a maker is none" "the proof is by P1, the tester is P4" "$("${O[@]}" show site)"
+fill P4 v0 "18 of 18" ""; check "a proof of an older build is none" "of build v0, there is v1 now" "$("${O[@]}" show site)"
+fill P4 v1 "17 of 18" ""; check "an open control is told" "controls are open and 'not yet' is empty" "$("${O[@]}" show site)"
+fill P4 v1 "17 of 18" "export button"; out=$("${O[@]}" show site); code "tried by the tester on this build: ready (scenario 75)" 0 $?
+check "what does not work yet comes along" "not yet: export button" "$out"; check "the page says ready" "class=ok>Ready.*export button" "$(tr -d '\n' < "$LEAD_DIR/orders/site.html")"
+"${O[@]}" say site "and without faults" >/dev/null; check "later words want their mark too" '"without faults" has no pass mark' "$("${O[@]}" check site full)"
+
+# the tick names what is open
+L=(python3 "$S/lead.py" --dir "$LEAD_DIR"); "${L[@]}" init --repo "$T" --lead "Lead [o]" >/dev/null
+"${L[@]}" add P1 task=x status=running watch=none >/dev/null; "${L[@]}" add P2 task=y status=running watch=none >/dev/null
+check "the tick flags the card (scenario 73)" "! ORDER panel: .*no owner for motion" "$("${L[@]}" tick)"
+sed -i.bak 's/^given: .*/given: 2000-01-01 10:00/' "$LEAD_DIR/orders/panel.md"; check "a view past its minute is overdue" "ORDER panel: .*is overdue" "$("${L[@]}" tick)"
+"${O[@]}" done panel >/dev/null; "${O[@]}" done site >/dev/null; check "two workers without a card raise ORDER (scenario 73)" "! ORDER none \(2 workers" "$("${L[@]}" tick)"
+"${O[@]}" off "five loose fixes" >/dev/null; nocheck "off with its reason is quiet" "ORDER" "$("${L[@]}" tick)"
+
+# 76: inputs of two pictures, a date in the wrong form, a start that is not the real one
+cd "$T"; echo photo > a.png; echo crop > b.png; echo hem > places.json; echo skin > skin.json
+"${O[@]}" made places.json b.png; "${O[@]}" made skin.json a.png; mkdir -p "$LEAD_DIR/runs"
+run() { printf 'source: a.png\ninput: a.png\ninput: %s\nstart: %s\nreal: make a.png --say yes\nlate: %s\n%s\n' "$1" "$2" "$3" "${4:-}" > "$LEAD_DIR/runs/R.run"; "${O[@]}" preflight R; }
+late='[[ "2026-12-24" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]'
+out=$(run places.json "make a.png --say yes" "$late"); code "an input of another picture: no start (scenario 76)" 1 $?; check "it names the picture" "places.json was made from another file: b.png, not a.png" "$out"
+out=$(run skin.json "make a.png --say yes" '[[ "24 Dec 2026" =~ ^[0-9]{4}- ]] || { echo wants 2026-12-24; false; }'); check "a date in the wrong form is red at minute 0 (scenario 76)" "late check failed: .*wants 2026-12-24" "$out"
+check "a start that differs needs its reason" "differs from the real use without a reason: --test" "$(run skin.json "make a.png --say yes --test" "$late")"
+"${O[@]}" token R >/dev/null; code "no token after a refusal" 1 $?
+out=$(run skin.json "make a.png --say yes --test" "$late" "differs: --test because nothing is bought"); code "one source, real words, a reason: may start" 0 $?
+"${O[@]}" token R >/dev/null; code "the queue gets its token" 0 $?; echo other > skin.json; check "a changed input ends the token" "changed since the proof: skin.json" "$("${O[@]}" token R)"
+echo x > new.json; check "an input nobody recorded is no input" "nobody recorded what it was made from" "$(run new.json "make a.png --say yes" "$late")"
+
+# 78: lists, colleagues, claims
+B="$S/box.sh"; bash "$B" add G "cure the hem | 3 of 3"; bash "$B" add G "cut sleeves | 0.7 cm"
+(bash "$B" next G A > "$T/1" & bash "$B" next G B > "$T/2" & wait); check "two takers get two pieces (scenario 78)" "^2$" "$(sort -u "$T/1" "$T/2" | grep -c '^yours: ')"
+out=$(cd "$S" && bash box.sh next G A "hem done, 3 of 3"); check "finishing closes, reports and asks for the next" "no free piece" "$out"
+check "the list says who finished" "^- \[x A [0-9:]+\] " "$(cat "$LEAD_DIR/lists/G.md")"; check "and the box has the line" "A: .*hem done, 3 of 3" "$(bash "$B" peek)"
+bash "$B" add H one; bash "$B" add H two; bash "$B" next H A >/dev/null; out=$(bash "$B" next H A); check "without the text the first piece waits, a second is taken" "yours: two" "$out"
+bash "$B" next H A "two done" >/dev/null; check "the text closes the piece taken last, the other stays open" "^- \[A [0-9:]+\] one - \[x A [0-9:]+\] two" "$(tr '\n' ' ' < "$LEAD_DIR/lists/H.md")"
+bash "$B" to A B "your hem file moved to out/"; out=$(bash "$B" put A "going on"); check "a colleague's line comes with the next put (scenario 78)" "B \| your hem file moved" "$out"
+nocheck "and only once" "hem file" "$(bash "$B" put A "still")"; bash "$B" to C LEAD "yes to X"; touch -t 200001010000 "$LEAD_DIR/inbox/to/C.md"
+check "a line nobody reads is named to the lead" "! C has not read 1 line" "$(bash "$B")"
+K="$S/claim.sh"; bash "$K" run editor -- sleep 2 & sleep 0.5; out=$(bash "$K" run editor -- echo two); code "the second is refused (scenario 78)" 75 $?; check "and told who holds it" "held by .*sleep 2" "$out"
+wait; check "it is free when the job ends" "^free$" "$(bash "$K" run editor -- echo free)"
+bash "$K" run gone -- sleep 30 & p=$!; sleep 0.4; pkill -P $p sleep; kill -9 $p 2>/dev/null; wait 2>/dev/null; check "a dead holder holds nothing" "^mine$" "$(bash "$K" run gone -- echo mine)"
+bash "$K" hold host until=23:59 "lead: press"; bash "$K" run host -- true >/dev/null; code "a machine held before a press takes no job" 75 $?; bash "$K" free host; check "given back" "^$" "$(bash "$K")"
+out=$(bash "$S/look.sh" local); check "one look: load, memory, disks" "^local: load .* of [0-9]+ \| memory .*free.*\| free: " "$out"; check "the look is a diary line" " LOOK local \| load" "$(cat "$LEAD_DIR/diary.md")"
+mkdir -p "$T/mem"; printf -- '---\nname: a\nmark: check\n---\nx\n' > "$T/mem/a.md"; printf -- '---\nname: b\n---\nx\n' > "$T/mem/b.md"; printf -- '---\nmark: person\n---\nx\n' > "$T/mem/c.md"; echo i > "$T/mem/MEMORY.md"
+out=$(python3 "$here/off/notes.py" "$T/mem"); code "a new note without a mark is red" 1 $?; check "it names both" "^a.md: check names no test b.md: no mark $" "$(tr '\n' ' ' <<<"$out")"
+echo "$n checks"; [[ $fail == 0 ]] && echo "all order tests passed"; exit $fail

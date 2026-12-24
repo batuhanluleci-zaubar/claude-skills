@@ -14,6 +14,7 @@ g() { git -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
 ago() { date -v-"$1" "$2" 2>/dev/null || date -d "-${1%H} hours" "$2"; }
 munge() { echo "$1" | sed 's/[^A-Za-z0-9]/-/g'; }
 unset CLAUDE_CODE_SESSION_ID     # the calling session must not become the scratch lead
+export SCREENDIR="$T/screens"; mkdir -m 700 "$SCREENDIR"   # another run's screen sessions must not count as this run's jobs
 export CLAUDE_CONFIG_DIR="$T/claude"   # the machine's own skills must not show in the skill map checks
 export DISK_FLOOR_GB=0           # the test machine's own disk must not raise flags; the DISK checks set their own floor
 
@@ -146,9 +147,9 @@ out=$($L started C session=local_ccc 2>&1); check "started without watch= is ref
 $L started C session=local_ccc watch=none >/dev/null; out=$($L tick)
 nocheck "started clears the queue" "PENDING STARTS" "$out"
 
-# the tracker (references/tracker.md): a running task with a tracker id and no comment for 2 h is flagged; `tracked` clears it
-$L set A tracker=1201 since=$(( $(date +%s) - 3 * 3600 )) >/dev/null
-out=$($L tick); check "TRACKER flag after 2 h without a comment (scenario 35)" "TRACKER 1[0-9]{2}m without a comment on 1201: comment now, then .lead.py tracked A." "$out"
+# the tracker (references/tracker.md): a running task with a tracker id and no comment for a day is flagged; `tracked` clears it
+$L set A tracker=1201 since=$(( $(date +%s) - 26 * 3600 )) >/dev/null
+out=$($L tick); check "TRACKER flag after a day without a comment (scenario 35)" "TRACKER 15[0-9]{2}m without a comment on 1201: comment now, then .lead.py tracked A." "$out"
 nocheck "no TRACKER on a row without a tracker id" "TRACKER .* on .*B" "$out"
 check "tracked records the comment" "tracked A at [0-9]{2}:[0-9]{2} \(1201\)" "$($L tracked A result 3.1 dB)"
 out=$($L tick); nocheck "tracked clears the TRACKER flag" "TRACKER" "$out"
@@ -373,35 +374,24 @@ nocheck "the lead of groups reads the heads only" "HAIR" "$("$B" put HAIR third;
 "$B" put HAIR "$(printf 'x%.0s' $(seq 1 251))" >/dev/null; [[ $? == 2 ]] && ok "a line over 250 characters is refused" || bad "a long line was taken"
 "$B" put ../x "y" >/dev/null; [[ $? == 2 ]] && ok "a name with a path is refused" || bad "a path was taken as a name"
 echo "09:00 | new file" > "$T/box/HAIR.md"; check "a file written anew is read from its start" "new file" "$("$B")"
+# 77: a put is the diary line and brings the news; nobody writes a diary by hand or sends a rule to every worker
+out=$(bash "$B" put NEWS1 "ON IT"); check "a put lands in the diary with date and name (scenario 77)" "^[0-9-]+ [0-9:]+ NEWS1 \| ON IT$" "$(tail -1 "$T/diary.md")"
+nocheck "a put without news is silent" "." "$out"
+bash "$B" news "disk floor is 100 GB, machines.md"; out=$(bash "$B" put NEWS1 "step 1 done")
+check "the next put prints the changed rule (scenario 77)" "disk floor is 100 GB" "$out"
+nocheck "news is told once" "disk floor" "$(bash "$B" put NEWS1 "step 2 done")"
+nocheck "a new worker is not told what it has just read" "disk floor" "$(bash "$B" put NEWS2 "ON IT")"
+nocheck "diary and news are no worker's lines" "diary|news\.md" "$(bash "$B" peek)"
 unset LEAD_BOX; check "the wake prompt reads the box, then the tick" "box.sh; python3 .*lead.py tick --dir .*answer the box" "$($L wake)"
-# the roles of a result (scenarios 73-75): an empty one, a gone row, a tester who is a maker, a silent wait
-R="python3 $S/lead.py --dir $T/roles/.lead"; mkdir -p "$T/roles"; $R init --repo "$T/roles" --lead "Lead [r]" >/dev/null
-$R add P1 task=build status=running watch=none >/dev/null; $R add P2 task=design status=running watch=none >/dev/null
-out=$($R tick); check "two workers and no result named raise ROLE (scenario 73)" "! ROLE none \(2 workers" "$out"
-out=$($R roles off "five loose bug fixes"); out=$($R tick); nocheck "roles off with a reason silences ROLE" "ROLE" "$out"
-check "roles off needs its reason" "^roles off REASON" "$($R roles off)"
-out=$($R roles panel page data=P1 function=P1 words=P1 speed=P1 closed=P1 test=P1)
-check "roles prints the empty ones (scenario 73)" "no owner for look, motion; the tester P1 also makes data, function" "$out"
-out=$($R tick); check "the tick flags look and motion without an owner (scenario 73)" "! ROLE panel \(page\): no owner for look, motion" "$out"
-$R add P3 task=test >/dev/null; $R roles panel look=P2 motion=none: test=P3 >/dev/null; out=$($R tick)
-check "none without a reason is an empty role" "no owner for motion" "$out"; check "a planned role waits without a reason (scenario 73)" "test: P3 waits without a reason" "$out"
-$R set P3 next="waits for P1: nothing to open before 15:00" >/dev/null; $R roles panel "motion=none:a printed sheet" >/dev/null
-out=$($R tick); nocheck "every role owned: ROLE is quiet" "ROLE" "$out"
-$R set P2 status=dropped >/dev/null; out=$($R tick); check "a dropped owner raises ROLE" "ROLE panel .*look: P2 is dropped" "$out"
-$R roles api service watch=P1 >/dev/null; check "a role called watch is a role" "watch=P1 \| no owner for data" "$($R roles api)"
-check "an unknown kind is refused" "kind is one of page film" "$($R roles x website look=P1)"
-$R roles api done >/dev/null; $R roles panel done >/dev/null; $R set P2 status=running >/dev/null; out=$($R tick); check "the next batch is asked again" "ROLE none" "$out"
-same=$(python3 - "$S" "$here/references/roles.md" <<'PY'
-import re, sys
-sys.path.insert(0, sys.argv[1]); import lead
-doc = {k: r.split(", and the roles")[0].split(", ") for k, r in re.findall(r"^\| (\w+) \| (.*) \|$", open(sys.argv[2]).read(), re.M) if k in lead.ROLES}
-print("same" if doc == {k: v.split() for k, v in lead.ROLES.items()} else doc)
-PY
-); check "roles.md and lead.py name the same roles" "^same$" "$same"
 # 70: what a lead loads stays small (bytes). SKILL.md is in the context of every call and comes back after each compaction, where Claude
 # Code keeps at most 5,000 tokens of a skill. Over a limit: shorten or move, do not raise it without a measured reason.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over its limit of $2: shorten it or move a part"; }
-size SKILL.md 11000; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 9000; done
+size SKILL.md 10900; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 9000; done
 while read -r f; do [[ -f "$here/references/$f" ]] && ok "SKILL.md names $f, it is there" || bad "SKILL.md names $f, no such reference"; done \
   < <(grep -oE '`[a-z-]+\.md`' "$here/SKILL.md" | tr -d '`' | sort -u)
+all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all -le 70000 ]] && ok "all rule files together are $all of 70000 bytes" || bad "all rule files together are $all bytes, over 70000: a rule that a script enforces leaves"
+grep -oE '`[a-z-]+\.md`' "$here"/references/*.md -h | tr -d '`' | sort -u | while read -r f; do [[ -f "$here/references/$f" || "$f" =~ ^(learnings|tasks)\.md$ ]] || echo "$f"; done > "$T/gone"
+[[ -s "$T/gone" ]] && bad "references name files that are gone: $(tr '\n' ' ' < "$T/gone")" || ok "every reference named in a reference is there"
+for t_ in test_order.sh test_hook.sh; do [[ -f "$here/evals/$t_" ]] || { bad "$t_ is missing"; continue; }
+  out=$(bash "$here/evals/$t_" 2>&1) && ok "$t_: $(grep -E '^[0-9]+ checks' <<<"$out")" || { bad "$t_"; grep -A4 '^FAIL' <<<"$out"; }; done
 echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail
