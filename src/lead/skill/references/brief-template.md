@@ -22,7 +22,7 @@ Decisions for the user: <list, or "none">.
 ```text
 Repo: <path or remote>. Read CLAUDE.md and README.md first, then the document that owns your topic.
 The lead: <lead address> (its `ListAgents` name; a background subagent writes to `main`). Questions and reports go there by `SendMessage`.
-Load the skills <project skills>.
+Load first: <the skill of this kind of work, from the profile's skill map; one your session does not list is read as a file: <path>/SKILL.md>. Do not: <that row's "do not">.
 
 You run in your OWN worktree on branch <prefix>/<topic>. First step: <worktree init command, or "none">.
 Never touch the main checkout (<path>) or another worktree.
