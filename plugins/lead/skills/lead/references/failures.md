@@ -30,5 +30,11 @@ Only what the other files do not say. A flag of the tick has its answer in `chec
 | An end-to-end estimate was made from the cheapest stages (22 to 32 h against a measured 84 h) | a total is the sum of EVERY stage, from the end-to-end record |
 | An ask to the user stood under result tables and was not seen for an hour (2026-12-21) | `lead.py ask` in the turn the note arrives; it is the first paragraph of every reply |
 | Critic rounds ran as subagents and a `planned` row silenced the flag (2026-12-21) | each critic is its own session, started with the first workers (`critics.md`) |
+| The user opened a page and found in ten minutes: poor look, no motion, invented data, untested buttons; the briefs had asked for function and words, the pass mark measured neither (2026-12-24) | `roles.md`: owners, pass marks, first minute; `lead.py roles` |
+| A rehearsal got its places from another picture of the same thing and proved nothing (2026-12-24) | one line per input, all from one source, read by a second session before the start |
+| A run stopped after 85 minutes because the last step wanted another date form (2026-12-24) | late checks first, on the real strings |
+| The user was given a link that did not open for them, or words the page refuses (2026-12-24) | open it and type them yourself first, the way they will |
+| The user was asked for keys although their other product uploads from the signed-in page (2026-12-24) | look first how the existing product does it |
+| "$20" and "11 GB" were asked for as round figures; the list came to $1.20 and 2.4 GB (2026-12-24) | ask with the list, only what is needed |
 | The lead cured faults one case at a time for days (2026-12-24) | n of m first; the direction critic's table gives the order |
 | The lead did long work itself while the user talked to it (2026-12-24) | hand it on in the same turn; the lead stays free |

@@ -32,6 +32,8 @@ never read back by the lead. Commands (all print compact text):
                       shows it and flags LOOP END past the time. CRITIC / DIRECTION / PIPELINE / SPEED / QUALITY: in a loop
                       and whenever two or more workers run, until a running row with that key =1 and a session id stands
                       (critics.md)
+  roles RESULT KIND ROLE=ID ... | roles RESULT done | roles off REASON | roles   who owns each part of a result (references/roles.md);
+                      ROLE=none:REASON for one left empty on purpose. The tick flags ROLE for a part without an owner
   disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
                       `disk local:/ mini:/ pc:C:` sets the list, `disk` alone measures it now; the tick flags DISK
                       below the floor
@@ -849,6 +851,14 @@ def tick(sd, st, argv):
                               + (f"; {', '.join(why[:3])}" if why else "") + f"): start the {brief.lower()} SESSION now "
                               f"(critics.md \"{brief}\", class design), then `lead.py add <id> session=local_... "
                               f"status=running {key}=1 watch=none`; a subagent round or a planned row does not count")
+        # every part of a result has an owner (scenarios 73-75)
+        for name in st.get("results") or {}:
+            gaps = role_gaps(st, name)
+            if gaps:
+                glob_flag("ROLE", f"ROLE {name} ({st['results'][name]['kind']}): " + "; ".join(gaps) + " (roles.md)")
+        if workers >= 2 and not st.get("results") and not st.get("roles_off"):
+            glob_flag("ROLE", f"ROLE none ({workers} workers): name each result and who owns its parts, `lead.py roles <result> "
+                      "<kind> <role>=<id> ...` (roles.md), or `lead.py roles off \"<why>\"`")
         if st.get("decide"):
             lines.append(f"  waiting on the user: {len(st['decide'])}")
         for i, a in enumerate(st.get("ask") or [], 1):
@@ -874,6 +884,34 @@ def tick(sd, st, argv):
     if not flagged:
         print("nothing to act on: end the turn")
     return 1 if flagged else 0
+
+
+# ---------- the roles of a result (references/roles.md, whose table evals/test_scripts.sh compares with ROLES) ----------
+
+ROLES = {"page": "data function look motion words speed closed test", "film": "content look motion sound words format test",
+         "asset": "reference shape surface motion format speed test", "pipeline": "input steps refusals quality speed cost closed test",
+         "service": "data function refusals speed watch closed words test", "document": "facts structure words look test",
+         "research": "question sources method counter words test", "other": "test"}
+
+
+def role_gaps(st, name):
+    """What is wrong with the owners of a result: parts without one, a gone row, a tester who is a maker, a silent wait."""
+    res = st["results"][name]
+    owner, rows, out = res["roles"], st["rows"], []
+    empty = [x for x in ROLES[res["kind"]].split() if not owner.get(x) or owner[x] in ("none", "none:")]
+    if empty:
+        out.append("no owner for " + ", ".join(empty))
+    held = {x: o for x, o in owner.items() if o and not o.startswith("none")}
+    for x, o in held.items():
+        if o not in rows or rows[o].get("status") in ("dropped", "parked"):
+            out.append(f"{x}: {o} is " + (rows[o]["status"] if o in rows else "no row"))
+    made = [x for x, o in held.items() if x != "test" and o == held.get("test")]
+    if made:
+        out.append(f"the tester {held['test']} also makes {', '.join(made)}")
+    if any(rows.get(o, {}).get("status") not in (None, "planned") for o in held.values()):
+        out += [f"{x}: {o} waits without a reason in next=" for x, o in held.items()
+                if rows.get(o, {}).get("status") == "planned" and not rows[o].get("next")]
+    return out
 
 
 # ---------- the project's skill map (references/profile-template.md, "Skills for this project") ----------
@@ -1276,6 +1314,35 @@ def main(argv):
         vals["until"] = future_hhmm(vals["until"])
         st["loop"] = {"goal": goal, "since": hhmm(), **vals}; save(sd, st); event(sd, f"loop {st['loop']}")
         print(f"loop until {vals['until']}: {goal}"); return 0
+    if cmd == "roles":
+        res = st.setdefault("results", {})
+        if rest[:1] == ["off"]:
+            if len(rest) < 2:
+                print("roles off REASON: why this batch makes no result a user opens"); return 2
+            st["roles_off"] = " ".join(rest[1:]); save(sd, st); event(sd, f"roles off {st['roles_off']}")
+            print(f"roles off: {st['roles_off']}"); return 0
+        if len(rest) == 2 and rest[1] == "done":
+            gone = res.pop(rest[0], None)
+            if gone is None:
+                print(f"no result {rest[0]}"); return 2
+            save(sd, st); event(sd, f"roles {rest[0]} done {gone}")
+            print(f"{rest[0]} done"); return 0
+        if rest:
+            name, more = rest[0], rest[1:]
+            old = res.get(name)
+            kind = more.pop(0) if more and "=" not in more[0] else (old or {}).get("kind")
+            if kind not in ROLES or any("=" not in a for a in more):
+                print(f"roles RESULT KIND ROLE=ID ...: kind is one of {' '.join(ROLES)}; an empty role is ROLE=none:REASON"); return 2
+            res[name] = {"kind": kind, "roles": {**(old or {}).get("roles", {}), **dict(a.split("=", 1) for a in more)}}
+            st.pop("roles_off", None); save(sd, st); event(sd, f"roles {name} {res[name]}")
+        bad_ = 0
+        for name in ([rest[0]] if rest else res):
+            gaps = role_gaps(st, name); bad_ += bool(gaps)
+            print(f"{name} ({res[name]['kind']}): " + " ".join(f"{k}={v}" for k, v in res[name]["roles"].items())
+                  + (" | " + "; ".join(gaps) if gaps else " | every role has an owner"))
+        if not res:
+            print("no results" + (f", off: {st['roles_off']}" if st.get("roles_off") else ""))
+        return 1 if bad_ else 0
     if cmd == "disk":
         d = st.get("disk") or {}
         vols = [x for x in rest if not x.startswith("floor=")]
