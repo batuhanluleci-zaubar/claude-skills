@@ -21,7 +21,7 @@ machine), `box.sh` prints what is new since the reader's last round.
 
 ## Groups: above about eight workers
 
-The user wants more workers: open them, in groups by subject (4 to 6), each with a head, a worker who knows the subject and goes on working.
+The user wants more workers: open them (above the plan's pace: SKILL.md, with the number), in groups by subject (4 to 6), each with a head, a worker who knows the subject and goes on working.
 Write the table (group, head, members) into the common brief and set `head=` in each row's `next=`.
 
 - **The head decides for its group without asking**: order of work, the next piece for whoever is done, which trial is dropped, who helps whom,
