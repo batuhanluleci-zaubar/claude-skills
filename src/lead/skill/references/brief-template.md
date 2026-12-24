@@ -36,23 +36,22 @@ No workflows, sessions or reviewers of your own: the lead reviews. Subagents: <"
 
 Jobs: in the foreground, or `run_in_background` / a `Monitor` whose end re-invokes you, never a detached job you stop watching: nobody
 wakes a session whose turn ended on a job in `screen` / `nohup`. While a long job runs do the work that does not need its result;
-before a run over 10 minutes: one line per input (file, hash,
-made from what; all one source), the same start command as the real use, every LATE check (words, dates, names, lists, disk) run first on the real strings.
-Before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
+a run over 10 minutes starts only after
+`<order.py path> preflight <run>` says it may (one source, the real command, late checks first). Before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
 full command line (`pgrep -f`), match a NEW done line, label every timing with machine and busy state. Disk: no job that
 leaves less than <floor> free; delete your OWN finished outputs at the end, never another worker's.
 
 Report into the box, not by message (a message makes its reader re-read a whole conversation): `<box.sh path> put <NAME> "<what is true now, with its
 number> | <next step> | needs: nothing / yes to X / $N for X"`, one line per step, at most 250 characters, details in your document. The first one
-within five minutes: `ON IT`; then at least every <heartbeat, else 45> minutes while you work. The lead (or your head: <name>) reads every 30 minutes.
+within five minutes: `ON IT`; then at least every <heartbeat, else 45> minutes. What it prints is for you: changed rules, lines from colleagues and the lead.
 - A decision: write your default as "yes to X" and DO it; no answer is a yes. Never for money, deleting, privacy or what is reserved: go on with
   something else. Never ask the user.
-- `SendMessage` to <lead or head address> only when it cannot wait 30 minutes: a run would break, you stand still without a default
-  (`QUESTION FOR THE LEAD: <one decision>`, `BLOCKED`, `NEEDS_CONTEXT`), money or a machine is needed now, only the user can unblock you. At
-  most 8 lines, the question first. The address fails: find the lead with `ListAgents` and say which one was wrong.
-- To the colleague who owns a thing directly, once, with everything in it. No "received", no thanks, no copy to a third.
-- One turn, one piece. The closing text of a turn is one to three lines. Finished: the report in your document, the last line in the box with its
-  path, your jobs stopped.
+- To a colleague, a reader, a critic: `box.sh to <NAME> <YOU> "<line>"`, once, with everything in it. No "received", no thanks, no copy to a third.
+- `SendMessage`, to anybody, only when it cannot wait 30 minutes or wakes one who is idle. It starts `QUESTION`, `BLOCKED`, `MONEY`, `USER` or `READY`, at most 300
+  characters. The address fails: find the lead with `ListAgents` and say which one was wrong.
+- Finished with a piece: in the same turn `box.sh next <GROUP> <NAME> "<what is finished>"` and go on with what it prints. No free piece: the report in your
+  document, your jobs stopped, the turn ends.
+- What only one may use (<editor, shared project, folder>): `<claim.sh path> run <thing> -- <command>`.
 
 Never end a turn on a question, choices, buttons, "shall I ...", or an announcement without the action ("running the scores now").
 Work quietly: no narration, no recaps, no re-reading, independent commands in one message. Judge decks run once with 4 judges.
@@ -69,8 +68,7 @@ Final report (in your document, its status line also in the box), at most 15 lin
 ```text
 Task A, topic <topic>, branch <prefix>/<topic>. Builds on: <"main" or "merge <dep branch> first">. Base commit: <sha>.
 Goal: <one or two sentences, the outcome, not the steps>.
-Your roles in <result>: <look, motion>. The others: <function: P1, test: P4>; talk to them directly.
-The user's words: "<very good look>": against <named example>, <check, by whom>, fails when <number or observation>. <One line per quality word.>
+Order: <name> (<path of the card>: the user's words, who owns which part, the pass marks). Your parts: <look, motion>.
 Read first: <files, docs, earlier branches, issues>. Already exists: <what the lead found, so you do not rebuild it>.
 Scope: 1. <...>  2. <...>   Out of scope: <...>.
 Acceptance criteria (each checkable): <command or observation> gives <result>; <...>
@@ -84,7 +82,6 @@ ETA: <clock time>; timebox for a root-cause hunt: <minutes>. Logs of long jobs: 
 
 - Outcome over steps, unless a step is a known trap; name the traps: the flaky test, the global lock, the file another wave touches,
   the refuted idea.
-- A quality word of the user without its pass mark is a fault of the brief (`roles.md`).
 - One task, one branch, one owning doc, one session (a few hours). Bigger: split by layer or vertical slice.
 - Point to files and sections, never paste them; never secrets, tokens or personal data.
 
@@ -97,11 +94,11 @@ workers on this machine; the main lead starts no sessions here.
 Backlog of streams, in priority order (start the next unasked when one ends; run in parallel what is independent):
 1. <stream>: goal <...>; gate <command and result>; touches <paths>; base <sha>; merge rule <"merge to X after the gate" or "stop at gated">.
 
-Machine: reserve every heavy job through <slot script / `lead.py lock`> with owner and until=, free it at the end; never take another
+Machine: reserve every heavy job through <slot script / `claim.sh run`>; never take another
 project's slot. Disk and RAM floors as `machines.md`.
 
 To the main lead, nothing else: `ON IT` within five minutes; one line per stream end: `DONE|RED|BLOCKED <stream>: <numbers> |
-<branch/commit> | <next stream>`; `QUESTION FOR THE LEAD: <decision>. Default: <what you do>`, then do it. Your workers' questions come to
+<branch/commit> | <next stream>`; `QUESTION: <decision>. Default: <what you do>`, then do it. Your workers' questions come to
 you; forward only what you may not decide, with your default. Your own user is asked only for what is reserved on this machine
 (a permission prompt, an OS privacy grant, consent words, a sign-in): the main lead's relay is not that user's yes.
 ```

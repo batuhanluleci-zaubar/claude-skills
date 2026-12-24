@@ -31,11 +31,6 @@ two runs one class up (`lead.py pick <id> 1`, `set_session_model`); after a thir
 Verdicts: `lead.py review <id> spec=pass quality=pass`, then `lead.py set <id> status=gated gate="<command + exit code, CI run, post-codec
 row>" outcome=...`. A gate is the shipped measure (after compression, on the device, end to end), never a proxy.
 
-## Before the user sees it
-
-The first minute (`roles.md`, 4): their real data, the address opened by you, a fresh reader's five complaints cured or told with the link. A green gate
-does not replace it.
-
 ## The gate
 
 - The profile's gate: local check, CI on the pushed branch, or both in that order. Gate the integration branch, once per batch; worker

@@ -7,8 +7,13 @@
 #   box.sh put NAME "<line>"        write a line, the time in front (refused over 250 characters: details go in a document);
 #                                   the same line goes into the diary <box>/../diary.md, and the rules changed since NAME's last line are printed
 #   box.sh news "<rule, one line>"  a rule for everybody changed: each worker sees it at its next put, nobody sends a message
+#   box.sh to NAME ME "<line>"      a line for a colleague (or the lead's answer): NAME reads it at its next put
+#   box.sh mine NAME                NAME's unread lines, for a turn in which it writes none
+#   box.sh add GROUP "<piece> | <mark>"      a free piece at the end of the group's list, <box>/../lists/GROUP.md
+#   box.sh next GROUP NAME ["<what is finished>"]   takes the first free piece and prints it; with the text it first closes
+#                                   the piece NAME took last and reports it (without: that piece waits and stays NAME's)
 # <box> is $LEAD_BOX, else $LEAD_DIR/inbox, else .lead/inbox of the main checkout.
-set -u
+set -u; self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 if [[ -n "${LEAD_BOX:-}" ]]; then box="$LEAD_BOX"
 elif [[ -n "${LEAD_DIR:-}" ]]; then box="$LEAD_DIR/inbox"
 else
@@ -16,15 +21,38 @@ else
   box="$(dirname "$common")/.lead/inbox"
 fi
 mkdir -p "$box" && cd "$box" || exit 2
+named() { [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "box: a name is letters, digits, - and _"; exit 2; }; }
+short() { [[ ${#1} -le 250 ]] || { echo "box: ${#1} characters, at most 250; details go in your document"; exit 2; }; }
+mine() {   # NAME's unread lines from colleagues and the lead
+  local n o; n="$(cat "to/$1.md" 2>/dev/null | wc -l | tr -d ' ')"; o="$(cat "to/.read_$1" 2>/dev/null || echo 0)"
+  [[ "$n" -gt "$o" ]] && { echo "for you:"; sed -n "$((o + 1)),${n}p" "to/$1.md"; echo "$n" > "to/.read_$1"; }; return 0
+}
+if [[ "${1:-}" == to ]]; then
+  to="${2:?box.sh to NAME ME \"<line>\"}"; me="${3:?who writes}"; line="$(printf '%s' "${4:?the line}" | tr '\n' ' ')"; named "$to"; named "$me"; short "$line"
+  mkdir -p to; printf '%s %s | %s\n' "$(date +%H:%M)" "$me" "$line" >> "to/$to.md"; exit 0
+fi
+if [[ "${1:-}" == mine ]]; then named "${2:?box.sh mine NAME}"; mine "$2"; exit 0; fi
+if [[ "${1:-}" == add || "${1:-}" == next ]]; then
+  group="${2:?a group}"; named "$group"; mkdir -p ../lists; list="../lists/$group.md"; touch "$list"
+  if [[ "$1" == add ]]; then line="$(printf '%s' "${3:?\"<piece> | <mark>\"}" | tr '\n' ' ')"; printf -- '- [ ] %s\n' "$line" >> "$list"; exit 0; fi
+  me="${3:?who takes it}"; named "$me"
+  for _ in $(seq 50); do mkdir "$list.lock" 2>/dev/null && break; sleep 0.1; done          # two takers never get one piece
+  last=0; [[ -n "${4:-}" ]] && last="$(grep -nF -- "- [$me " "$list" | tail -1 | cut -d: -f1)"
+  awk -v me="$me" -v last="${last:-0}" -v t="$(date +%H:%M)" -v out="$list.new" '
+    NR == last { sub(/^- \[[^]]*\]/, "- [x " me " " t "]") }
+    !got && /^- \[ \] / { sub(/^- \[ \]/, "- [" me " " t "]"); got = $0 }
+    { print > out } END { print (got ? "yours: " substr(got, index(got, "]") + 2) : "no free piece: tell your head, then end your turn") }' "$list"
+  [[ -e "$list.new" ]] && mv "$list.new" "$list"; rmdir "$list.lock" 2>/dev/null
+  [[ -n "${4:-}" ]] && { LEAD_BOX="$PWD" "$self" put "$me" "$4"; exit $?; }
+  mine "$me"; exit 0
+fi
 if [[ "${1:-}" == put ]]; then
-  name="${2:?box.sh put NAME \"<line>\"}"; line="$(printf '%s' "${3:?box.sh put NAME \"<line>\"}" | tr '\n' ' ')"
-  [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "box: a name is letters, digits, - and _"; exit 2; }
-  [[ ${#line} -le 250 ]] || { echo "box: ${#line} characters, at most 250; details go in your document"; exit 2; }
+  name="${2:?box.sh put NAME \"<line>\"}"; line="$(printf '%s' "${3:?box.sh put NAME \"<line>\"}" | tr '\n' ' ')"; named "$name"; short "$line"
   printf '%s | %s\n' "$(date +%H:%M)" "$line" >> "$name.md"
   printf '%s %s | %s\n' "$(date '+%m-%d %H:%M')" "$name" "$line" >> ../diary.md
   all="$(cat ../news.md 2>/dev/null | wc -l | tr -d ' ')"; seen="$(cat ".news_$name" 2>/dev/null || echo "$all")"   # a new worker has just read the rules
   [[ "$all" -gt "$seen" ]] && { echo "changed since your last line:"; sed -n "$((seen + 1)),${all}p" ../news.md; }
-  echo "$all" > ".news_$name"; exit 0
+  echo "$all" > ".news_$name"; mine "$name"; exit 0
 fi
 if [[ "${1:-}" == news ]]; then
   rule="$(printf '%s' "${2:?box.sh news \"<rule, one line>\"}" | tr '\n' ' ')"
@@ -41,5 +69,10 @@ for f in "${files[@]}"; do
   [[ "$old" -gt "$now" ]] && old=0                       # the file was written anew
   [[ "$now" -gt "$old" ]] && sed -n "$((old + 1)),${now}p" "$f" | cut -c1-260 | sed "s/^/${f%.md}: /"
   [[ -n "$peek" ]] || echo "$now" > "$seen"
+done
+for f in to/*.md; do                                       # lines nobody has read: the reader is idle, a message wakes it
+  [[ -e "$f" && $# -eq 0 ]] || continue
+  m="$(basename "$f" .md)"; n="$(wc -l < "$f" | tr -d ' ')"; o="$(cat "to/.read_$m" 2>/dev/null || echo 0)"
+  [[ "$n" -gt "$o" && -n "$(find "$f" -mmin +30)" ]] && echo "! $m has not read $((n - o)) line(s) for 30 minutes: idle? wake it with one message"
 done
 exit 0
