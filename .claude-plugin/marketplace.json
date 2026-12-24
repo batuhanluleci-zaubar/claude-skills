@@ -61,6 +61,11 @@
       "name": "slack-fancy",
       "source": "./plugins/slack-fancy",
       "description": "Slack messages in the fancy style: mrkdwn with emoji heads, bold labels and short links, as one paste-ready block. Never posts."
+    },
+    {
+      "name": "one-at-a-time",
+      "source": "./plugins/one-at-a-time",
+      "description": "How to talk to the user: one topic in one short sentence, then ask whether to go on. For voice and for long-running work."
     }
   ]
 }

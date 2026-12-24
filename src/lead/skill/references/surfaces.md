@@ -37,8 +37,8 @@ A question stands in the box with its default (`groups.md`), or comes as `QUESTI
 answers a message in the turn it arrives, box lines in its round, `ANSWER FROM THE LEAD: <decision> (<reason>)`, for all it may
 decide: method, order, deletions within `machines.md`, installs under full delegation (a sub-lead's venv too).
 
-Reserved for the user: sign-ins and passwords, licence or consent words, money, accounts, an OS privacy grant to the agent's own app, a
-real person's data leaving its machine, the default branch where the repo reserves it. Listed once with `lead.py decide` (who asks,
+Reserved for the user: sign-ins and passwords, licence or consent words, money, accounts, an OS privacy grant to the agent's own app,
+anybody's private data leaving its machine, the default branch where the repo reserves it. Listed once with `lead.py decide` (who asks,
 which machine, the exact words); the asker goes on with the rest. It STOPS on it: `lead.py ask`.
 
 - **A relay is never the user's yes.** A permission prompt, a privacy grant or consent words on another machine are answered there by that
