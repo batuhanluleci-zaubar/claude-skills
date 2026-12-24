@@ -9,7 +9,7 @@ running row without `watch=` is refused. Without a declared job the tick still f
 directory is in the row's worktree (not the session's own helpers), a command line naming the worktree, a `screen`
 named after the row id or branch ("job alive (found: ...)").
 
-Thresholds (`SILENT_MIN` 45, `DIRTY_MIN` 60, `BIG_LINES` 100, `TRACKER_MIN` 120, `CRITIC_MIN` 120, `DIRECTION_MIN` 90, environment
+Thresholds (`SILENT_MIN` 45, `DIRTY_MIN` 60, `BIG_LINES` 100, `TRACKER_MIN` 120, `CRITIC_MIN` 120, `DIRECTION_MIN` 60, `IMPROVE_MIN` 240, environment
 variables) are policy [R], not calibrated. The tick logs every flag's rise and fall to `events.log` (`flag+ <row> <KIND>`,
 `flag- <row> <KIND>`): a flag that rises and clears with no lead action between is a false one; re-set a threshold from
 that count, with its date and n.
@@ -33,7 +33,7 @@ that count, with its date and n.
 | `TRACKER Nm` | a running task's tracker task has had no comment for 2 h: comment what is true now (step, number with its label, ETA after `date`), then `lead.py tracked ID` (`tracker.md`). |
 | `TRACKER no task` / `TRACKER still open` | create the missing task now and link it / comment the result and complete it, then `lead.py tracked ID closed` (`tracker.md`). |
 | `MODEL` | the session runs another model or effort than its row: fix the row or the session. |
-| `CRITIC none` / `DIRECTION none` | two or more workers (or a loop) run without the measurement / the direction critic SESSION: start it now ("Standing critics"); a row of that kind that is planned, has no session or is unknown to the app is named. `CRITIC <id> quiet Nm` / `DIRECTION <id> quiet Nm`: send it the newest results for a round. |
+| `CRITIC none` / `DIRECTION none` / `PIPELINE none` / `SPEED none` / `QUALITY none` | two or more workers (or a loop) run without that critic's SESSION: start it now ("Standing critics"); a row of that kind that is planned, has no session or is unknown to the app is named. `CRITIC <id> quiet Nm` / `DIRECTION <id> quiet Nm`: send it the newest results for a round. |
 | `PENDING STARTS` | a user turn: start them now, first thing (`lead.py started X session=...`). A notification turn: leave them queued and propose them as cards. |
 | `MACHINE host N % busy` | a declared machine has room: give it work in this turn ("Nothing stands still"). Held free on purpose (a timed run, its owner): `lead.py machines` without it, until then. |
 | `HANDOFF` | the plan is at 90 % or more and the files for the next account are missing or old: refresh both in this turn (`state.md`). |
@@ -133,24 +133,32 @@ decision list.
 
 ## Standing critics
 
-Every run with two or more workers, and every "run until the goal" run, has two critics beside the work for the whole
+Every run with two or more workers, and every "run until the goal" run, has five critics beside the work for the whole
 run, each as its OWN SESSION, class `design`, started in the same turn as the first workers:
 
 | Critic | Brief | Row | Round | Asks | Sends to |
 | --- | --- | --- | --- | --- | --- |
 | measurement | `brief-template.md` "Critic" | `critic=1` | every new result, at least every 2 h (`CRITIC_MIN`) | is the claim's number real (below) | the owning worker, with the lead's authority |
-| direction | `brief-template.md` "Direction critic" | `direction=1` | every 90 min (`DIRECTION_MIN`) | is each worker on the most valuable path toward the goal, with sound reasoning | the lead only, a ranked list |
+| direction | `brief-template.md` "Direction critic" | `direction=1` | every 60 min (`DIRECTION_MIN`) | is each worker on the most valuable path toward the goal, with sound reasoning; how does it work (hand steps, waiting, double work) | the lead only, a ranked list and keep / smaller / stop per worker |
+| pipeline | `brief-template.md` "Pipeline critic" | `pipeline=1` | one plan in 75 min, then when a full run stops or ends (`IMPROVE_MIN`) | what still needs a hand, where does it stop without need or go on without right, which check is missing | the lead, one document |
+| speed | `brief-template.md` "Speed critic" | `speed=1` | the same | where does the time go, what shortens the critical path, how do many run in series | the lead, one document |
+| quality | `brief-template.md` "Quality critic" | `quality=1` | the same | which few general changes make every result better; what do others do | the lead, one document |
 
-Record each `lead.py add <id> session=local_... status=running critic=1 watch=none` (or `direction=1`). A subagent
-round counts as neither. Where the surface cannot start a session (a turn begun by a notification or by another
+The last three (the owner, 2026-12-24: "always") criticise the PRODUCT, not the workers: read-only, each ends in a dated
+plan of at most two pages in the project's `docs/plans/` with a ranked table (finding, n of m cases, change, effort,
+risk, proof) and names at most three changes worth doing in this run. They build nothing before the lead's word. The
+lead rules on each item in the turn it arrives.
+
+Record each `lead.py add <id> session=local_... status=running critic=1 watch=none` (or its own key). A subagent
+round counts as none. Where the surface cannot start a session (a turn begun by a notification or by another
 session), `lead.py queue` it; the first user turn flushes it first. Where no turn can start any session (Remote Control
 refusals, a CLI with no session tools and no logged-in `claude`), they stay queued, the flags stay, and the one line
-that tells the user how to get real sessions names both critics. The tick's `CRITIC` / `DIRECTION` flag clears only
+that tells the user how to get real sessions names the critics. Each critic's flag on the tick clears only
 for a running row of that kind with a session id the app knows; a `planned` row, a row without a session, or a critic
-quiet past its threshold keeps it. Never silence a flag with a row: start the session. Neither critic produced the
+quiet past its threshold keeps it. Never silence a flag with a row: start the session. No critic produced the
 results it judges; each gets the artefacts (files, logs, diffs, numbers, transcripts), never the lead's explanation.
 
-**The direction critic** is read-only. Every 90 minutes it reads each worker's transcript (`list_events`,
+**The direction critic** is read-only. Every 60 minutes it reads each worker's transcript (`list_events`,
 `get_session`), branch and notes and asks, per worker: is this the most valuable path toward the goal; is the
 reasoning sound; is it stuck in small arms with no decision, looping, idle or past its ETA; does it duplicate another
 worker; does it spend effort on the wrong lever; does another worker's finding (a shared cause, a fix, a refuted idea)
