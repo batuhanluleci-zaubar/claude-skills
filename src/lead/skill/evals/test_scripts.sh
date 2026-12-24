@@ -209,6 +209,18 @@ $L add DR task=direction session=local_ddd status=running direction=1 watch=none
 out=$($L tick); nocheck "a running direction session clears DIRECTION (scenario 63)" "! DIRECTION" "$out"
 check "the direction session does not stand for the measurement critic (scenario 63)" "CRITIC none \(2 workers" "$out"
 out=$(DIRECTION_MIN=5 $L tick); check "DIRECTION_MIN flags a quiet direction critic" "DIRECTION DR quiet 1[0-9]m" "$out"
+# the improvement critics: pipeline, speed, quality (scenario 64), each its own flag
+out=$($L tick)
+for k in pipeline speed quality; do
+  F=$(echo $k | tr a-z A-Z)
+  check "two workers without a $k critic raise $F (scenario 64)" "$F none \(2 workers" "$out"
+  sess local_$k "$T/wt-b" 0 10 local_lead c-$k
+  $L add I$k task=$k session=local_$k status=running $k=1 watch=none class=design >/dev/null
+  out=$($L tick); nocheck "a running $k session clears $F (scenario 64)" "! $F" "$out"
+done
+check "critic rows are not counted as workers (scenario 64)" "CRITIC none \(2 workers" "$out"
+out=$(IMPROVE_MIN=5 $L tick); check "IMPROVE_MIN flags a quiet improvement critic" "SPEED Ispeed quiet 1[0-9]m" "$out"
+for k in pipeline speed quality; do $L set I$k status=dropped >/dev/null; done
 $L set DR status=dropped >/dev/null; $L set W1 status=dropped >/dev/null; $L set W2 status=dropped >/dev/null
 $L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null
 $L add B2 task=net session=local_bbb watch=none status=running >/dev/null

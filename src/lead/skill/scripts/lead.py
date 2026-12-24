@@ -9,7 +9,7 @@ never read back by the lead. Commands (all print compact text):
   add ID k=v ...      a task row. keys: task branch base wt (path or host:path) session model effort class machine
                       status eta (HH:MM or ISO; an HH:MM before now is tomorrow) paths (a,b) watch (log:PATH;proc:PATTERN;cmd:COMMAND, or none) wave next
                       tracker (the task's id in the tracker, e.g. an Asana gid: references/tracker.md) rounds outcome
-                      critic direction. A running row needs watch= (or watch=none).
+                      critic direction pipeline speed quality (the standing critics). A running row needs watch= (or watch=none).
   set ID k=v ...      update a row (status: planned running reported changes gated merged dropped parked; any other
                       value is refused - free text goes in next=). gated / merged need `review` of the branch tip and
                       gate=; force=REASON bypasses, logged
@@ -29,8 +29,8 @@ never read back by the lead. Commands (all print compact text):
                       opens with it
   done KIND N         remove entry N (1-based) from decide|backlog|ask
   loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
-                      shows it and flags LOOP END past the time. CRITIC / DIRECTION: in a loop and whenever two or
-                      more workers run, until a running critic=1 / direction=1 row with a session id stands each
+                      shows it and flags LOOP END past the time. CRITIC / DIRECTION / PIPELINE / SPEED / QUALITY: in a loop
+                      and whenever two or more workers run, until a running row with that key =1 and a session id stands
                       (checkpoint.md "Standing critics")
   disk [floor=GB] [HOST:PATH ...] | disk   the volumes of every machine that must keep `floor` GB free (default 50):
                       `disk local:/ mini:/ pc:C:` sets the list, `disk` alone measures it now; the tick flags DISK
@@ -68,7 +68,12 @@ DIRTY_MIN = int(os.environ.get("DIRTY_MIN", "60"))
 BIG_LINES = int(os.environ.get("BIG_LINES", "100"))
 TRACKER_MIN = int(os.environ.get("TRACKER_MIN", "120"))   # a running task's tracker comment may be this old (references/tracker.md)
 CRITIC_MIN = int(os.environ.get("CRITIC_MIN", "120"))     # a standing critic's round at least this often (checkpoint.md)
-DIRECTION_MIN = int(os.environ.get("DIRECTION_MIN", "90"))  # the direction critic's round at least this often
+DIRECTION_MIN = int(os.environ.get("DIRECTION_MIN", "60"))  # the direction critic's round at least this often
+IMPROVE_MIN = int(os.environ.get("IMPROVE_MIN", "240"))   # an improvement critic is woken at least this often
+# the standing critics: row key, tick flag, quiet threshold, the brief's name in brief-template.md
+CRITICS = (("critic", "CRITIC", CRITIC_MIN, "Critic"), ("direction", "DIRECTION", DIRECTION_MIN, "Direction critic"),
+           ("pipeline", "PIPELINE", IMPROVE_MIN, "Pipeline critic"), ("speed", "SPEED", IMPROVE_MIN, "Speed critic"),
+           ("quality", "QUALITY", IMPROVE_MIN, "Quality critic"))
 DISK_FLOOR_GB = 50                                        # free space every machine keeps (operator, 2026-12-12; machines.md)
 # Thresholds above are policy [R], not calibrated: the tick logs every flag's rise and fall (`flag+` / `flag-` in
 # events.log) so each one's precision can be measured and the number re-set with its date and n.
@@ -812,15 +817,14 @@ def tick(sd, st, argv):
             else:
                 lines.append(f"  loop until {lp.get('until', '?')}: {lp.get('goal', '')[:70]}"
                              + (f" | measure: {lp['measure'][:50]}" if lp.get("measure") else ""))
-        # two standing critic SESSIONS beside every run with two or more workers, and beside every loop (checkpoint.md):
-        # the measurement critic (critic=1) and the direction critic (direction=1). Each counts only as a running row
+        # the standing critic SESSIONS (CRITICS) beside every run with two or more workers, and beside every loop
+        # (checkpoint.md): each has its own row key and its own flag. Each counts only as a running row
         # with a session id the app knows; a planned row, a row without a session or a subagent round does not.
         is_on = lambda v, key: str(v.get(key, "")) in ("1", "true")
         workers = sum(1 for v in st["rows"].values() if v.get("status") == "running"
-                      and not is_on(v, "critic") and not is_on(v, "direction"))
+                      and not any(is_on(v, c[0]) for c in CRITICS))
         if lp or workers >= 2:
-            for key, flag, quiet_min, brief in (("critic", "CRITIC", CRITIC_MIN, "Critic"),
-                                                ("direction", "DIRECTION", DIRECTION_MIN, "Direction critic")):
+            for key, flag, quiet_min, brief in CRITICS:
                 live, why = [], []
                 for k, v in st["rows"].items():
                     if not is_on(v, key) or v.get("status") in ("merged", "dropped"):
@@ -914,7 +918,7 @@ def budget_lines(sd, st, lines, glob_flag):
 
 def row_line(rid, r):
     keys = ["task", "status", "branch", "base", "session", "class", "model", "effort", "rounds", "machine", "eta", "next",
-            "tracker", "reviewed", "gate", "merge", "outcome", "archived", "critic", "direction"]
+            "tracker", "reviewed", "gate", "merge", "outcome", "archived", "critic", "direction", "pipeline", "speed", "quality"]
     return f"{rid}: " + " ".join(f"{k}={r[k] if k != 'reviewed' else str(r[k])[:9]}" for k in keys if r.get(k))
 
 
