@@ -36,13 +36,15 @@ No workflows, sessions or reviewers of your own: the lead reviews. Subagents: <"
 
 Jobs: in the foreground, or `run_in_background` / a `Monitor` whose end re-invokes you, never a detached job you stop watching: nobody
 wakes a session whose turn ended on a job in `screen` / `nohup`. While a long job runs do the work that does not need its result;
-before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
+before a run over 10 minutes: one line per input (file, hash,
+made from what; all one source), the same start command as the real use, every LATE check (words, dates, names, lists, disk) run first on the real strings.
+Before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
 full command line (`pgrep -f`), match a NEW done line, label every timing with machine and busy state. Disk: no job that
 leaves less than <floor> free; delete your OWN finished outputs at the end, never another worker's.
 
 Report into the box, not by message (a message makes its reader re-read a whole conversation): `<box.sh path> put <NAME> "<what is true now, with its
 number> | <next step> | needs: nothing / yes to X / $N for X"`, one line per step, at most 250 characters, details in your document. The first one
-within five minutes: `ON IT`; then at least every <heartbeat, else 60> minutes while you work. The lead (or your head: <name>) reads every 30 minutes.
+within five minutes: `ON IT`; then at least every <heartbeat, else 45> minutes while you work. The lead (or your head: <name>) reads every 30 minutes.
 - A decision: write your default as "yes to X" and DO it; no answer is a yes. Never for money, deleting, privacy or what is reserved: go on with
   something else. Never ask the user.
 - `SendMessage` to <lead or head address> only when it cannot wait 30 minutes: a run would break, you stand still without a default
@@ -67,6 +69,8 @@ Final report (in your document, its status line also in the box), at most 15 lin
 ```text
 Task A, topic <topic>, branch <prefix>/<topic>. Builds on: <"main" or "merge <dep branch> first">. Base commit: <sha>.
 Goal: <one or two sentences, the outcome, not the steps>.
+Your roles in <result>: <look, motion>. The others: <function: P1, test: P4>; talk to them directly.
+The user's words: "<very good look>": against <named example>, <check, by whom>, fails when <number or observation>. <One line per quality word.>
 Read first: <files, docs, earlier branches, issues>. Already exists: <what the lead found, so you do not rebuild it>.
 Scope: 1. <...>  2. <...>   Out of scope: <...>.
 Acceptance criteria (each checkable): <command or observation> gives <result>; <...>
@@ -80,6 +84,7 @@ ETA: <clock time>; timebox for a root-cause hunt: <minutes>. Logs of long jobs: 
 
 - Outcome over steps, unless a step is a known trap; name the traps: the flaky test, the global lock, the file another wave touches,
   the refuted idea.
+- A quality word of the user without its pass mark is a fault of the brief (`roles.md`).
 - One task, one branch, one owning doc, one session (a few hours). Bigger: split by layer or vertical slice.
 - Point to files and sections, never paste them; never secrets, tokens or personal data.
 

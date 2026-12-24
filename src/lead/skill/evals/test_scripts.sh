@@ -374,6 +374,30 @@ nocheck "the lead of groups reads the heads only" "HAIR" "$("$B" put HAIR third;
 "$B" put ../x "y" >/dev/null; [[ $? == 2 ]] && ok "a name with a path is refused" || bad "a path was taken as a name"
 echo "09:00 | new file" > "$T/box/HAIR.md"; check "a file written anew is read from its start" "new file" "$("$B")"
 unset LEAD_BOX; check "the wake prompt reads the box, then the tick" "box.sh; python3 .*lead.py tick --dir .*answer the box" "$($L wake)"
+# the roles of a result (scenarios 73-75): an empty one, a gone row, a tester who is a maker, a silent wait
+R="python3 $S/lead.py --dir $T/roles/.lead"; mkdir -p "$T/roles"; $R init --repo "$T/roles" --lead "Lead [r]" >/dev/null
+$R add P1 task=build status=running watch=none >/dev/null; $R add P2 task=design status=running watch=none >/dev/null
+out=$($R tick); check "two workers and no result named raise ROLE (scenario 73)" "! ROLE none \(2 workers" "$out"
+out=$($R roles off "five loose bug fixes"); out=$($R tick); nocheck "roles off with a reason silences ROLE" "ROLE" "$out"
+check "roles off needs its reason" "^roles off REASON" "$($R roles off)"
+out=$($R roles panel page data=P1 function=P1 words=P1 speed=P1 closed=P1 test=P1)
+check "roles prints the empty ones (scenario 73)" "no owner for look, motion; the tester P1 also makes data, function" "$out"
+out=$($R tick); check "the tick flags look and motion without an owner (scenario 73)" "! ROLE panel \(page\): no owner for look, motion" "$out"
+$R add P3 task=test >/dev/null; $R roles panel look=P2 motion=none: test=P3 >/dev/null; out=$($R tick)
+check "none without a reason is an empty role" "no owner for motion" "$out"; check "a planned role waits without a reason (scenario 73)" "test: P3 waits without a reason" "$out"
+$R set P3 next="waits for P1: nothing to open before 15:00" >/dev/null; $R roles panel "motion=none:a printed sheet" >/dev/null
+out=$($R tick); nocheck "every role owned: ROLE is quiet" "ROLE" "$out"
+$R set P2 status=dropped >/dev/null; out=$($R tick); check "a dropped owner raises ROLE" "ROLE panel .*look: P2 is dropped" "$out"
+$R roles api service watch=P1 >/dev/null; check "a role called watch is a role" "watch=P1 \| no owner for data" "$($R roles api)"
+check "an unknown kind is refused" "kind is one of page film" "$($R roles x website look=P1)"
+$R roles api done >/dev/null; $R roles panel done >/dev/null; $R set P2 status=running >/dev/null; out=$($R tick); check "the next batch is asked again" "ROLE none" "$out"
+same=$(python3 - "$S" "$here/references/roles.md" <<'PY'
+import re, sys
+sys.path.insert(0, sys.argv[1]); import lead
+doc = {k: r.split(", and the roles")[0].split(", ") for k, r in re.findall(r"^\| (\w+) \| (.*) \|$", open(sys.argv[2]).read(), re.M) if k in lead.ROLES}
+print("same" if doc == {k: v.split() for k, v in lead.ROLES.items()} else doc)
+PY
+); check "roles.md and lead.py name the same roles" "^same$" "$same"
 # 70: what a lead loads stays small (bytes). SKILL.md is in the context of every call and comes back after each compaction, where Claude
 # Code keeps at most 5,000 tokens of a skill. Over a limit: shorten or move, do not raise it without a measured reason.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over its limit of $2: shorten it or move a part"; }

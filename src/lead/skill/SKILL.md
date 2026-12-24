@@ -6,7 +6,7 @@ description: "Run several independent tasks in parallel: wave plan, one worker p
 # Lead: many tasks, many workers, one owner
 
 **Purpose: the user's tasks finished as fast as they can be finished correctly.** You plan, brief, review, merge and
-report; workers write the code. A few tool calls: do it yourself.
+report; workers write the code. Three tool calls: do it yourself.
 
 It pays only for independent tasks. After intake run `waves.py`: verdict `serial` -> do the chain yourself or give it to one worker, and say so
 in one line. Steps that must land together are one task.
@@ -15,7 +15,7 @@ in one line. Steps that must land together are one task.
 
 | Step | Read in `references/` | Run in `scripts/` |
 | --- | --- | --- |
-| set up, intake, waves | `intake.md` (+ `machines.md` with more than one machine) | `preflight.sh`, `lead.py init`, `waves.py` |
+| set up, intake, waves | `intake.md`, `roles.md` (+ `machines.md` with more than one machine) | `preflight.sh`, `lead.py init`, `roles`, `waves.py` |
 | brief, start, message a worker | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
 | the five critics; the user asks for more checking | `critics.md` | `lead.py add ... critic=1`, `tick --all` |
 | another machine has its own lead | `machines.md` "Sub-leads" | one row per stream |
@@ -51,24 +51,27 @@ re-read briefs or ledgers for it.
 
 **Workers**
 - A report is a claim until you read the diff against the recorded base (never `HEAD~1`) and saw the gate: `lead.py review <id>`.
-  `gated` and `merged` are refused unless the reviewed tip is the branch tip and `gate=` names the check and its result.
+  `gated` and `merged` need a review of the tip and `gate=` with check and result.
 - A worker that stops, waits, asks or refuses is yours to restart in that turn: answer, re-brief, other work, or a fresh worker on its branch. None idles
   across two wakes; one with nothing usable after two rounds is stopped (a critic pauses).
-- Finished: close its row in that turn (`merged` / `dropped`); it stops its jobs. Never archive a worker's session
-  or remove the worktree of a session that is not archived; `CLEANUP` on the tick says when.
-- Every brief names the skill to load first, from the profile's "Skills for this project", never from memory. No map: make it before the first
+- **Every part of a result has an owner before the brief** (`roles.md`, `lead.py roles`): a page needs data, function, look, motion, words, speed,
+  closed data and a tester who made none of it. An empty one: its reason. Roles that share no file start together.
+- **The user's quality words are pass marks**: each gets a named comparison and a check that can fail. Before they see a result a fresh reader
+  opens it as they would. A fault they name: which other results have it? Close them all.
+- Finished: close its row in that turn (`merged` / `dropped`); it stops its jobs. Never archive a worker's
+  session; its worktree goes only after `CLEANUP` on the tick.
+- Every brief names the skill to load first, from the profile's "Skills for this project". No map: make it before the first
   brief; a new or renamed skill gets its row in the same turn.
 - **Five critics, each its own SESSION, never a subagent**, start with the first workers, in every run with two or
   more and every "until the goal" run: measurement, direction, pipeline, speed, quality (`critics.md`).
-- **Cure the general way.** Before a fault is worked on: on how many of all cases does it stand (n of m looked at)? Under half:
-  noted, not cured by hand. A cure is automatic in the run, and the run measures it.
+- **Cure the general way.** Before a fault is worked on: how many of all cases have it (n of m looked at)? Under half:
+  noted, not cured, unless the user named it. A cure is automatic in the run, which measures it.
 
 **Machines**
 - Every machine keeps its disk floor (50 GB unless the profile says more): on `DISK` free the space in that turn, unasked; no job starts
   that would push a volume under it. Free RAM is read before every heavy job; an idle editor or DCC app of ours is closed
   (`machines.md`: unsaved work first).
-- A GPU or device timing on a shared machine holds a slot (`lead.py lock`) and names machine and busy state; jobs are found by full
-  command line, wait loops match a NEW done line.
+- A GPU or device timing on a shared machine holds a slot (`lead.py lock`) and names machine and load.
 - The default branch moves only on a device-tested build of the integrated tree, where a device exists.
 
 **Tracker**, unasked: new work gets its task in the turn it opens, a comment in the wake that changed it (none older than 2 h), `completed`
@@ -86,12 +89,11 @@ when its row closes. In other people's projects creating is asked once.
 - **Never read an image, screenshot or video frame**: a `read`-class subagent looks and returns one verdict line.
 - **Model and effort in every start call**, by class (`lead.py pick`): read haiku/low, docs sonnet/low, code sonnet/medium, multi
   opus/medium, design and critics strongest/high. A failed review: one class up. "Unlimited" never lifts the pick; a start above it
-  needs `why=`. Yourself (`set_session_model`, else ask): strongest to plan, opus/medium to lead,
-  sonnet/medium to watch long runs.
+  needs `why=`. You: `intake.md`.
 - **The plan's weekly limit** (`get_usage`) is read at intake and every few hours, `lead.py usage PCT`. More used per day than (100 - used) / days
-  left: no new workers, the lowest streams pause, class and effort go down; tell the user once, with numbers. The
-  hand-over to another account is written by 80 %, fresh from 90 %, final at 97 % or two points before the figure the user names (`state.md`).
-- No polling, no sleeps, no stacked watchers; a non-final notification gets no call.
+  left: no new workers, the lowest streams pause, class and effort go down; tell the user: number, pace, new date. The
+  hand-over to another account is written by 80 % (`state.md`).
+- No polling, sleeps or stacked watchers; a non-final notification gets no call.
 
 ## The loop
 
@@ -117,11 +119,10 @@ when its row closes. In other people's projects creating is asked once.
 - **A box, not messages.** Workers write ONE line per step into `.lead/inbox/<NAME>.md`, the first within five minutes: `ON IT`. You read what is
   new every 30 minutes and answer in one go. A message only for what cannot wait for that round. No answer is a yes to the worker's own default,
   never for money, deleting, privacy or what is reserved. Colleagues write to each other.
-- **Above about eight workers: groups, each with a head** who decides for it, answers its questions and writes one line for it. More workers are
-  opened this way. You read the heads.
+- **Above about eight workers: groups, each with a head** who decides for it, answers its questions and writes one line for it. You read the heads.
 - Nothing goes to the user except what is reserved: sign-ins, licence or consent words, money, an OS privacy grant, a real person's data leaving its
-  machine. The rest you answer: box lines in your round, a message in its turn.
-- Every brief carries your address (first line of `ListAgents`) and the box's path. No `ON IT` at the next round: a message. Two rounds without a line and
+  machine. The rest you answer.
+- No `ON IT` at the next round: a message. Two rounds without a line and
   without a live job: ask once, then replace the worker on the same branch.
 
 ## Changing this skill
