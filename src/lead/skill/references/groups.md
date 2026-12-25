@@ -1,8 +1,5 @@
 # Box, lists, claims, groups
 
-Every message wakes its reader, and a wake re-reads that reader's whole conversation: most of a run's cost. More workers and better control
-come from fewer messages, not from fewer workers.
-
 ## The box (`scripts/box.sh`, over `ssh` from another machine)
 
 | Command | What it does |
@@ -18,7 +15,6 @@ come from fewer messages, not from fewer workers.
   one that is idle.
 - **No answer is a yes** to the worker's own default. Never for money, deleting, privacy, or what the user or the repo reserved: there it waits.
   Another worker's outputs: the lead decides by `machines.md`, after asking their owner.
-- **Straight to the colleague** who owns the thing, once, with everything in it: not by way of the lead, no thanks, no copy.
 
 ## When the lead is silent
 
@@ -45,12 +41,9 @@ the subject and goes on working. An order of three or more sessions is its own g
 
 - **The head decides without asking**: order of work, the next pieces, dropped trials, who helps whom, disagreements inside, its card's pass marks. It takes to
   the lead: money, deleting, privacy, a machine for more than an hour, the version about to run, another group that says no.
-- Members write their own lines; the head reads them and writes ONE for the group every 30 minutes. The lead reads a member only when a head points to it.
-  The tick covers every row.
-- **More hands**: background subagents (reading, counting, a test, code in its own worktree), narrow brief, cheap model.
+- Members write their own lines; the head reads them and writes ONE for the group every 30 minutes.
 - **Reviews are the narrow place**: the code reader reads what goes into a running version itself, the rest by subagents in parallel. The lead still sees the
   diff and the gate before a merge.
 - **Life**: a session past its third compaction hands over to a fresh one on its branch, between two pieces; the lead too, at the user's next turn.
 - No `ON IT` at the next round: a message. Two rounds without a line and without a live job: ask once, then a fresh worker on the same branch (a head: a member).
-- The critics are a group of their own; no critic heads those it judges.
 - **Is it working?** Finished pieces, wakes and tokens (`usage.py`) per hour, before and after a change.

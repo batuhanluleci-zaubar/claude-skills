@@ -44,8 +44,7 @@ Every number by `critics.md`; the code behind it, not its comment.
 
 Before a wake's turn ends:
 
-1. **Who stands still?** `idle.py`: each `! IDLE` gets a real piece now, each `! EMPTY` machine a job, `! LIST` more pieces, `! DEPUTY` a deputy; closed ones go into `.lead/idle-ignore`. A job's start message names
-   a second piece that needs no machine.
+1. **Who stands still?** `idle.py`: each `! IDLE` gets a real piece now, each `! EMPTY` machine a job, `! LIST` more pieces, `! DEPUTY` a deputy; closed ones go into `.lead/idle-ignore`.
 2. **Which machine is free?** **A full line is not a busy machine**: cores, RAM, swap and GPU of all count. Longest unattended run first: suites, builds, renders. One-core jobs hold all
    places while cores idle: more places, gated by RAM, swap and CPU, with an end date. One machine over its cores: the next jobs go to
    an idle one (private data stays). A job on an older commit is stopped by its owner. Each machine has a written line of work for hours.

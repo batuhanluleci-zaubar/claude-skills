@@ -52,10 +52,10 @@ out=$($L init --repo "$T/main" --lead "Lead [x1]" --budget 100 --cap 3); check "
 check "init says that the project has no skill map (scenario 67)" "^SKILLS no map: run .lead.py skills.$" "$out"
 check "init git-excludes .lead/" ".lead/" "$(cat .git/info/exclude)"
 $L lead local_lead >/dev/null
-out=$($L add E task=x branch=feature/e status=running 2>&1); check "a running row without watch= is refused" "refused: a running row needs watch=" "$out"
+out=$($L add E task=x branch=feature/e then="none: test" status=running 2>&1); check "a running row without watch= is refused" "refused: a running row needs watch=" "$out"
 check "the refused add leaves no row" "^$" "$($L show | grep '^E:')"
-$L add A task=probe branch=feature/a base="$base" wt="$T/wt-a" session=local_aaa class=code paths=src/a "watch=log:$T/train.log;proc:sleep 4242" status=running >/dev/null
-$L add B task=net branch=feature/b base="$base" wt="$T/wt-b" session=local_bbb class=multi paths=src/b "watch=proc:no-such-job-xyz" eta=2000-01-01T00:00 status=running >/dev/null
+$L add A task=probe branch=feature/a base="$base" wt="$T/wt-a" session=local_aaa class=code paths=src/a "watch=log:$T/train.log;proc:sleep 4242" then="none: test" status=running >/dev/null
+$L add B task=net branch=feature/b base="$base" wt="$T/wt-b" session=local_bbb class=multi paths=src/b "watch=proc:no-such-job-xyz" eta=2000-01-01T00:00 then="none: test" status=running >/dev/null
 check "add fills model from class" "model=claude-sonnet-5-5 effort=medium" "$($L show)"
 out=$($L tick); rc=$?
 check "tick exit 1 when flagged" "^tick .* 2 active" "$out"; [[ $rc == 1 ]] && ok "tick exit code 1" || bad "tick exit code $rc"
@@ -92,7 +92,7 @@ out=$($L tick); nocheck "docs-only growth is not BIG" "BIG" "$out"; check "docs 
 (cd "$T/wt-a" && mkdir -p Shaders && seq 1 60 > Shaders/splat.usf && g add . && g commit -m "a: shader" && g push)
 out=$($L tick); check "a risk path weighs 2 (60 shader lines -> BIG)" "BIG 120 unread weighted lines since review \(top Shaders/splat.usf 120" "$out"
 g worktree add -b feature/d "$T/wt-d" "$base"; (cd "$T/wt-d" && seq 1 900 > big.cpp && g add . && g commit -m big && g push -u origin feature/d)
-$L add D task=big branch=feature/d base="$base" wt="$T/wt-d" watch=none status=running >/dev/null
+$L add D task=big branch=feature/d base="$base" wt="$T/wt-d" watch=none then="none: test" status=running >/dev/null
 out=$($L tick); check "BIG on a row's first tick (900 lines landed before it)" "BIG 900 unread weighted lines since base \(top big.cpp" "$out"
 
 # review gate (critic #1): gated / merged need a review of the current tip and gate=
@@ -103,11 +103,11 @@ out=$($L set D status=merged 2>&1); check "merged refused without gate=" "refuse
 (cd "$T/wt-d" && echo more >> big.cpp && g commit -am more && g push)
 out=$($L tick); check "UNREVIEWED when the tip moves after the review (scenario 39)" "UNREVIEWED \+1 commits after the review" "$out"
 out=$($L set D status=merged gate="ci green" 2>&1); check "merged refused when the tip is past the review" "refused: the branch tip [0-9a-f]{9} is not the reviewed" "$out"
-$L review D >/dev/null; out=$($L set D status=merged gate="ci 12 green" merge=abc 2>&1)
+$L review D >/dev/null; out=$($L set D status=merged gate="ci 12 green" merge=abc on=live 2>&1)
 check "merged with a reviewed tip and a gate" "D: .*status=merged.*gate=ci 12 green" "$out"
 out=$($L set B status=merged force="hotfix, read by the user" 2>&1); check "force= bypasses the gate" "B: .*status=merged" "$out"
 check "force is logged" "force B status=merged without the review gate: hotfix" "$(cat .lead/events.log)"
-$L set B status=running >/dev/null
+$L set B then="none: test" status=running >/dev/null
 
 # status values (critic #12)
 out=$($L set A status="merged abc; idle" 2>&1); check "an unknown status is refused (scenario 41)" "refused: unknown status" "$out"
@@ -123,7 +123,7 @@ g worktree add -b feature/l "$T/wt-l" "$base"
 sess local_lll "$T/wt-l" 0 50 local_lead c-l; mkdir -p "$T/proj/$(munge "$T/wt-l")"
 echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Training started in screen -dmS fit (ETA 3 h). Will report when done."}]}}' > "$T/proj/$(munge "$T/wt-l")/c-l.jsonl"
 (cd "$T/wt-l" && exec sleep 4343) & lj=$!; jobs_+=($lj)
-$L add LJ task=train branch=feature/l base="$base" wt="$T/wt-l" session=local_lll watch=none status=running >/dev/null
+$L add LJ task=train branch=feature/l base="$base" wt="$T/wt-l" session=local_lll watch=none then="none: test" status=running >/dev/null
 out=$($L tick --all); check "a process inside the worktree counts as the row's job (scenario 22)" "LJ train .*job alive \(found: sleep" "$out"
 nocheck "no IDLE or SILENT while that job lives" "LJ train.*(IDLE|SILENT)" "$(echo "$out" | tr '\n' ' ' | sed 's/! /\n! /g' | grep 'LJ train')"
 kill $lj; wait $lj 2>/dev/null
@@ -144,7 +144,7 @@ $L queue C "notification turn" >/dev/null; $L backlog "C2: follow-up from A" >/d
 out=$($L tick); check "PENDING STARTS listed (scenarios 24, 59)" "PENDING STARTS C\(notification turn\)" "$out"
 check "CAPACITY with backlog (scenario 17)" "CAPACITY 2/3 running" "$out"
 out=$($L started C session=local_ccc 2>&1); check "started without watch= is refused" "refused: a running row needs watch=" "$out"
-$L started C session=local_ccc watch=none >/dev/null; out=$($L tick)
+$L started C session=local_ccc watch=none then="none: test" >/dev/null; out=$($L tick)
 nocheck "started clears the queue" "PENDING STARTS" "$out"
 
 # the tracker (references/tracker.md): a running task with a tracker id and no comment for a day is flagged; `tracked` clears it
@@ -160,7 +160,7 @@ check "show carries the tracker id" "A: .*tracker=1201" "$($L show)"
 sess local_uuu "$T/wt-a" 0 30 local_oldlead c-u
 sess local_zzz "$T/wt-a" 0 30 local_lead c-z; sed -i.bak 's/"turnOpenAt"/"isArchived":true,"turnOpenAt"/' "$T/sess/u/o/local_zzz.json"
 for x in U:local_uuu Z:local_zzz G:local_gone; do $L add "${x%%:*}" task=old session="${x#*:}" status=merged >/dev/null; done
-$L review A >/dev/null; $L set A status=merged gate="ok" >/dev/null; $L set B status=merged force=test >/dev/null; $L set C status=merged >/dev/null
+$L review A >/dev/null; $L set A status=merged gate="ok" on=live >/dev/null; $L set B status=merged force=test >/dev/null; $L set C status=merged >/dev/null
 $L done backlog 1 >/dev/null
 out=$($L tick); nocheck "no ARCHIVE flag: a merged worker's live session stays open (scenario 37)" "ARCHIVE" "$out"
 check "CLEANUP for a session the user archived or that is gone (scenario 37)" "CLEANUP .*Z" "$out"
@@ -192,7 +192,7 @@ $L budget ack >/dev/null; out=$($L tick); nocheck "token budget ack silences BUD
 
 # a standing critic SESSION beside every run with two or more workers (scenario 62): a planned row, a row without a
 # session or a subagent's id does not clear CRITIC
-$L add W1 task=x status=running watch=none >/dev/null; $L add W2 task=y status=running watch=none >/dev/null
+$L add W1 task=x then="none: test" status=running watch=none >/dev/null; $L add W2 task=y then="none: test" status=running watch=none >/dev/null
 out=$($L tick); check "two workers without a critic session raise CRITIC (scenario 62)" "CRITIC none \(2 workers" "$out"
 $L add CP task=critic status=planned critic=1 class=design >/dev/null
 out=$($L tick); check "a planned critic row keeps CRITIC (scenario 62)" "CRITIC none \(2 workers; CP planned" "$out"
@@ -226,7 +226,7 @@ out=$(IMPROVE_MIN=5 $L tick); check "IMPROVE_MIN flags a quiet improvement criti
 for k in pipeline speed quality; do $L set I$k status=dropped >/dev/null; done
 $L set DR status=dropped >/dev/null; $L set W1 status=dropped >/dev/null; $L set W2 status=dropped >/dev/null
 $L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null
-$L add B2 task=net session=local_bbb watch=none status=running >/dev/null
+$L add B2 task=net session=local_bbb watch=none then="none: test" status=running >/dev/null
 out=$($L tick); check "loop shown with its end (scenario 38)" "loop until [0-9-]+T23:59:00: 60-s take <= 2 h" "$out"
 check "CRITIC flag in a loop without a critic (scenario 38)" "CRITIC none" "$out"
 sess local_kkk "$T/wt-b" 0 10 local_lead c-k
@@ -240,7 +240,7 @@ out=$($L tick); nocheck "an HH:MM end before now means tomorrow" "LOOP END" "$ou
 $L lock mini owner=K until=$h >/dev/null; out=$($L tick); nocheck "a lock until an HH:MM before now runs until tomorrow" "lock mini.*OVERDUE" "$out"
 $L lock pc owner=K until=2000-01-01T00:00 >/dev/null; out=$($L tick); check "lock OVERDUE past its end" "lock pc: K .*OVERDUE" "$out"
 $L unlock mini >/dev/null; $L unlock pc >/dev/null
-$L add EH task=x status=running watch=none eta=$h >/dev/null; out=$($L tick); nocheck "a row eta= at an HH:MM before now is tomorrow's" "ETA .* passed" "$out"
+$L add EH task=x then="none: test" status=running watch=none eta=$h >/dev/null; out=$($L tick); nocheck "a row eta= at an HH:MM before now is tomorrow's" "ETA .* passed" "$out"
 check "the eta HH:MM is stored as ISO" "EH: .*eta=20[0-9]{2}-[0-9]{2}-[0-9]{2}T$h" "$($L show)"
 $L set EH eta=2000-01-01T00:00 >/dev/null; out=$($L tick); check "the same row flags a past ISO eta" "ETA 2000-01-01T00:00 passed" "$out"
 $L set EH status=dropped >/dev/null
@@ -267,6 +267,30 @@ check "waves.py prints model and effort per task (scenario 25)" "A .*model claud
 check "waves.py verdict" "Verdict: parallel" "$w"
 w=$(printf '{"tasks":[{"id":"A","paths":["src/net"]},{"id":"B","paths":["src/net"]},{"id":"C","paths":["src/net"]}]}' | python3 "$S/waves.py")
 check "three tasks on one path: serial (scenario 2)" "Verdict: serial" "$w"
+w=$(printf '{"tasks":[{"id":"A","paths":["src/cut"],"subject":"hair"},{"id":"B","paths":["src/sim"],"subject":"hair"}]}' | python3 "$S/waves.py")
+check "one coupled subject is no fan-out, whatever the paths" "one coupled subject, hair.*" "$w"; check "it is one worker's" "Verdict: serial" "$w"
+
+# the next two pieces, the yes that is not on, the low-risk lane, the whole way (scenarios 84, 86), in a state of their own
+N="python3 $S/lead.py --dir $T/next"; $N init --repo "$T/main" --lead N >/dev/null
+out=$($N add P task=x watch=none status=running 2>&1); check "a worker without its next pieces is refused" "refused: a running row needs its next two pieces" "$out"
+out=$($N add P task=x watch=none status=running then="tests | docs" 2>&1); check "one of the two needs no machine, and says so" "refused: .*free: <piece" "$out"
+$N add P task=x watch=none status=planned then="tests | free: docs" >/dev/null; out=$($N started P 2>&1); check "both written: it starts" "P: .*status=running.*then=tests . free: docs" "$out"
+g worktree add -b feature/doc "$T/wt-doc" "$base"; (cd "$T/wt-doc" && echo x > a.md && g add . && g commit -m doc && g push -u origin feature/doc)
+g worktree add -b feature/risk "$T/wt-risk" "$base"; (cd "$T/wt-risk" && echo x > a.metal && echo y > b.py && g add . && g commit -m risk && g push -u origin feature/risk)
+for x in doc risk; do $N add $x task=$x branch=feature/$x base="$base" status=reported >/dev/null; done
+$N review risk >/dev/null; out=$($N set risk status=gated gate="run.log exit 0" 2>&1); check "a yes without an owner and an hour is refused (scenario 84)" "refused: gated needs on=" "$out"
+out=$($N set risk status=gated gate="run.log exit 0" on=live 2>&1); check "what is not in cannot be live (scenario 84)" "refused: on= is OWNER@HH:MM" "$out"
+$N set risk status=gated gate="run.log exit 0" on=BOB@$(date -v+1H +%H:%M 2>/dev/null || date -d "+1 hour" +%H:%M) >/dev/null; out=$($N tick); check "the tick lists the yes that is not on (scenario 84)" "yes, not on: risk \(BOB [0-9:]{5}\)" "$out"; nocheck "no flag before its hour" "NOT ON" "$out"
+$N set risk status=merged on=BOB@2000-01-01T10:00 >/dev/null; check "past its hour it is flagged, merged or not (scenario 84)" "! NOT ON risk \(BOB, due 10:00\)" "$($N tick)"
+$N set risk on=live >/dev/null; nocheck "live ends it" "NOT ON|not on" "$($N tick)"
+$N set risk status=reported reviewed= >/dev/null; out=$($N set risk status=merged gate="run.log exit 0" lane="low: off by X" 2>&1); check "a risk path is no low-risk lane (scenario 84)" "refused: not the low-risk lane \(a.metal\)" "$out"
+out=$($N set risk status=merged gate="run.log exit 0" lane="low: docs" 2>&1); check "code that calls itself docs neither" "not the low-risk lane \(a.metal, b.py\)" "$out"
+out=$($N set doc status=merged lane="low: docs" on="none: text" 2>&1); check "the lane still wants a green gate" "refused: merged needs gate=" "$out"
+$N set doc status=merged gate="links.log exit 0" lane="low: docs" on="none: text" >/dev/null; check "docs go in and are read afterwards (scenario 84)" "still to read: doc$" "$($N tick)"
+$N review doc >/dev/null; nocheck "read is read" "still to read" "$($N tick)"
+out=$($N whole 9/3 2>&1); code_=$?; [[ $code_ == 2 ]] && ok "9 of 3 is no count" || bad "9 of 3 is no count"
+$N whole 1/20 "photo to film" >/dev/null; check "the tick shows the whole way (scenario 86)" "whole way without a hand: 1 of 20, counted 0m ago \(photo to film\)" "$($N tick)"
+
 # disk floor (scenario 47): volumes per host, a flag under the floor, drive letters through PowerShell, a dead host is no flag
 mkdir -p "$T/bin"; cat > "$T/bin/ssh" <<'EOF'
 #!/bin/bash
@@ -293,7 +317,7 @@ nocheck "no MACHINE flag for a dead host" "! MACHINE gone" "$out"
 $L machines idle=0 >/dev/null 2>&1; out=$(PATH="$T/bin:$PATH" $L tick); nocheck "no MACHINE flag above the limit" "! MACHINE" "$out"
 $L machines off >/dev/null; nocheck "machines off" "machines busy|! MACHINE" "$($L tick)"
 git -C "$T/main" worktree add -q -b feature/w "$T/wt-w" "$base" 2>/dev/null; sess local_www "$T/wt-w" 0 10 local_lead c-w
-$L add W task=suite branch=feature/w base="$base" wt="$T/wt-w" session=local_www class=code paths=src/w "watch=proc:sleep 4242" status=running >/dev/null
+$L add W task=suite branch=feature/w base="$base" wt="$T/wt-w" session=local_www class=code paths=src/w "watch=proc:sleep 4242" then="none: test" status=running >/dev/null
 out=$($L tick --all); check "a worker idle beside its running job is flagged" "WAITING its job runs without it" "$out"
 $L set W second=docs >/dev/null; nocheck "a second task clears WAITING" "WAITING" "$($L tick --all)"
 
@@ -305,7 +329,7 @@ echo h > "$T/main/.lead/HANDOFF.md"; echo p > "$T/main/.lead/RESUME_PROMPT.md"; 
 touch -t "$(ago 2H +%Y%m%d%H%M)" "$T/main/.lead/RESUME_PROMPT.md"; check "an old prompt is flagged" "! HANDOFF .*write RESUME_PROMPT.md in" "$($L tick)"
 
 # the tracker is kept by the lead itself (scenario 55)
-$L add TX task=x branch=feature/w base="$base" wt="$T/wt-w" class=code paths=src/x watch=none status=running >/dev/null
+$L add TX task=x branch=feature/w base="$base" wt="$T/wt-w" class=code paths=src/x watch=none then="none: test" status=running >/dev/null
 $L add TOLD task=old tracker=900 status=dropped >/dev/null
 nocheck "no missing-task flag without a tracker project" "TRACKER no task|TRACKER still open" "$($L tick --all)"
 $L tracker 555 >/dev/null; out=$($L tick --all)
@@ -315,7 +339,7 @@ $L set TX tracker=777 >/dev/null; out=$($L tick --all); nocheck "the linked row 
 $L tracked TX closed >/dev/null; [[ $? == 2 ]] && ok "an open row's task is not closed" || bad "an open row's task was closed"
 $L set TX status=merged force=test >/dev/null; check "a merged row's open task is flagged" "! TRACKER still open for closed rows TX\(777\)" "$($L tick --all)"
 $L tracked TX closed >/dev/null; nocheck "closed clears it" "TRACKER still open" "$($L tick --all)"
-$L add TN task=n tracker=none watch=none status=running since=1 >/dev/null; nocheck "tracker=none opts a row out" "TRACKER .*(TN|none)" "$($L tick --all)"
+$L add TN task=n tracker=none watch=none then="none: test" status=running since=1 >/dev/null; nocheck "tracker=none opts a row out" "TRACKER .*(TN|none)" "$($L tick --all)"
 $L tracker none >/dev/null; $L set TN status=dropped >/dev/null
 # a worker stopped until the user answers leads every reply until it is answered (scenario 61)
 $L ask 'stefan-runpod waits: user must type "onaylıyorum" in that session' >/dev/null

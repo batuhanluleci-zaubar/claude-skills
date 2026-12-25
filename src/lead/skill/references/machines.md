@@ -28,6 +28,9 @@ Reached over Remote Control; the main lead cannot start sessions there.
 Per machine, measured now: `min(cores / 3, free disk / per-worktree cost, its own cap)` building workers; docs and research workers do
 not count. Mind global locks, shared quotas and other leads' workers.
 
+**An express place** in every slot script: a job that declares at most 3 minutes and its RAM starts beside the full places, and is stopped past them. A limit
+set by hand carries its end and warns before it.
+
 ## Disk floor: 50 GB free on every machine, always
 
 A higher floor in the profile or the user's memory wins (`lead.py disk ... floor=`). Set the volumes once:

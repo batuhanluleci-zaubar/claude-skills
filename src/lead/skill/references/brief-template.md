@@ -37,7 +37,7 @@ No workflows, sessions or reviewers of your own: the lead reviews. Subagents: in
 Jobs: in the foreground, or `run_in_background` / a `Monitor` whose end re-invokes you, never a detached job you stop watching: nobody
 wakes a session whose turn ended on a job in `screen` / `nohup`. While a long job runs do the work that does not need its result;
 a run over 10 minutes starts only after
-`<order.py path> preflight <run>` says it may (one source, the real command, late checks first). Before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
+`<order.py path> preflight <run>` says it may (its last step: `order.py end <run>`; each fall back at once: `order.py fell`). Before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
 full command line (`pgrep -f`), match a NEW done line, label every timing with machine and busy state. Disk: no job that
 leaves less than <floor> free; delete your OWN finished outputs at the end, never another worker's.
 
@@ -54,7 +54,7 @@ within five minutes: `ON IT`; then at least every <heartbeat, else 45> minutes. 
 - What only one may use (<editor, shared project, folder>): `<claim.sh path> run <thing> -- <command>`.
 
 Never end a turn on a question, choices, buttons, "shall I ...", or an announcement without the action ("running the scores now").
-Work quietly: no narration, no recaps, no re-reading, independent commands in one message. Judge decks run once with 4 judges.
+Work quietly: no narration, no recaps, no re-reading, independent commands in one message.
 
 Final report (in your document, its status line also in the box), at most 15 lines: a status line, exactly one of `DONE`, `DONE_WITH_CONCERNS: <what>`, `NEEDS_CONTEXT: <the fact>`,
 `BLOCKED: <the decision or lock>`; branch and last commit; acceptance criteria one per line (met, not met, simulated); check result
@@ -74,14 +74,14 @@ Scope: 1. <...>  2. <...>   Out of scope: <...>.
 Acceptance criteria (each checkable): <command or observation> gives <result>; <...>
 Tests: <which, where>. Docs to update: <...>.
 Decided by the lead: <decision and the reason>. Stops (ask the lead): <user decisions this task may hit>.
+Next pieces, yours without asking: 1. <...>  2. <one that needs no machine>; then `box.sh next`.
 ETA: <clock time>; timebox for a root-cause hunt: <minutes>. Logs of long jobs: <path> (the tick reads the last line).
 ```
 ````
 
 ## Writing good blocks
 
-- Outcome over steps, unless a step is a known trap; name the traps: the flaky test, the global lock, the file another wave touches,
-  the refuted idea.
+- Outcome over steps, unless a step is a known trap; name the traps.
 - One task, one branch, one owning doc, one session (a few hours). Point to files, never paste them; never secrets or personal data.
 
 ## Sub-lead (a machine's own lead; `machines.md`, "Sub-leads")

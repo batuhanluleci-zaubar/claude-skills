@@ -57,7 +57,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - **No start without its card** (loose fixes: `order.py off "<why>"`): every part has an owner (real data, look and motion too, a tester who made none of it), every quality word
   a check that can fail. The parts start together. A fault the user names is looked for in every other result, in that turn.
 - A report is a claim until you read the diff against the recorded base (never `HEAD~1`) and saw the gate: `lead.py review <id>`.
-  `gated` and `merged` need a review of the tip and `gate=` with check and result.
+  `gated` and `merged` need a review of the tip (low-risk lane: `review-merge.md`), `gate=` and `on=`: who switches it on, by when.
 - A worker that stops, waits, asks or refuses is yours to restart in that turn: answer, re-brief, other work, or a fresh worker on its branch.
   None stands still: `idle.py` names it; one with nothing usable after two rounds is stopped.
 - Finished: close its row in that turn (`merged` / `dropped`); it stops its jobs. Never archive a worker's
@@ -65,6 +65,8 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - Every brief names the skill to load first, from the profile's skill map (`lead.py skills`).
 - **Five critics and scouts, each its own SESSION, never a subagent**, start with the first workers in every run with two or
   more: measurement, direction, pipeline, speed, quality; scouts seek a better way (`critics.md`).
+- **The whole way first.** Your number is how many cases pass from the user's input to what they open without a hand (`lead.py whole N/M`). While it is short
+  of the goal, what breaks the way comes first; a fault seen only on an enlarged still gets no second round, unless the user named it.
 - **Cure the general way.** First: how many of all cases have it (n of m looked at)? Under half:
   noted, not cured, unless the user named it. A cure is automatic in the run, which measures it.
 

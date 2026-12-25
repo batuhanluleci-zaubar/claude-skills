@@ -12,7 +12,8 @@
 #   ]
 # }
 # size: S, M or L (default M). cost: build (default), docs, research, device, paid; docs and research do not count
-# against max_parallel. class: read, docs, code (default), multi, design -> the model and effort printed per task. Usage: waves.py tasks.json [--json]
+# against max_parallel. subject: tasks that turn on one thing (the same behaviour, one look) carry one name and never run
+# side by side, whatever their paths. class: read, docs, code (default), multi, design -> the model and effort printed per task. Usage: waves.py tasks.json [--json]
 
 import json
 import os
@@ -44,6 +45,8 @@ def touched(task, hot_spots):
 def conflict_reason(a, b, hot_spots):
     paths_a, hot_a = touched(a, hot_spots)
     paths_b, hot_b = touched(b, hot_spots)
+    if a.get("subject") and a.get("subject") == b.get("subject"):
+        return f"one coupled subject, {a['subject']}: one worker for both, or a seam first"
     shared_hot = sorted(set(hot_a) & set(hot_b))
     if shared_hot:
         return "hot spot " + ", ".join(shared_hot)

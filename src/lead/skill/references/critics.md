@@ -14,7 +14,7 @@ the first workers start: `lead.py add <id> session=local_... status=running crit
 - **The head**: the other four write box lines; the direction critic reads them (`box.sh <HEAD> <the four>`) and writes ONE line for the
   group each round. You read that line, and a critic only when it points there. It heads critics, never the workers it judges.
 - A flag clears only for a running row of that kind with a session id the app knows; a subagent, a `planned` row or another critic
-  stands for none. A refused start is queued (`lead.py queue`) and flushed first by the user's next turn.
+  stands for none.
 - No critic made what it judges; it gets artefacts, never your explanation. Two empty rounds pause it until the next result.
 - **You act in the turn a finding arrives**: to the code's owner, its test into the queue; a rejected one gets one line with the reason.
 

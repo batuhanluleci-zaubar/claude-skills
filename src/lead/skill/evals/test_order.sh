@@ -44,7 +44,7 @@ check "what does not work yet comes along" "not yet: export button" "$out"; chec
 
 # the tick names what is open
 L=(python3 "$S/lead.py" --dir "$LEAD_DIR"); "${L[@]}" init --repo "$T" --lead "Lead [o]" >/dev/null
-"${L[@]}" add P1 task=x status=running watch=none >/dev/null; "${L[@]}" add P2 task=y status=running watch=none >/dev/null
+"${L[@]}" add P1 task=x then="none: test" status=running watch=none >/dev/null; "${L[@]}" add P2 task=y then="none: test" status=running watch=none >/dev/null
 check "the tick flags the card (scenario 73)" "! ORDER panel: .*no owner for motion" "$("${L[@]}" tick)"
 sed -i.bak 's/^given: .*/given: 2000-01-01 10:00/' "$LEAD_DIR/orders/panel.md"; check "a view past its minute is overdue" "ORDER panel: .*is overdue" "$("${L[@]}" tick)"
 "${O[@]}" done panel >/dev/null; "${O[@]}" done site >/dev/null; check "two workers without a card raise ORDER (scenario 73)" "! ORDER none \(2 workers" "$("${L[@]}" tick)"
@@ -53,7 +53,7 @@ sed -i.bak 's/^given: .*/given: 2000-01-01 10:00/' "$LEAD_DIR/orders/panel.md"; 
 # 76: inputs of two pictures, a date in the wrong form, a start that is not the real one
 cd "$T"; echo photo > a.png; echo crop > b.png; echo hem > places.json; echo skin > skin.json
 "${O[@]}" made places.json b.png; "${O[@]}" made skin.json a.png; mkdir -p "$LEAD_DIR/runs"
-run() { printf 'source: a.png\ninput: a.png\ninput: %s\nstart: %s\nreal: make a.png --say yes\nlate: %s\n%s\n' "$1" "$2" "$3" "${4:-}" > "$LEAD_DIR/runs/R.run"; "${O[@]}" preflight R; }
+run() { printf 'source: a.png\ninput: a.png\ninput: %s\nstart: %s\nreal: make a.png --say yes\nlate: %s\n%s\nwant: none: test\ncommit: none: test\nkept: none\n' "$1" "$2" "$3" "${4:-}" > "$LEAD_DIR/runs/R.run"; "${O[@]}" preflight R; }
 late='[[ "2026-12-24" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]'
 out=$(run places.json "make a.png --say yes" "$late"); code "an input of another picture: no start (scenario 76)" 1 $?; check "it names the picture" "places.json was made from another file: b.png, not a.png" "$out"
 out=$(run skin.json "make a.png --say yes" '[[ "24 Dec 2026" =~ ^[0-9]{4}- ]] || { echo wants 2026-12-24; false; }'); check "a date in the wrong form is red at minute 0 (scenario 76)" "late check failed: .*wants 2026-12-24" "$out"
@@ -62,6 +62,20 @@ check "a start that differs needs its reason" "differs from the real use without
 out=$(run skin.json "make a.png --say yes --test" "$late" "differs: --test because nothing is bought"); code "one source, real words, a reason: may start" 0 $?
 "${O[@]}" token R >/dev/null; code "the queue gets its token" 0 $?; echo other > skin.json; check "a changed input ends the token" "changed since the proof: skin.json" "$("${O[@]}" token R)"
 echo x > new.json; check "an input nobody recorded is no input" "nobody recorded what it was made from" "$(run new.json "make a.png --say yes" "$late")"
+
+# 85: the wrong version, a dropped switch, a silent fall back
+mkdir co; git -C co init -q; echo 1 > co/f; git -C co add f; git -C co -c user.name=t -c user.email=t@t commit -qm 1; c=$(git -C co rev-parse --short HEAD)
+printf 'SKIN=4k\nHAIR=grown\n' > sw.txt; echo mesh > mesh.obj
+ver() { printf 'source: a.png\ninput: a.png\nstart: make a.png\nreal: make a.png\nlate: true\nwant: SKIN=4k\nwant: HAIR=%s\neffective: cat sw.txt\ncommit: %s in co\nkept: %s\n%s\n' "$1" "$2" "$3" "${4:-}" > "$LEAD_DIR/runs/V.run"; "${O[@]}" preflight V; }
+out=$(ver strands "$c" none); code "a switch that did not arrive: no start (scenario 85)" 1 $?; check "both values are named" "switch HAIR: wanted strands, effective grown" "$out"
+check "another commit: no start (scenario 85)" "commit: wanted 1234567, co stands at" "$(ver grown 1234567 none)"
+"${O[@]}" made mesh.obj a.png 7654321; check "a stage kept from another commit (scenario 85)" "kept mesh.obj was made by commit 7654321" "$(ver grown "$c" mesh.obj)"
+out=$(ver grown "$c" mesh.obj "differs: mesh.obj because its code is the same in both"); code "with its reason it may be kept" 0 $?
+"${O[@]}" made mesh.obj a.png "$c"; ver grown "$c" mesh.obj >/dev/null; code "wanted is effective: may start (scenario 85)" 0 $?
+out=$("${O[@]}" end V); code "a run as wanted ends clean" 0 $?; check "its end says so" "fell back: nothing recorded" "$out"
+"${O[@]}" fell V "strands -> cap: no strands file"; out=$("${O[@]}" end V); code "a fall back is no clean end (scenario 85)" 1 $?; check "the end prints it" "FELL BACK [0-9:]{5} strands -> cap" "$out"
+echo 'SKIN=1k' > sw.txt; check "a switch changed since the proof ends the token" "switch SKIN: wanted 4k, effective 1k" "$("${O[@]}" token V)"
+printf 'SKIN=4k\nHAIR=grown\n' > sw.txt; echo 2 > co/f; check "an edit in the checkout ends it too" "co has uncommitted changes" "$("${O[@]}" token V)"
 
 # 78: lists, colleagues, claims
 B="$S/box.sh"; bash "$B" add G "cure the hem | 3 of 3"; bash "$B" add G "cut sleeves | 0.7 cm"
