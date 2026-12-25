@@ -1,7 +1,6 @@
 # The order card, the first view, the proof before a long run
 
-A brief gets what it asks for: a part nobody was asked for is missing at the end, and the user finds it. So their words become a card first,
-in the turn they say them. It costs a minute.
+A part nobody was asked for is missing at the end, and the user finds it: their words become a card first, in the turn they say them.
 
 ## 1. The start card (you)
 
@@ -43,9 +42,11 @@ them, tell the user which. Then the cause: a part without an owner, a word witho
 
 ## 4. Before a run over ten minutes
 
-`order.py preflight <run>` writes a form (source, inputs, the start command, the command of the real use, what differs and why, the late checks) and refuses:
-an input made from another file or from nobody knows what; a start that is not the real one without a reason; a check of the last steps (words of consent, date form,
-names, lists, free disk) that fails now on the real strings. A step that makes an input records it: `order.py made <output> <source>`. A queue
+`order.py preflight <run>` writes a form (source, inputs, start command, the real use's command, what differs and why, switches wanted, the command that
+prints the effective ones, commit, kept stages, late checks) and refuses: a switch or commit that is not the wanted one; a stage kept from another
+commit; an input made from another file or from nobody knows what; a start that is not the real one without a reason; a check of the last steps (words of consent, date form,
+names, lists, free disk) that fails now on the real strings. A step that makes an input records it: `order.py made <output> <source> <commit>`. What the run fell back to it writes at once
+(`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one. A queue
 script asks `order.py token <run>` before it starts the job. No check of a late step can run dry: `late: none: <why>`, and tell the user the risk.
 
 ## 5. Before you ask the user

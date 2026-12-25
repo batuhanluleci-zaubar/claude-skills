@@ -8,8 +8,10 @@
   show NAME [next=HH:MM]        writes the page the user opens (.lead/orders/NAME.html): ready with what works and what does not, or
                                 "not ready, next at ..."; exit 1 while it is not ready
   done NAME | off "<why>"       the order is closed | this batch has no result that a user opens
-  made OUTPUT SOURCE            a step records what its output was made from (OUTPUT.source)
+  made OUTPUT SOURCE [COMMIT]   a step records what its output was made from (OUTPUT.source), and by which commit
   preflight RUN | token RUN     proves .lead/runs/RUN.run (form: `preflight RUN` without a file writes it) | exit 0 while that proof holds
+  fell RUN "<wanted> -> <used>: <why>" | end RUN   the run writes down each fall back at once | its last step: switches, commit, and
+                                every fall back since the proof; exit 1 when there is one
 The folder is --dir, $LEAD_DIR or .lead of the main checkout.
 """
 import datetime as dt
@@ -227,6 +229,10 @@ input: <file>
 start: <the command of this run>
 real: <the command the real use sends>
 differs: <a part of the command that differs> because <reason>
+want: <NAME=VALUE, one line for every switch this run is about, or none: why>
+effective: <a command that prints the switches as the program itself resolves them, NAME=VALUE a line>
+commit: <sha> in <checkout the run uses, or none: why>
+kept: <a file kept from an earlier run instead of made anew; one line each, or none>
 late: <a command that runs one check of the last steps on the real strings, exit 0 = good; one line each, or none: why>
 """
 
@@ -239,6 +245,44 @@ def sha(path):
     return h.hexdigest()
 
 
+def run_shell(cmd):
+    try:
+        p = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=60)
+        return p.returncode, p.stdout, (p.stdout + p.stderr).strip()[-160:]
+    except subprocess.TimeoutExpired:
+        return 1, "", "over 60 s"
+
+
+def version_gaps(s):
+    """Wanted against effective: the switches, and the commit of the checkout. Used for the proof and again at the start (token)."""
+    get = lambda k: [x.strip() for x in re.findall(r"^%s:[ \t]*(.+)$" % k, s, re.M)]
+    none = lambda xs: len(xs) == 1 and re.match(r"none:\s*\S", xs[0])
+    bad, want, eff, commit = [], get("want"), get("effective"), get("commit")
+    if not none(want):
+        if not want or not eff or any("=" not in w for w in want):
+            bad.append("want (NAME=VALUE) and effective (the command that prints them) are needed, or want: none: <why>")
+        else:
+            rc, out, tail = run_shell(eff[0])
+            has = dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in out.splitlines() if "=" in x))
+            if rc:
+                bad.append(f"effective failed: {tail}")
+            else:
+                for k, v in ((k.strip(), v.strip()) for k, v in (w.split("=", 1) for w in want)):
+                    if has.get(k) != v:
+                        bad.append(f"switch {k}: wanted {v}, effective {has.get(k, '(not there)')}")
+    if not none(commit):
+        m = re.fullmatch(r"([0-9a-f]{7,40}) in (.+)", commit[0]) if commit else None
+        if not m:
+            return bad + ["commit: <sha> in <checkout> is needed, or none: <why>"]
+        git = lambda *a: subprocess.run(["git", "-C", os.path.expanduser(m[2]), *a], capture_output=True, text=True)
+        head, dirty = git("rev-parse", "HEAD").stdout.strip(), git("status", "--porcelain", "-uno").stdout.strip()
+        if not head.startswith(m[1]):
+            bad.append(f"commit: wanted {m[1][:9]}, {m[2]} stands at {head[:9] or '(no checkout)'}")
+        if dirty:
+            bad.append(f"commit: {m[2]} has uncommitted changes: {dirty.splitlines()[0].strip()}")
+    return bad
+
+
 def preflight(run):
     s, get = text(run), lambda k: [x.strip() for x in re.findall(r"^%s:[ \t]*(.+)$" % k, text(run), re.M)]
     bad, seen = [], {"run": hashlib.sha256(s.encode()).hexdigest()}
@@ -246,20 +290,29 @@ def preflight(run):
     if not os.path.isfile(src):
         return [f"source {src or '(none)'} is no file"], seen
     want = seen[src] = sha(src)
-    inputs = get("input")
+    kept = [k for k in get("kept") if not k.startswith("none")]
+    inputs = get("input") + kept
     for i in inputs:
         if not os.path.isfile(i):
             bad.append(f"input {i} is no file"); continue
         seen[i] = sha(i)
-        from_ = text(i + ".source").split()
+        from_ = (text(i + ".source").splitlines() or [""])[0].split()
         if seen[i] != want and not from_:
             bad.append(f"input {i}: nobody recorded what it was made from (order.py made)")
         elif seen[i] != want and from_[0] != want:
             bad.append(f"input {i} was made from another file: {' '.join(from_[2:]) or from_[0][:12]}, not {os.path.basename(src)}")
         elif seen[i] != want and len(from_) > 1 and from_[1] != seen[i]:
             bad.append(f"input {i} was changed after its source was recorded")
-    if not inputs:
+    if not [i for i in inputs if i not in kept]:
         bad.append("no input is named")
+    if not get("kept"):
+        bad.append("kept is empty: name what is kept from an earlier run, or none")
+    now_at = (re.findall(r"^commit:[ \t]*([0-9a-f]{7,40}) in ", s, re.M) or [""])[0]
+    for k in kept:
+        by = (re.findall(r"^commit (\S+)$", text(k + ".source"), re.M) or ["(not recorded)"])[0]
+        if now_at and not (by.startswith(now_at) or now_at.startswith(by)) and not any(k in x and "because" in x for x in get("differs")):
+            bad.append(f"kept {k} was made by commit {by[:12]}, this run is {now_at[:9]}: make it anew, or differs: {k} because <why it is the same>")
+    bad += version_gaps(s)
     a, b = (shlex.split((get(k) or [""])[0]) for k in ("start", "real"))
     if not a or not b:
         bad.append("start and real: both commands are needed")
@@ -270,11 +323,8 @@ def preflight(run):
         bad.append("no late check named, and no reason")
 
     def dry(cmd):
-        try:
-            p = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=60)
-            return None if p.returncode == 0 else f"late check failed: {cmd}: {(p.stdout + p.stderr).strip()[-160:]}"
-        except subprocess.TimeoutExpired:
-            return f"late check over 60 s: {cmd}"
+        rc, _, tail = run_shell(cmd)
+        return f"late check failed: {cmd}: {tail}" if rc else None
     with ThreadPoolExecutor(4) as ex:
         bad += [x for x in ex.map(dry, [x for x in late if not x.startswith("none")]) if x]
     return bad, seen
@@ -290,11 +340,24 @@ def main(argv):
         if not rest:
             print("off \"<why>\": why does this batch have no result that the user opens?"); return 2
         write(os.path.join(od, "off"), " ".join(rest) + "\n"); print("no order card: " + " ".join(rest)); return 0
-    if cmd == "made" and len(rest) == 2:
-        write(os.path.abspath(rest[0]) + ".source", f"{sha(rest[1])} {sha(rest[0])} {os.path.basename(rest[1])}\n"); return 0
+    if cmd == "made" and len(rest) in (2, 3):
+        write(os.path.abspath(rest[0]) + ".source", f"{sha(rest[1])} {sha(rest[0])} {os.path.basename(rest[1])}\n"
+              + (f"commit {rest[2]}\n" if rest[2:] else "")); return 0
     if not rest or not re.fullmatch(r"[\w.-]+", rest[0]):
         print(__doc__); return 2
     name, more = rest[0], rest[1:]
+    if cmd in ("fell", "end"):
+        s, log = text(os.path.join(sd, "runs", name + ".run")), os.path.join(sd, "runs", name + ".fell")
+        if cmd == "fell":
+            if not more:
+                print("fell RUN \"<wanted> -> <used>: <why>\""); return 2
+            write(log, text(log) + f"{dt.datetime.now().timestamp():.0f} {dt.datetime.now():%H:%M} {' '.join(more)}\n"); return 0
+        t = json.loads(text(os.path.join(sd, "runs", name + ".ok")) or "{}")
+        if not t:
+            print(f"{name}: it ran without a proof (order.py preflight {name}): nobody knows its switches"); return 1
+        fell = [x.split(" ", 1)[1] for x in text(log).splitlines() if int(x.split()[0]) >= int(t["at"])]
+        print("\n".join(re.findall(r"^(?:want|commit|kept):.*", s, re.M)))
+        print("\n".join("FELL BACK " + x for x in fell) or "fell back: nothing recorded"); return 1 if fell else 0
     if cmd in ("preflight", "token"):
         run, ok = (os.path.join(sd, "runs", name + x) for x in (".run", ".ok"))
         if cmd == "token":
@@ -302,6 +365,7 @@ def main(argv):
             if not t or dt.datetime.now().timestamp() - t["at"] > 7200:
                 print(f"{name}: no proof of the last two hours: order.py preflight {name}"); return 1
             old = [f for f, h in t["seen"].items() if (hashlib.sha256(text(run).encode()).hexdigest() if f == "run" else os.path.isfile(f) and sha(f)) != h]
+            old += version_gaps(text(run))
             print(f"{name}: " + ("changed since the proof: " + ", ".join(old) if old else "proof holds")); return 1 if old else 0
         if not os.path.exists(run):
             write(run, RUN_FORM); print(f"fill in {run}, then run this again"); return 2

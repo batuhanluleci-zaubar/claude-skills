@@ -9,10 +9,13 @@ never read back by the lead. Commands (all print compact text):
   add ID k=v ...      a task row. keys: task branch base wt (path or host:path) session model effort class machine
                       status eta (HH:MM or ISO; an HH:MM before now is tomorrow) paths (a,b) watch (log:PATH;proc:PATTERN;cmd:COMMAND, or none) wave next
                       tracker (the task's id in the tracker, e.g. an Asana gid: references/tracker.md) rounds outcome
-                      critic direction pipeline speed quality (the standing critics). A running row needs watch= (or watch=none).
+                      critic direction pipeline speed quality (the standing critics). A running row needs watch= (or watch=none) and,
+                      unless it is a critic, then="<next piece> | free: <next piece that needs no machine>" (or then="none: <why>")
   set ID k=v ...      update a row (status: planned running reported changes gated merged dropped parked; any other
                       value is refused - free text goes in next=). gated / merged need `review` of the branch tip and
-                      gate=; force=REASON bypasses, logged
+                      gate=; force=REASON bypasses, logged. The yes opens the switching on: on="OWNER@HH:MM" (who makes the result the
+                      default, by when), at merged also on=live, or on="none: <why>". lane="low: <docs | tests | off by SWITCH |
+                      isolated: why>" goes in on a green gate= and is read afterwards; refused when a risk path changed
   review ID [k=v ...] print the diff stat against the base (or the last review) and record the tip as reviewed
   pick ID|CLASS [rounds]  model and effort for a class (read docs code multi design), one class up per failed round;
                       a row's own rounds= counts when no rounds are given
@@ -28,6 +31,7 @@ never read back by the lead. Commands (all print compact text):
                       to type them): the tick flags USER FIRST on every wake until `done ask N`, and the lead's reply
                       opens with it
   done KIND N         remove entry N (1-based) from decide|backlog|ask
+  whole N/M ["<case>"] how many cases pass the whole way, from the user's input to what they open, without a hand; the tick shows it
   loop GOAL until=HH:MM [measure=TEXT] | loop off   a run until the goal: the lead sets its end itself; the tick
                       shows it and flags LOOP END past the time. CRITIC / DIRECTION / PIPELINE / SPEED / QUALITY: in a loop
                       and whenever two or more workers run, until a running row with that key =1 and a session id stands
@@ -685,7 +689,8 @@ def tick(sd, st, argv):
                 flags.append("IDLE (no last message): status now")
             if (sess["state"] == "idle" and r.get("status") == "running" and live is True and not r.get("second")
                     and not flags):
-                flags.append("WAITING its job runs without it: give it a second task now "
+                own_ = str(r.get("then", "")).partition("free:")[2].strip()
+                flags.append("WAITING its job runs without it: give it a second task now " + (f"- its own: {own_[:80]} " if own_ else "") +
                              f"(`lead.py set {rid} second=<task>`; second=none when its job needs it soon)")
         if "missing" not in g and g.get("age", 0) > SILENT_MIN and r.get("status") == "running":
             if live is True or (sess and sess["state"] == "working"):
@@ -852,6 +857,19 @@ def tick(sd, st, argv):
                               f"status=running {key}=1 watch=none`; a subagent round or a planned row does not count")
         for text_ in order.flags(sd, st["rows"], workers):         # every order has its card, every part an owner (order.py)
             glob_flag("ORDER", text_)
+        off_ = [(k, *v["on"].split("@", 1)) for k, v in st["rows"].items() if v.get("status") in ("gated", "merged") and "@" in str(v.get("on", ""))]
+        late_ = [x for x in off_ if now() > (parse_eta(x[2]) or 0)]
+        if late_:
+            glob_flag("NOT ON", "NOT ON " + ", ".join(f"{k} ({w}, due {t[11:16]})" for k, w, t in late_[:8])
+                      + ": the yes is given and the result is not the default: its owner makes that commit now, alone; then `lead.py set <id> on=live`")
+        if len(off_) > len(late_):
+            lines.append("  yes, not on: " + ", ".join(f"{k} ({w} {t[11:16]})" for k, w, t in off_ if (k, w, t) not in late_))
+        unread_ = [k for k, v in st["rows"].items() if v.get("status") == "merged" and v.get("lane") and not v.get("reviewed")]
+        if unread_:
+            lines.append("  in by the low-risk lane, still to read: " + " ".join(unread_[:8]))
+        if st.get("whole"):
+            w_ = st["whole"]
+            lines.append(f"  whole way without a hand: {w_['n']} of {w_['m']}, counted {int((now() - w_['at']) / 60)}m ago" + (f" ({w_['case']})" if w_.get("case") else ""))
         lists = {os.path.basename(p)[:-3]: open(p, encoding="utf-8").read().count("- [ ] ") for p in glob.glob(os.path.join(sd, "lists", "*.md"))}
         if lists:
             lines.append("  free pieces: " + ", ".join(f"{g} {n}" for g, n in sorted(lists.items())))
@@ -1060,7 +1078,7 @@ def budget_lines(sd, st, lines, glob_flag):
 # ---------- views ----------
 
 def row_line(rid, r):
-    keys = ["task", "status", "branch", "base", "session", "class", "model", "effort", "rounds", "machine", "eta", "next",
+    keys = ["task", "status", "branch", "base", "session", "class", "model", "effort", "rounds", "machine", "eta", "next", "then", "on", "lane",
             "tracker", "reviewed", "gate", "merge", "outcome", "archived", "critic", "direction", "pipeline", "speed", "quality"]
     return f"{rid}: " + " ".join(f"{k}={r[k] if k != 'reviewed' else str(r[k])[:9]}" for k in keys if r.get(k))
 
@@ -1130,6 +1148,17 @@ def check_row(sd, st, rid, row, vals):
     if status == "running" and row.get("status") != "running" and not new.get("watch"):
         return ("a running row needs watch= (log:PATH;proc:FULL-CMDLINE-PATTERN;cmd:COMMAND) or watch=none: "
                 "without it the tick cannot tell a live job from a stopped worker")
+    if status == "running" and row.get("status") != "running" and not any(str(new.get(c[0], "")) in ("1", "true") for c in CRITICS):
+        a, _, b = str(new.get("then", "")).partition("|")
+        if not (re.match(r"none:\s*\S", a) or (a.strip() and re.match(r"\s*free:\s*\S", b))):
+            return ("a running row needs its next two pieces, then=\"<piece> | free: <piece that needs no machine>\", or "
+                    "then=\"none: <why>\": a worker whose next piece is not written waits for the lead")
+    if "on" in vals:
+        who, _, by = vals["on"].partition("@")
+        if who.strip() and parse_eta(future_hhmm(by)):
+            vals["on"] = f"{who.strip()}@{future_hhmm(by)}"
+        elif not (re.match(r"none:\s*\S", vals["on"]) or (vals["on"] == "live" and status in (None, "merged") and new.get("status") == "merged")):
+            return "on= is OWNER@HH:MM, \"none: <why>\", or live (a merged row whose result is the default now)"
     if status in ("gated", "merged") and new.get("branch") and status != row.get("status"):
         if vals.get("force"):
             event(sd, f"force {rid} status={status} without the review gate: {vals['force']}")
@@ -1138,6 +1167,21 @@ def check_row(sd, st, rid, row, vals):
             sh(["git", "fetch", "-q", "origin", new["branch"]], cwd=repo, timeout=60)
             tip = tip_of(repo, new["branch"])
             rev = full_sha(repo, new["reviewed"]) if new.get("reviewed") else None
+            low = str(new.get("lane", ""))
+            if low and rev != tip:
+                if not re.match(r"low:\s*\S", low):
+                    return "lane= is \"low: <docs | tests | off by SWITCH | isolated: why>\""
+                base = full_sha(repo, new["base"]) if new.get("base") else None
+                if not tip or not base:
+                    return "the low-risk lane needs base= and a branch that is there"
+                rc, names = sh(["git", "diff", "--name-only", f"{base}...{tip}"], cwd=repo)
+                risky = [f for f in names.splitlines() if weight(f, risk_globs(st)) == 2]
+                kind = low[4:].split()[0].rstrip(":,")
+                risky += [f for f in names.splitlines() if f not in risky and (kind == "docs" and weight(f, []) or kind == "tests" and "test" not in f.lower())]
+                if rc or not names or risky:
+                    return f"not the low-risk lane ({', '.join(risky[:3]) or 'no diff to read'}): `lead.py review {rid}` first"
+                rev = tip
+                event(sd, f"lane {rid} {tip[:9]} in before its reading: {low}")
             if not rev:
                 return f"{status} needs a review first: `lead.py review {rid}` (records the tip you read), or force=REASON"
             if tip and tip != rev:
@@ -1147,6 +1191,9 @@ def check_row(sd, st, rid, row, vals):
                 return f"merge {new['merge']} does not contain the reviewed {rev[:9]}; or force=REASON"
             if not new.get("gate"):
                 return f"{status} needs gate=\"<check and its result>\" (command + exit code, CI run, gated row), or force=REASON"
+            if not new.get("on"):
+                return (f"{status} needs on=\"OWNER@HH:MM\" (who makes it the default, by when)"
+                        + (", on=live" if status == "merged" else "") + " or on=\"none: <why>\": a cure that lies ready but off helps nobody")
     cls = new.get("class")
     if cls and ("model" in vals or "effort" in vals):
         want_m, want_e = pick_model(cls, int(new.get("rounds", 0) or 0))
@@ -1283,6 +1330,12 @@ def main(argv):
         vals["until"] = future_hhmm(vals["until"])
         st["loop"] = {"goal": goal, "since": hhmm(), **vals}; save(sd, st); event(sd, f"loop {st['loop']}")
         print(f"loop until {vals['until']}: {goal}"); return 0
+    if cmd == "whole":
+        m = re.fullmatch(r"(\d+)/(\d+)", rest[0]) if rest else None
+        if not m or int(m[1]) > int(m[2]) or m[2] == "0":
+            print("whole N/M [\"<case>\"]: cases that pass the whole way without a hand, of those counted"); return 2
+        st["whole"] = {"n": int(m[1]), "m": int(m[2]), "case": " ".join(rest[1:]), "at": now()}; save(sd, st); event(sd, f"whole {' '.join(rest)}")
+        print(f"whole way without a hand: {m[1]} of {m[2]}"); return 0
     if cmd == "disk":
         d = st.get("disk") or {}
         vols = [x for x in rest if not x.startswith("floor=")]
