@@ -10,7 +10,11 @@ if [[ -n "${LEAD_DIR:-}" ]]; then d="$LEAD_DIR/claims"; else
 mkdir -p "$d"; me="$(hostname -s)"
 held() {   # 0 while the claim holds; one whose process is gone or whose time is over is cleared away
   [[ -d "$d/$1" ]] || return 1
-  local host pid end; read -r host pid end < "$d/$1/by" 2>/dev/null || { [[ -n "$(find "$d/$1" -maxdepth 0 -mmin +1)" ]] || return 0; }
+  local host pid end
+  if ! { read -r host pid end < "$d/$1/by"; } 2>/dev/null; then       # being taken, or given back in this moment: look again
+    sleep 0.3; [[ -d "$d/$1" ]] || return 1
+    { read -r host pid end < "$d/$1/by"; } 2>/dev/null || [[ -n "$(find "$d/$1" -maxdepth 0 -mmin +1 2>/dev/null)" ]] || return 0
+  fi
   if [[ -n "${end:-}" && "$end" != 0 ]]; then [[ "$(date +%s)" -lt "$end" ]] && return 0
   elif [[ "${host:-}" != "$me" ]] || kill -0 "${pid:-0}" 2>/dev/null; then return 0; fi
   mv "$d/$1" "$d/.gone_$1_$$" 2>/dev/null && rm -rf "$d/.gone_$1_$$"; return 1

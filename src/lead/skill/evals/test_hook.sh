@@ -103,6 +103,18 @@ run < <(at "$T");      passes "outside a repository: silent"
 run < <(at "$T/gone"); passes "a missing folder: silent"
 export LEAD_DIR="$D"
 
+# cards.py: a tool that can open a card, by who began the turn (scenario 83)
+K="$here/off/cards.py"; none="{}"; card() { printf '{"type":"user","promptId":"p1","turnOrigin":"%s"}\n' "$1" > "$T/t.jsonl"
+  out="$(python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"PreToolUse","session_id":"s","cwd":"/","prompt_id":"p1","transcript_path":sys.argv[1],"tool_name":sys.argv[2],"tool_input":json.loads(sys.argv[3])}))' "$T/t.jsonl" "$2" "${3:-$none}" | python3 "$K" 2>&1)"; rc=$?; }
+M=mcp__ccd_session_mgmt__set_session_model
+switch refuse; card scheduled $M;            refused "a model change in a timer's turn" "^deny Not called: $M can open a card"
+card peer AskUserQuestion;                   refused "a question box in a worker's message turn" "^deny"
+card human $M;                               passes "in the user's own turn it may ask"
+card scheduled mcp__ccd_session_mgmt__get_usage; passes "other tools of the app are not touched"
+card scheduled mcp__ccd_session__start_session '{"initiation":"user_asked"}'; passes "a start is no card"
+card scheduled mcp__ccd_session__start_session '{"initiation":"offer"}'; refused "an offer is one" "^deny"
+switch "warn until=$today"; card scheduled $M; passes "warn: not blocked"; check "warn: in the log" "Not called: $M" "$(cat "$LEAD_DIR/hook.log")"
+switch ""; card scheduled $M;                passes "no switch file: nothing"
 b=$(wc -c < "$H" | tr -d ' '); [[ $b -le 9000 ]] && ok "hook.py is $b of 9000 bytes" || bad "hook.py is $b bytes, over 9000"
 if [[ -e "$here/hooks" || -e "$here/hooks.json" || -e "$here/off/hooks.json" ]]; then bad "the hook is switched on nowhere"; else ok "the hook is switched on nowhere"; fi
 echo "$n checks"; [[ $fail == 0 ]] && echo "all hook tests passed"; exit $fail

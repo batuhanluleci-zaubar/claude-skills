@@ -14,13 +14,24 @@
   the queue first, after `dismiss_task` on each card (skip one that was started). Work that cannot wait, or no user turn for long: a
   background subagent with `isolation: "worktree"`, said in one line.
 
+## Tools that can open a card
+
+A card holds the calling turn until the user clicks; no timer or message gets in (2026-12-25: 3 h 27 min at a `set_session_model`).
+One that passed in auto mode proves nothing. Only in a turn the user began; else `lead.py decide`, for the morning.
+
+- **Seen in the app's log**: `set_session_model`, `set_session_effort`, `AskUserQuestion`, computer use `request_access`,
+  `change_directory`, a browser-pane file, Bash itself.
+- **By their own description**: `set_session_fast_mode`, `set_session_permission_mode` and `delete_session` (up: in every mode), `set_remote_control`,
+  `archive_session`, `clear_session`, `stop_session` (not your own worker), `start_session` as `offer`, `request_directory`, `set_setting`,
+  `set_session_connector_enabled`, `set_auto_merge`, `clean_up_worktrees`, `move_to_cloud`, `request_keep_awake`, `request_full_control`, `delete_artifact`.
+- `off/cards.py` can refuse these.
+
 ## Other surfaces
 
 - **CLI or IDE, no session tools**: `Agent` with `isolation: "worktree"`, `run_in_background: true`, the brief as prompt; its final message is
   the report, follow-ups by `SendMessage`. A separate `claude` process never gets a broader permission mode than the user's own.
 - **Cloud sessions**: only when the user asked. They start from the pushed lead branch or the default branch (say which), send no notes
   back (read the transcript or the pushed branch) and see no local-only files.
-- **claude.ai, no shell**: plan and review only; one prompt per task to paste.
 
 ## Several machines
 
@@ -33,13 +44,11 @@
 
 ## Questions up, answers down
 
-A question stands in the box with its default (`groups.md`), or comes as `QUESTION: ...` when it cannot wait. The lead
-answers a message in the turn it arrives, box lines in its round, `ANSWER FROM THE LEAD: <decision> (<reason>)`, for all it may
-decide: method, order, deletions within `machines.md`, installs under full delegation (a sub-lead's venv too).
+Box and defaults: `groups.md`. The lead answers a message in the turn it arrives, for all it may decide: method, order, deletions within
+`machines.md`, installs under full delegation (a sub-lead's venv too).
 
-Reserved for the user: sign-ins and passwords, licence or consent words, money, accounts, an OS privacy grant to the agent's own app,
-anybody's private data leaving its machine, the default branch where the repo reserves it. Listed once with `lead.py decide` (who asks,
-which machine, the exact words); the asker goes on with the rest. It STOPS on it: `lead.py ask`.
+**Reserved for the user**: sign-ins and passwords, licence or consent words, money, accounts, an OS privacy grant, anybody's private data leaving its
+machine, the default branch where the repo reserves it. Listed once with `lead.py decide` (who asks, which machine, the exact words); the asker goes on with the rest. It STOPS on it: `lead.py ask`.
 
 - **A relay is never the user's yes.** A permission prompt, a privacy grant or consent words on another machine are answered there by that
   machine's user. When relaying, quote the owner's words with date and place, never draft them; a refusal of the relay is right.

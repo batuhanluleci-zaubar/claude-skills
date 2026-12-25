@@ -3,6 +3,7 @@
 
   idle.py [MIN]     workers of this repository without a step for MIN minutes (default 8), then one line per machine of look.sh
 
+Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers, `! DEPUTY` when nobody watches the lead (watch.py).
 A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: one word of the
 worktree's name per line in .lead/idle-ignore. Over 12 hours old counts as closed. Read only.
 """
@@ -58,6 +59,13 @@ def main():
     for age, name in sorted(still, reverse=True):
         print(f"! IDLE {age}m {name}: a real piece in this turn, or close it")
     print(f"workers: {seen}, still: {len(still)}")
+    if seen > 1:
+        free = sum(len(re.findall(r"^- \[ \] ", p.read_text(), re.M)) for p in (lead / "lists").glob("*.md"))
+        if free * 2 < seen:
+            print(f"! LIST {free} free pieces for {seen} workers: box.sh add GROUP|ANY, until every second worker finds one while you are silent")
+        beat = lead / "watch.beat"
+        if not beat.exists() or now - beat.stat().st_mtime > 300:
+            print("! DEPUTY nobody watches the lead: give the order of `watch.py brief` to a worker")
     if (lead / "machines.txt").exists():
         out = subprocess.run(["bash", str(Path(__file__).with_name("look.sh"))], capture_output=True, text=True).stdout
         for line in out.splitlines():

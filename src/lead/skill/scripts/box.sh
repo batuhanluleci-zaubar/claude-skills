@@ -10,8 +10,10 @@
 #   box.sh to NAME ME "<line>"      a line for a colleague (or the lead's answer): NAME reads it at its next put
 #   box.sh mine NAME                NAME's unread lines, for a turn in which it writes none
 #   box.sh add GROUP "<piece> | <mark>"      a free piece at the end of the group's list, <box>/../lists/GROUP.md
-#   box.sh next GROUP NAME ["<what is finished>"]   takes the first free piece and prints it; with the text it first closes
-#                                   the piece NAME took last and reports it (without: that piece waits and stays NAME's)
+#   box.sh next GROUP NAME ["<what is finished>"]   takes the first free piece (the group's list, then ANY's) and prints it; with the
+#                                   text it first closes the piece NAME took last and reports it (without: that piece waits and stays NAME's)
+#   box.sh wait NAME [MIN]          in the background before a turn ends on somebody's word: returns with the first line for NAME, or after
+#                                   MIN minutes (default 20, at most 25: the app closes an idle session after 30): then the default counts
 # <box> is $LEAD_BOX, else $LEAD_DIR/inbox, else .lead/inbox of the main checkout.
 set -u; self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 if [[ -n "${LEAD_BOX:-}" ]]; then box="$LEAD_BOX"
@@ -32,17 +34,29 @@ if [[ "${1:-}" == to ]]; then
   mkdir -p to; printf '%s %s | %s\n' "$(date +%H:%M)" "$me" "$line" >> "to/$to.md"; exit 0
 fi
 if [[ "${1:-}" == mine ]]; then named "${2:?box.sh mine NAME}"; mine "$2"; exit 0; fi
+if [[ "${1:-}" == wait ]]; then
+  named "${2:?box.sh wait NAME [MIN]}"; min="${3:-20}"; [[ "$min" =~ ^[0-9]+$ && "$min" -le 25 ]] || min=25; end=$(($(date +%s) + min * 60))
+  while :; do out="$(mine "$2")"; [[ -n "$out" ]] && { echo "$out"; exit 0; }; [[ $(date +%s) -lt $end ]] || break; sleep "${BOX_POLL:-15}"; done
+  echo "no answer in $min minutes: do your own default now, else box.sh next. Money, deleting, privacy, a merge, a lock and what is reserved stay open: leave them, do other work"; exit 0
+fi
 if [[ "${1:-}" == add || "${1:-}" == next ]]; then
-  group="${2:?a group}"; named "$group"; mkdir -p ../lists; list="../lists/$group.md"; touch "$list"
+  group="${2:?a group}"; named "$group"; mkdir -p ../lists; list="../lists/$group.md"; touch "$list" ../lists/ANY.md
   if [[ "$1" == add ]]; then line="$(printf '%s' "${3:?\"<piece> | <mark>\"}" | tr '\n' ' ')"; printf -- '- [ ] %s\n' "$line" >> "$list"; exit 0; fi
   me="${3:?who takes it}"; named "$me"
-  for _ in $(seq 50); do mkdir "$list.lock" 2>/dev/null && break; sleep 0.1; done          # two takers never get one piece
-  last=0; [[ -n "${4:-}" ]] && last="$(grep -nF -- "- [$me " "$list" | tail -1 | cut -d: -f1)"
-  awk -v me="$me" -v last="${last:-0}" -v t="$(date +%H:%M)" -v out="$list.new" '
-    NR == last { sub(/^- \[[^]]*\]/, "- [x " me " " t "]") }
-    !got && /^- \[ \] / { sub(/^- \[ \]/, "- [" me " " t "]"); got = $0 }
-    { print > out } END { print (got ? "yours: " substr(got, index(got, "]") + 2) : "no free piece: tell your head, then end your turn") }' "$list"
-  [[ -e "$list.new" ]] && mv "$list.new" "$list"; rmdir "$list.lock" 2>/dev/null
+  lock=../lists/.lock; for _ in $(seq 50); do mkdir "$lock" 2>/dev/null && break; sleep 0.1; done          # two takers never get one piece
+  held="$(cat "../lists/.last_$me" 2>/dev/null || echo "$group")"; got=
+  if [[ -n "${4:-}" && -e "../lists/$held.md" ]]; then
+    last="$(grep -nF -- "- [$me " "../lists/$held.md" | tail -1 | cut -d: -f1)"
+    [[ -n "$last" ]] && awk -v l="$last" -v w="- [x $me $(date +%H:%M)]" 'NR == l { sub(/^- \[[^]]*\]/, w) } { print }' "../lists/$held.md" > "$lock/new" && mv "$lock/new" "../lists/$held.md"
+  fi
+  for g in "$group" ANY; do
+    n="$(grep -n '^- \[ \] ' "../lists/$g.md" | head -1 | cut -d: -f1)"; [[ -n "$n" ]] || continue
+    got="$(sed -n "${n}s/^- \[ \] //p" "../lists/$g.md")"; echo "$g" > "../lists/.last_$me"
+    awk -v l="$n" -v w="- [$me $(date +%H:%M)]" 'NR == l { sub(/^- \[ \]/, w) } { print }' "../lists/$g.md" > "$lock/new" && mv "$lock/new" "../lists/$g.md"; break
+  done
+  rm -rf "$lock"
+  if [[ -n "$got" ]]; then echo "yours: $got"
+  else echo "no free piece: take the step your last result asks for (box.sh add $group, then next); only if there is none, stop your jobs and end the turn"; fi
   [[ -n "${4:-}" ]] && { LEAD_BOX="$PWD" "$self" put "$me" "$4"; exit $?; }
   mine "$me"; exit 0
 fi
