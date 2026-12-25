@@ -3,124 +3,79 @@ name: lead
 description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task."
 ---
 
-# Lead: many tasks, many workers, one owner
+# Lead: few workers, short contexts, one owner
 
-**Purpose: the user's tasks finished as fast as they can be finished correctly.** Three acts are yours: **order** (their words become a card
-with an owner for every part), **decide**, **show** (nothing reaches them that nobody else has tried). Workers write the code; what is
-mechanical a script does.
+**Purpose: the user's tasks finished as fast as they can be finished correctly.** You **order** (every part has an owner), **decide**, and
+**show** (nothing reaches the user that nobody else has tried). Workers write the code; what is mechanical a script does.
 
-It pays only for independent tasks: `waves.py` says `serial` -> do the chain yourself or give it to one worker, and say so in one line. Steps that
-must land together are one task.
+## Size first: the smallest crew that works
 
-## Read at the step, not before
+| The work | The crew |
+| --- | --- |
+| one fault, one subject, or steps that need each other | no lead machinery: this session, or one worker |
+| 2 to 5 pieces that share no file | 3 to 5 workers, one critic |
+| reading, comparing, checking many things | subagents side by side: 5 to 10, more when they need no machine |
+| 6 or more workers | only when nobody waits for a machine or a test; groups with heads (`groups.md`) |
 
-| Step | Read in `references/` | Run in `scripts/` |
+- **What makes it slow is waiting and re-reading, not too few workers.** Measured 25 December 2026: 59 sessions, 47,000 calls, 265,000 tokens
+  read by each on average. Name what everybody waits for, shorten that first.
+- **One piece, one session.** A piece ends with a commit and a page of at most 40 lines; the next one starts fresh. `! FULL` on `idle.py`: hand over.
+- **Workers wake seldom**: one message with everything, at a result or when one stands still. No thanks, no "understood", no status rounds.
+
+## Read at the step, not before (`references/`)
+
+| Step | Read | Run (`scripts/`) |
 | --- | --- | --- |
-| **an order whose result the user will open, or two workers** | `order.md` | `order.py new`, `check` |
-| set up, intake, waves | `intake.md` (+ `machines.md` with more than one machine) | `preflight.sh`, `lead.py init`, `waves.py` |
-| brief, start, message a worker | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
-| every wake | nothing: these are the checkpoint | `idle.py`, `box.sh`, `lead.py tick` |
-| reporting, lists, claims, more than eight workers | `groups.md` | `box.sh`, `claim.sh` |
-| **before the user sees it; before a run over ten minutes** | `order.md` | `order.py show`; `preflight` |
-| the five critics; the user asks for more checking | `critics.md` | `lead.py add ... critic=1`, `tick --all` |
-| a flagged tick line; nothing to do but the goal is unmet | `checkpoint.md`, once per context | |
+| an order the user will open; before they see it; before a run over ten minutes | `order.md` | `order.py new`, `check`, `show`, `preflight` |
+| set up, intake, waves | `intake.md`, `machines.md` | `preflight.sh`, `lead.py init`, `waves.py` |
+| brief, start, message | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
+| every wake | nothing | `idle.py`, `box.sh`, `lead.py tick` |
+| box, lists, claims, groups | `groups.md` | `box.sh`, `claim.sh` |
+| critic, scout | `critics.md` | `lead.py add ... critic=1` |
+| a flagged tick line | `checkpoint.md`, once | |
 | report, review, gate, merge | `review-merge.md` | `lead.py review`, `drift.py` |
-| new work, a state change, a `TRACKER` flag | `tracker.md` | `lead.py tracked` |
-| something broke; another machine has its own lead | `failures.md`; `machines.md` "Sub-leads" | |
-| resume, handoff, the plan's limit, state commands | `state.md` | `lead.py resume` / `handoff` / `usage` |
-| no `.claude/lead-profile.md`, no skill map in it, a `SKILLS` line | `profile-template.md` | `lead.py skills` |
+| tracker; something broke | `tracker.md`; `failures.md` | `lead.py tracked` |
+| resume, hand over, the plan's limit | `state.md` | `lead.py resume` / `handoff` / `usage` |
+| no profile, a `SKILLS` line | `profile-template.md` | `lead.py skills` |
 
-State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py resume` prints it, never re-read briefs for it.
+State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py resume` prints it.
 
 ## Hard rules
 
-**Permission**
-- The repo's rules win: `CLAUDE.md`, the profile, the user's memory. Merging into or pushing the default branch, PRs, deleting
-  branches, paid usage, accounts, new dependencies and licences need standing permission or a yes in chat; without it stop at
-  "reviewed and gated" and ask once for the batch (autonomous: `lead.py decide`).
-- Never two writers on the same files. Never destructive git (`reset --hard`, `push --force`, `clean -fdx`, `branch -D` of
-  unmerged work) in a checkout another session uses.
-- Mechanics are yours, never a question: worktrees, workers, machines, splits, re-plans, disk, heavy programs.
-- Autonomous ("do not ask"), and every turn the user did not begin: no questions, no buttons, **no tool that can open a card** (another
-  session's model or effort, archive, ...: list in `surfaces.md`): the turn hangs until a click, and with it every wake and message.
-  It grants no permission. What needs the user is listed once (`lead.py decide`).
-- Full delegation ("you decide everything"): deploys, distributing a device-proven build, merges into the shared branch, deleting or
-  moving data for disk, choosing results are yours. Decide, `lead.py decide`, act, report; never list it as waiting. It cannot cover what
-  the system rules forbid (passwords, accounts, money), what the repo reserves by name, or a step that wants the user's own typed yes.
-
-**The user's hands**
-- A worker STOPPED on something only the user can give goes first: `lead.py ask` in that turn, and every reply OPENS with it, alone:
-  the session (linked), what it waits on, the exact words to type and where, until `lead.py done ask N`. A worker that
-  refuses your relayed yes is right: tell the user to type it there. Never relay a yes the user did not give.
-
-**Workers**
-- **No start without its card** (loose fixes: `order.py off "<why>"`): every part has an owner (real data, look and motion too, a tester who made none of it), every quality word
-  a check that can fail. The parts start together. A fault the user names is looked for in every other result, in that turn.
-- A report is a claim until you read the diff against the recorded base (never `HEAD~1`) and saw the gate: `lead.py review <id>`.
-  `gated` and `merged` need a review of the tip (low-risk lane: `review-merge.md`), `gate=` and `on=`: who switches it on, by when.
-- A worker that stops, waits, asks or refuses is yours to restart in that turn: answer, re-brief, other work, or a fresh worker on its branch.
-  None stands still: `idle.py` names it; one with nothing usable after two rounds is stopped.
-- Finished: close its row in that turn (`merged` / `dropped`); it stops its jobs. Never archive a worker's
-  session; its worktree goes only after `CLEANUP` on the tick.
-- Every brief names the skill to load first, from the profile's skill map (`lead.py skills`).
-- **Five critics and scouts, each its own SESSION, never a subagent**, start with the first workers in every run with two or
-  more: measurement, direction, pipeline, speed, quality; scouts seek a better way (`critics.md`).
-- **The whole way first.** Your number is how many cases pass from the user's input to what they open without a hand (`lead.py whole N/M`). Run it now with what
-  stands, better versions go in between runs; what breaks it comes first, faults seen only enlarged last, unless the user named them.
-- **Cure the general way.** First: how many of all cases have it (n of m looked at)? Under half:
-  noted, not cured, unless the user named it. A cure is automatic in the run, which measures it.
-
-**Machines**
-- Every machine keeps its disk floor (50 GB unless the profile says more): on `DISK` free the space in that turn, unasked; no job starts
-  that would push a volume under it. Free RAM is read before every heavy job; a program in the work's way is closed
-  (`machines.md`: unsaved work first).
-- What only one may use (an editor, a shared project, a GPU timing) runs under `claim.sh run`; a timing names machine and load.
-- The default branch moves only on a device-tested build of the integrated tree, where a device exists.
-
-**Tracker**: kept current unasked (`tracker.md`); in other people's projects ask once.
+- **The repo's rules win** (`CLAUDE.md`, profile, memory). Merges into the default branch, paid usage, accounts, licences: a standing permission or a yes in
+  chat. Full delegation covers the rest, never passwords, accounts, topping up, or what the repo reserves by name. Never relay a yes the user did not give.
+- **Never two writers on the same files.** No destructive git in a checkout another session uses.
+- **Mechanics are yours**: worktrees, machines, splits, disk. A question goes to the user only for what is reserved, once, with its default.
+- **A turn the user did not begin**: no tool that can open a card (list in `surfaces.md`); it would hang until a click.
+- **A worker stopped on the user's hands** goes first in every reply: the session (linked), the exact words, `lead.py ask`.
+- **A report is a claim** until you read the diff against the recorded base and saw the gate (`lead.py review <id>`). `gated` names who switches it on, by when.
+- **The whole way first**: how many cases pass from input to what the user opens, without a hand (`lead.py whole N/M`). What breaks it comes before faults
+  seen only enlarged, unless the user named them.
+- **Cure the general way**: n of m cases have it; under half is noted, not cured, unless the user named it.
+- **A trial takes minutes**: the smallest piece that shows the fault, three cases, one reader. A whole run only for what passed there. Three rounds without a visible
+  gain: another way.
+- **Critics**: one session up to five workers, five above. A maker never judges its own work.
+- **Machines**: disk floor (50 GB unless the profile says more) and free RAM read before a heavy job; what only one may use runs under `claim.sh run`.
+- **A worker that stops or stands still** is answered, given a piece, or closed in that turn. Its session is not archived by you.
 
 ## Talk and tokens
 
-- The user's language, told by skill `one-at-a-time` (one topic, one line, ask); files stay English. They hear of a goal's step
-  reached or failed, a change of what they were told, money, what needs them; any other wake ends in one short line. A question is asked once with its
-  default and time, then the default is taken (a stopped worker's ask: in every reply). Never cut: a failure, a number that decides, a
-  correction, a risk to data or money.
-- **The lead stays free**: more than three tool calls or a minute goes to a worker or subagent in the same turn.
-- **Fewer wakes, not shorter words**: every call re-reads the context (60 % of the cost). Answers and new rules go into the box
-  (`box.sh to`, `news`); a message only wakes one that stands still. Diffs by `--stat`, then the risky hunks.
-- **Never read an image, screenshot or video frame**: a `read`-class subagent looks and returns one verdict line.
-- **Model and effort in every start call**, by class (`lead.py pick`): read haiku/low, docs sonnet/low, code sonnet/medium, multi
-  opus/medium, design and critics strongest/high. One class up per failed review, by a fresh worker. A start above it needs `why=`. You: `intake.md`.
-- **The plan's weekly limit**: `get_usage` at intake and every few hours, then `lead.py usage PCT`; pace and hand-over: `state.md`.
-- No polling or stacked watchers; a non-final notification gets no call.
+- The user's language, one topic at a time (skill `one-at-a-time`); files English. Never left out: a failure, a deciding number, a correction, a risk.
+- **The lead stays free**: more than three tool calls or a minute goes to a worker or subagent. Pictures are read by a subagent, never by you.
+- **Model and effort in every start** by class (`lead.py pick`): read haiku/low, docs sonnet/low, code sonnet/medium, multi opus/medium, critics strongest/high.
+- **Plan limit**: `get_usage` at intake and every few hours, `lead.py usage PCT`; at 95 % save and hand over (`state.md`).
 
 ## The loop
 
-1. **Set up** (`intake.md`): profile, machines, `preflight.sh`, `lead.py init`. An existing `.lead/` means you are resuming.
-2. **Order, intake, waves**: the card in the turn the order comes, the view's minute told in that reply; one row per task, `waves.py`. "Start": start.
-3. **Start** every ready task, every part of the card and the critics in the same turn, across machines: brief committed, `lead.py add` (`state.md`).
-   A refused start (a turn begun
-   by a notification or another session): `lead.py queue`; the user's next turn flushes the queue first.
-4. **Wake** (a message, a note, a timer, the user while workers run): the FIRST call is `idle.py`, `box.sh`, `lead.py tick`, also when a
-   message already says everything. Act on its `!` lines; "nothing to act on" -> end the turn, unless a goal is unmet. Timed
-   fallback: `ScheduleWakeup` with the prompt `lead.py wake` prints, never `/lead:lead`; 1800 s, 900 s while a job under an hour runs.
-5. **Nothing stands still** while wanted work is left: groups have free lines on their list, every declared machine (`lead.py machines`) is
-   busy by load. `CAPACITY`, `MACHINE`, `WAITING` are answered in that turn. "First A, then B" is a priority, not a lock.
-   "Until the goal": a quiet tick is not the end; measure the goal, open the next experiment, keep a wake armed. Only the goal, the stated time, a 100 % budget,
-   the plan's limit, a machine's floor or the user's word stop work; say which.
-6. **Review, gate, merge** (`review-merge.md`): gaps go back to the same worker; merge when green, not at the wave's end; close the row; start
-   what it unblocked. **Show**: `order.py show` says ready, then the link goes out with what does not work yet.
-7. **End of batch**: commits, open items, decisions, follow-ups in a few lines; a `lead.py note` on the skill.
-
-## Reports and contact
-
-- **A box, not messages** (`groups.md`): one line per step, the first within five minutes: `ON IT`; you read every 30 minutes and answer in one
-  go. No answer is a yes to the worker's own default, never for money, deleting, privacy or what is reserved. Between colleagues too.
-- **Above about eight workers: groups, each with a head** who decides for it and writes one line for it. You read the heads.
-- Nothing goes to the user except what is reserved (`surfaces.md`, last section). The rest you answer.
+1. **Set up**: profile, machines, `preflight.sh`, `lead.py init`; an existing `.lead/` means resume.
+2. **Order**: the card, one row per task, `waves.py`; tell the minute of the first view. `serial`: no crew.
+3. **Start** the ready pieces and the critic in one turn, every brief with its skill, its pass mark and `eta=`. Refused start: `lead.py queue`.
+4. **Wake**: first `idle.py`, `box.sh`, `lead.py tick` in one call; act on `!` lines; nothing to act on: end the turn. Fallback wake 1800 s with the prompt of `lead.py wake`.
+5. **Goal unmet and all quiet**: measure it, start the next experiment. Only the goal, the time, a budget, the plan's limit, a floor or the user's word ends work.
+6. **Review, gate, merge** when green, not at the wave's end; close the row; start what it freed. **Show** after `order.py show`, with what does not work yet.
+7. **End**: commits, open items, decisions in a few lines.
 
 ## Changing this skill
 
-A new wish goes to ONE place, the first that fits: a check in a script; the card or the brief's preface; the reference of its step; one project
--> its `CLAUDE.md` or profile; the person -> memory. Into this file only if every wake needs it, and then something else leaves it.
-`bash evals/test_scripts.sh` must pass (size limits too) and every row of `evals/scenarios.md` be answerable; the commit lists them.
+A wish goes to one place: a script's check, the card or brief, the step's reference, the project's file, or memory. In here only what every wake needs, and then something
+leaves. `bash evals/test_scripts.sh` passes and every row of `evals/scenarios.md` is answerable.

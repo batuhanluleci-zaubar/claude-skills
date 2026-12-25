@@ -36,7 +36,7 @@ A hung lead gets no timer and no message:
 
 ## Groups: above about eight workers
 
-The user wants more workers: open them (above the plan's pace: `state.md`, with the number), in groups by subject or order (4 to 6), each with a head who knows
+Say the numbers first (who waits for what, tokens an hour); the user wants them all the same: open them, in groups by subject or order (4 to 6), each with a head who knows
 the subject and goes on working. An order of three or more sessions is its own group. Write the table (group, head, members) into the common brief.
 
 - **The head decides without asking**: order of work, the next pieces, dropped trials, who helps whom, disagreements inside, its card's pass marks. It takes to
@@ -44,6 +44,7 @@ the subject and goes on working. An order of three or more sessions is its own g
 - Members write their own lines; the head reads them and writes ONE for the group every 30 minutes.
 - **Reviews are the narrow place**: the code reader reads what goes into a running version itself, the rest by subagents in parallel. The lead still sees the
   diff and the gate before a merge.
-- **Life**: a session past its third compaction hands over to a fresh one on its branch, between two pieces; the lead too, at the user's next turn.
+- **Life: one piece, one session.** `! FULL` (over 200k tokens a call) or a finished piece: it writes its page, a fresh session goes on from the branch; the lead
+  too, at the user's next turn. A session at 270k costs twice one at 130k, for each single call.
 - No `ON IT` at the next round: a message. Two rounds without a line and without a live job: ask once, then a fresh worker on the same branch (a head: a member).
 - **Is it working?** Finished pieces, wakes and tokens (`usage.py`) per hour, before and after a change.

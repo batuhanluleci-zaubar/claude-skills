@@ -193,6 +193,8 @@ $L budget ack >/dev/null; out=$($L tick); nocheck "token budget ack silences BUD
 # a standing critic SESSION beside every run with two or more workers (scenario 62): a planned row, a row without a
 # session or a subagent's id does not clear CRITIC
 $L add W1 task=x then="none: test" status=running watch=none >/dev/null; $L add W2 task=y then="none: test" status=running watch=none >/dev/null
+out=$($L tick); check "a small crew needs a critic (scenario 87)" "! CRITIC none" "$out"; nocheck "and only one (scenario 87)" "! (DIRECTION|PIPELINE|SPEED|QUALITY)" "$out"
+export LEAD_SMALL_CREW=1   # from here the rules of a large crew
 out=$($L tick); check "two workers without a critic session raise CRITIC (scenario 62)" "CRITIC none \(2 workers" "$out"
 $L add CP task=critic status=planned critic=1 class=design >/dev/null
 out=$($L tick); check "a planned critic row keeps CRITIC (scenario 62)" "CRITIC none \(2 workers; CP planned" "$out"
@@ -224,7 +226,7 @@ done
 check "critic rows are not counted as workers (scenario 64)" "CRITIC none \(2 workers" "$out"
 out=$(IMPROVE_MIN=5 $L tick); check "IMPROVE_MIN flags a quiet improvement critic" "SPEED Ispeed quiet 1[0-9]m" "$out"
 for k in pipeline speed quality; do $L set I$k status=dropped >/dev/null; done
-$L set DR status=dropped >/dev/null; $L set W1 status=dropped >/dev/null; $L set W2 status=dropped >/dev/null
+unset LEAD_SMALL_CREW; $L set DR status=dropped >/dev/null; $L set W1 status=dropped >/dev/null; $L set W2 status=dropped >/dev/null
 $L loop "60-s take <= 2 h" until=23:59 measure="take wall h" >/dev/null
 $L add B2 task=net session=local_bbb watch=none then="none: test" status=running >/dev/null
 out=$($L tick); check "loop shown with its end (scenario 38)" "loop until [0-9-]+T23:59:00: 60-s take <= 2 h" "$out"
@@ -418,6 +420,13 @@ check "and counted" "^workers: 2, still: 1$" "$out"
 check "no free pieces for two workers is said (scenario 83)" "^! LIST 0 free pieces for 2 workers" "$out"; check "and that nobody watches the lead" "^! DEPUTY" "$out"
 mkdir -p "$I/repo/.lead/lists"; echo "- [ ] a piece" > "$I/repo/.lead/lists/ANY.md"; touch "$I/repo/.lead/watch.beat"
 nocheck "a filled list and a deputy: neither line" "LIST|DEPUTY" "$(cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py")"
+# 88: a session that carries too much is named; its subagents' calls do not count
+nocheck "no FULL without a large context" "! FULL" "$out"; L1="$I/cfg/projects/$(cd "$I/busy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"
+echo '{"message":{"usage":{"cache_creation_input_tokens":4000,"cache_read_input_tokens":262000}}}' > "$L1/m.jsonl"; echo '{"message":{"usage":{"cache_creation_input_tokens":0,"cache_read_input_tokens":900000}}}' >> "$L1/sub/a.jsonl"
+idle_() { (cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py"); }
+check "a full session is named with its size (scenario 88)" "^! FULL 1: busy 266k: at the end" "$(idle_)"
+nocheck "two workers are never too many (scenario 88)" "! MANY" "$(idle_)"; for w in m1 m2 m3 m4; do git -C "$I/repo" worktree add -q "$I/$w"; step $w 30; done
+check "a third of six standing still is (scenario 88)" "^! MANY 5 of 6 stand still" "$(idle_)"
 # 83: the lead's turn hangs at a card; a message queued behind it is no step
 W="$T/watch"; mkdir -p "$W/logs" "$W/p" "$W/lead"; R=8f664330-b6ba-43b1-beb2-3f62022df67f
 utc() { python3 -c 'import sys,time; print(time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time()-60*int(sys.argv[1]))))' "$1"; }
@@ -439,10 +448,10 @@ unset LEAD_BOX; check "the wake prompt asks who stands still" "idle.py;.*! IDLE"
 # 70: what a lead loads stays small (bytes). SKILL.md is in the context of every call and comes back after each compaction, where Claude
 # Code keeps at most 5,000 tokens of a skill. Over a limit: shorten or move, do not raise it without a measured reason.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over its limit of $2: shorten it or move a part"; }
-size SKILL.md 10900; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 9000; done
+size SKILL.md 7500; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 9000; done
 while read -r f; do [[ -f "$here/references/$f" ]] && ok "SKILL.md names $f, it is there" || bad "SKILL.md names $f, no such reference"; done \
   < <(grep -oE '`[a-z-]+\.md`' "$here/SKILL.md" | tr -d '`' | sort -u)
-all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all -le 70000 ]] && ok "all rule files together are $all of 70000 bytes" || bad "all rule files together are $all bytes, over 70000: a rule that a script enforces leaves"
+all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all -le 66000 ]] && ok "all rule files together are $all of 66000 bytes" || bad "all rule files together are $all bytes, over 66000: a rule that a script enforces leaves"
 grep -oE '`[a-z-]+\.md`' "$here"/references/*.md -h | tr -d '`' | sort -u | while read -r f; do [[ -f "$here/references/$f" || "$f" =~ ^(learnings|tasks)\.md$ ]] || echo "$f"; done > "$T/gone"
 [[ -s "$T/gone" ]] && bad "references name files that are gone: $(tr '\n' ' ' < "$T/gone")" || ok "every reference named in a reference is there"
 for t_ in test_order.sh test_hook.sh; do [[ -f "$here/evals/$t_" ]] || { bad "$t_ is missing"; continue; }
