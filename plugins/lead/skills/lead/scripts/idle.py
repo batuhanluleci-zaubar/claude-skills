@@ -77,7 +77,7 @@ def main():
         if age >= limit:
             still.append((age, name))
     for age, name in sorted(still, reverse=True):
-        print(f"! IDLE {age}m {name}: a real piece in this turn, or close it")
+        print(f"! IDLE {age}m {name}: a real piece in this turn, or close it (first its live jobs and `git status`)")
     if full:
         print(f"! FULL {len(full)}: " + ", ".join(f"{n} {s // 1000}k" for s, n in sorted(full, reverse=True)[:8])
               + ": at the end of its piece it writes its page, a fresh session goes on (state.md)")

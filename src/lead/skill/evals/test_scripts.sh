@@ -36,12 +36,12 @@ ms=$(( $(date +%s) * 1000 )); PA="$T/proj/$(munge "$T/wt-a")"
 mkdir -p "$T/sess/u/o" "$PA"
 sess() {  # id cwd working(0/1) quiet_min spawnedFrom cli
   local sp=""; [[ -n "$5" ]] && sp=",\"spawnedFrom\":{\"sessionId\":\"$5\"}"
-  echo "{\"sessionId\":\"$1\",\"cliSessionId\":\"$6\",\"cwd\":\"$2\",\"model\":\"claude-sonnet-5-5\",\"effort\":\"medium\",\"turnOpenAt\":$([[ $3 == 1 ]] && echo 1 || echo null),\"lastActivityAt\":$(( ms - $4 * 60000 ))$sp}" > "$T/sess/u/o/$1.json"
+  echo "{\"sessionId\":\"$1\",\"cliSessionId\":\"$6\",\"cwd\":\"$2\",\"model\":\"claude-sonnet-5-6\",\"effort\":\"high\",\"turnOpenAt\":$([[ $3 == 1 ]] && echo 1 || echo null),\"lastActivityAt\":$(( ms - $4 * 60000 ))$sp}" > "$T/sess/u/o/$1.json"
 }
 sess local_aaa "$T/wt-a" 0 10 local_lead c-a
 sess local_bbb "$T/wt-b" 1 0 "" c-b
-sed -i.bak 's/claude-sonnet-5-5/claude-opus-5-5/' "$T/sess/u/o/local_bbb.json"
-sed -i.bak 's/"effort":"medium"/"effort":"high"/' "$T/sess/u/o/local_aaa.json"
+sed -i.bak 's/claude-sonnet-5-6/claude-opus-5-5/' "$T/sess/u/o/local_bbb.json"
+sed -i.bak 's/"effort":"high"/"effort":"medium"/' "$T/sess/u/o/local_aaa.json"
 now_iso=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
 q='{"type":"assistant","timestamp":"'$now_iso'","message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":1000,"output_tokens":2000,"cache_read_input_tokens":1000000,"cache_creation_input_tokens":10000,"cache_creation":{"ephemeral_1h_input_tokens":10000,"ephemeral_5m_input_tokens":0}},"content":[{"type":"text","text":"Built the probe. Variant B is 3 ms faster. Should I switch the default to B or keep C?"}]}}'
 printf '%s\n%s\n' "$q" "$q" > "$PA/c-a.jsonl"      # one message written twice: counted once
@@ -56,7 +56,7 @@ out=$($L add E task=x branch=feature/e then="none: test" status=running 2>&1); c
 check "the refused add leaves no row" "^$" "$($L show | grep '^E:')"
 $L add A task=probe branch=feature/a base="$base" wt="$T/wt-a" session=local_aaa class=code paths=src/a "watch=log:$T/train.log;proc:sleep 4242" then="none: test" status=running >/dev/null
 $L add B task=net branch=feature/b base="$base" wt="$T/wt-b" session=local_bbb class=multi paths=src/b "watch=proc:no-such-job-xyz" eta=2000-01-01T00:00 then="none: test" status=running >/dev/null
-check "add fills model from class" "model=claude-sonnet-5-5 effort=medium" "$($L show)"
+check "add fills model from class" "model=claude-sonnet-5-6 effort=high" "$($L show)"
 out=$($L tick); rc=$?
 check "tick exit 1 when flagged" "^tick .* 2 active" "$out"; [[ $rc == 1 ]] && ok "tick exit code 1" || bad "tick exit code $rc"
 check "QUESTION flag from the idle session's last message (scenario 26)" "QUESTION .*keep C\?" "$out"
@@ -70,7 +70,7 @@ check "ETA passed" "ETA 2000-01-01T00:00 passed" "$out"
 check "machine line" "machine local: cores [0-9]+ load" "$out"
 nocheck "no PENDING without a queue" "PENDING STARTS" "$out"
 nocheck "no BIG under 100 weighted lines" "BIG" "$out"
-check "MODEL flag on the effort too" "MODEL effort ledger medium vs session high" "$out"
+check "MODEL flag on the effort too" "MODEL effort ledger high vs session medium" "$out"
 check "flag log: a raised flag goes to events.log" "flag\+ A QUESTION" "$(cat .lead/events.log)"
 
 # DIRTY counts from the OLDEST tracked change: a fresh file beside it must not hide it (critic 2026-12-09 #6)
@@ -175,9 +175,9 @@ check "quiet tick ends the turn (scenario 23)" "nothing to act on: end the turn"
 res=$($L resume); nb=$(printf '%s' "$res" | wc -c | tr -d ' ')
 [[ $nb -le 1500 ]] && ok "resume is small ($nb B)" || bad "resume is $nb B"
 check "start points labelled as points" "start points 1[0-9]/100" "$res"
-check "pick moves up one class per failed round" "claude-opus-5-5 medium" "$($L pick code 1)"
-$L set A rounds=1 >/dev/null; check "pick takes the row's rounds=" "claude-opus-5-5 medium" "$($L pick A)"
-$L set A model=claude-haiku-5-5 why=test >/dev/null; check "a model off the class pick is logged" "pick-override A class=code rounds=1 pick=claude-opus-5-5/medium used=claude-haiku-5-5" "$(cat .lead/events.log)"
+check "pick moves up one class per failed round" "claude-opus-5-6 medium" "$($L pick code 1)"
+$L set A rounds=1 >/dev/null; check "pick takes the row's rounds=" "claude-opus-5-6 medium" "$($L pick A)"
+$L set A model=claude-haiku-5-5 why=test >/dev/null; check "a model off the class pick is logged" "pick-override A class=code rounds=1 pick=claude-opus-5-6/medium used=claude-haiku-5-5" "$(cat .lead/events.log)"
 check "critic class is design (scenario 45)" "design .*a critic round" "$(python3 "$S/picks.py")"
 
 # budget: points fallback says what it counts; the token budget reads the transcripts (critic #3, scenario 11)
