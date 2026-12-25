@@ -65,8 +65,8 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - Every brief names the skill to load first, from the profile's skill map (`lead.py skills`).
 - **Five critics and scouts, each its own SESSION, never a subagent**, start with the first workers in every run with two or
   more: measurement, direction, pipeline, speed, quality; scouts seek a better way (`critics.md`).
-- **The whole way first.** Your number is how many cases pass from the user's input to what they open without a hand (`lead.py whole N/M`). While it is short
-  of the goal, what breaks the way comes first; a fault seen only on an enlarged still gets no second round, unless the user named it.
+- **The whole way first.** Your number is how many cases pass from the user's input to what they open without a hand (`lead.py whole N/M`). Run it now with what
+  stands, better versions go in between runs; what breaks it comes first, faults seen only enlarged last, unless the user named them.
 - **Cure the general way.** First: how many of all cases have it (n of m looked at)? Under half:
   noted, not cured, unless the user named it. A cure is automatic in the run, which measures it.
 
