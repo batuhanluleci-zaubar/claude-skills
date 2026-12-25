@@ -9,7 +9,7 @@ never read back by the lead. Commands (all print compact text):
   add ID k=v ...      a task row. keys: task branch base wt (path or host:path) session model effort class machine
                       status eta (HH:MM or ISO; an HH:MM before now is tomorrow) paths (a,b) watch (log:PATH;proc:PATTERN;cmd:COMMAND, or none) wave next
                       tracker (the task's id in the tracker, e.g. an Asana gid: references/tracker.md) rounds outcome
-                      critic direction pipeline speed quality (the standing critics). A running row needs watch= (or watch=none) and,
+                      critic direction pipeline speed quality (the standing critics; up to 5 workers only critic). A running row needs watch= (or watch=none) and,
                       unless it is a critic, then="<next piece> | free: <next piece that needs no machine>" (or then="none: <why>")
   set ID k=v ...      update a row (status: planned running reported changes gated merged dropped parked; any other
                       value is refused - free text goes in next=). gated / merged need `review` of the branch tip and
@@ -77,6 +77,7 @@ BIG_LINES = int(os.environ.get("BIG_LINES", "100"))
 TRACKER_MIN = int(os.environ.get("TRACKER_MIN", "1440"))   # a running task's tracker comment may be this old (references/tracker.md)
 CRITIC_MIN = int(os.environ.get("CRITIC_MIN", "120"))     # a standing critic's round at least this often (critics.md)
 DIRECTION_MIN = int(os.environ.get("DIRECTION_MIN", "60"))  # the direction critic's round at least this often
+SMALL_CREW = int(os.environ.get("LEAD_SMALL_CREW", "5"))  # up to here ONE critic session asks all five questions (critics.md)
 IMPROVE_MIN = int(os.environ.get("IMPROVE_MIN", "240"))   # an improvement critic is woken at least this often
 # the standing critics: row key, tick flag, quiet threshold, the brief's name in critics.md
 CRITICS = (("critic", "CRITIC", CRITIC_MIN, "Critic"), ("direction", "DIRECTION", DIRECTION_MIN, "Direction critic"),
@@ -833,7 +834,7 @@ def tick(sd, st, argv):
         workers = sum(1 for v in st["rows"].values() if v.get("status") == "running"
                       and not any(is_on(v, c[0]) for c in CRITICS))
         if lp or workers >= 2:
-            for key, flag, quiet_min, brief in CRITICS:
+            for key, flag, quiet_min, brief in (CRITICS if workers > SMALL_CREW else CRITICS[:1]):
                 live, why = [], []
                 for k, v in st["rows"].items():
                     if not is_on(v, key) or v.get("status") in ("merged", "dropped"):
