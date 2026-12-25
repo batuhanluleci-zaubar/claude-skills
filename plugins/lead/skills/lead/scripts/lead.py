@@ -1111,8 +1111,9 @@ def wake_prompt(sd):
     me = os.path.abspath(__file__)
     skill = os.path.join(os.path.dirname(os.path.dirname(me)), "SKILL.md")
     box = os.path.join(os.path.dirname(me), "box.sh")
-    return (f"lead wake: run `LEAD_DIR={shlex.quote(os.path.abspath(sd))} {shlex.quote(box)}; python3 {me} tick --dir {os.path.abspath(sd)}` first; "
-            f"answer the box's new lines in one go and act only on the tick's flagged lines. "
+    idle = os.path.join(os.path.dirname(me), "idle.py")
+    return (f"lead wake: run `python3 {idle}; LEAD_DIR={shlex.quote(os.path.abspath(sd))} {shlex.quote(box)}; python3 {me} tick --dir {os.path.abspath(sd)}` first; "
+            f"give every `! IDLE` worker a real piece and every `! EMPTY` machine a job, answer the box's new lines in one go and act only on the tick's flagged lines. "
             f"The lead rules are in context; only if they are not (after a compaction) read {skill} once; "
             f"if that path is gone (plugin updated), run /lead:lead once and take the new prompt from `lead.py wake`. "
             f"Then schedule the next wake with this same prompt.")

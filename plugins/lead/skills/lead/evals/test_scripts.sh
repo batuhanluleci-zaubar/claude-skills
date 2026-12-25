@@ -382,7 +382,16 @@ check "the next put prints the changed rule (scenario 77)" "disk floor is 100 GB
 nocheck "news is told once" "disk floor" "$(bash "$B" put NEWS1 "step 2 done")"
 nocheck "a new worker is not told what it has just read" "disk floor" "$(bash "$B" put NEWS2 "ON IT")"
 nocheck "diary and news are no worker's lines" "diary|news\.md" "$(bash "$B" peek)"
-unset LEAD_BOX; check "the wake prompt reads the box, then the tick" "box.sh; python3 .*lead.py tick --dir .*answer the box" "$($L wake)"
+# 82: who stands still is read from the transcripts' last step, not from the file's time (an app restart touches every file)
+I="$T/idle"; mkdir -p "$I/repo/.lead" "$I/cfg/projects"; ( cd "$I/repo" && git init -q . && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+  for w in busy lazy closed; do git worktree add -q "$I/$w"; done )
+step() { local w; w=$(cd "$I/$1" && pwd -P); w="$I/cfg/projects/$(sed 's/[^A-Za-z0-9]/-/g' <<<"$w")"; mkdir -p "$w/sub"
+  python3 -c 'import sys,time; print("{\"timestamp\":\"%s.000Z\"}" % time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-60*int(sys.argv[1]))))' "$2" > "$w/sub/a.jsonl"; }
+step busy 1; step lazy 30; step closed 40; echo closed > "$I/repo/.lead/idle-ignore"
+out=$(cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py")
+check "an idle worker is named with its minutes (scenario 82)" "^! IDLE (29|30|31)m lazy" "$out"; nocheck "a busy one and a closed one are not" "busy|closed" "$out"
+check "and counted" "^workers: 2, still: 1$" "$out"
+unset LEAD_BOX; check "the wake prompt asks who stands still" "idle.py;.*! IDLE" "$($L wake)"; check "the wake prompt reads the box, then the tick" "box.sh; python3 .*lead.py tick --dir .*answer the box" "$($L wake)"
 # 70: what a lead loads stays small (bytes). SKILL.md is in the context of every call and comes back after each compaction, where Claude
 # Code keeps at most 5,000 tokens of a skill. Over a limit: shorten or move, do not raise it without a measured reason.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over its limit of $2: shorten it or move a part"; }
