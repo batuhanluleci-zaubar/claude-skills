@@ -9,12 +9,12 @@ import os
 CLASSES = {
     "read":   ("haiku",     "low",    "logs, status reads, measurements, moving files, a fixed script, a visual check"),
     "docs":   ("sonnet",    "low",    "a doc section, a config change, a known one-line fix"),
-    "code":   ("sonnet",    "medium", "ordinary code with a clear brief: one module, a probe script, a known fix"),
+    "code":   ("sonnet",    "high", "ordinary code with a clear brief: one module, a probe script, a known fix"),
     "multi":  ("opus",      "medium", "multi-file code, a diagnosis across systems, an algorithm, numbers that need judgement"),
     "design": ("strongest", "high",   "novel or risky work where a wrong turn costs hours: a new renderer path, a trainer, an architecture, a critic round"),
 }
 ORDER = ["read", "docs", "code", "multi", "design"]
-IDS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5", "strongest": "claude-opus-5-5"}
+IDS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-6", "opus": "claude-opus-5-6", "strongest": "claude-opus-5-6"}
 
 
 def model_id(alias):
@@ -22,7 +22,7 @@ def model_id(alias):
 
 
 def pick(cls, rounds_failed=0):
-    """(model id, effort) for a task class; each failed review round moves one class up."""
+    """(model id, effort) for a task class; 1 after the second miss: one class up."""
     cls = cls if cls in CLASSES else "code"
     i = min(ORDER.index(cls) + int(rounds_failed), len(ORDER) - 1)
     alias, effort, _ = CLASSES[ORDER[i]]
