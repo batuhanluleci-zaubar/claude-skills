@@ -32,7 +32,6 @@ Id, one-line goal, owning doc, paths it will touch (grep, do not guess), what it
 | A task ending in its own reviewed branch | worker session in its own worktree |
 | The same while sessions cannot start | queue it; a long wait: background subagent, `isolation: "worktree"`, same brief, one per arm |
 | The user asked for the cloud | cloud session from the pushed lead branch |
-| A large fan-out the user opted into | the Workflow tool |
 
 Inside a worker's scope a fix goes back to that worker.
 

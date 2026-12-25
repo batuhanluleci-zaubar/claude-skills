@@ -14,7 +14,8 @@ description: "Run several independent tasks in parallel: wave plan, one worker p
 | --- | --- |
 | one fault, one subject, or steps that need each other | no lead machinery: this session, or one worker |
 | 2 to 5 pieces that share no file | 3 to 5 workers, one critic |
-| reading, comparing, checking many things | subagents side by side: 5 to 10, more when they need no machine |
+| many things to read, compare or check | a swarm of short subagents (64 at once by default), smallest model that can do it, one line back each |
+| the same over hundreds of items, or findings to be cross-checked | the Workflow tool, once the user asked for it: 16 at once, 1,000 a run; a slice of 5 first |
 | 6 or more workers | only when nobody waits for a machine or a test; groups with heads (`groups.md`) |
 
 - **What makes it slow is waiting and re-reading, not too few workers.** Measured 25 December 2026: 59 sessions, 47,000 calls, 265,000 tokens
