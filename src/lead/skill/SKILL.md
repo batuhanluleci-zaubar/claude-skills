@@ -21,8 +21,7 @@ description: "Run several independent tasks in parallel: wave plan, one worker p
 - **What makes it slow is waiting and re-reading, not too few workers.** Measured 25 December 2026: 59 sessions, 47,000 calls, 265,000 tokens
   read by each on average. Name what everybody waits for, shorten that first.
 - **The owner stays, the hands are fresh.** A worker session owns its subject: plan, decisions, ledger page of at most 40 lines. Each piece (5 to 30 min) goes to a
-  FRESH subagent with a brief of its own (goal, files, pass mark, what was refused), a second fresh one reads the result against the brief. Pieces that share
-  no file and no machine run side by side; only their one-line results reach the owner. So many agents work and nobody carries a day's history.
+  FRESH subagent, a second one reads the result. Pieces that share no file and no machine run side by side; one line each comes back.
 - `! FULL` on `idle.py`: the owner hands over to a fresh session from its page; the lead too, at the user's next turn.
 - **Workers wake seldom**: one message with everything, at a result or when one stands still. No thanks, no "understood", no status rounds.
 
