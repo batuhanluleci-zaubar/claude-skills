@@ -39,16 +39,16 @@ A worker that starts its own reviewers, workflows or more subagents than its bri
 
 ## Criticise, do not only check
 
-Every number: tool, data, seed, like for like, noise, measured or estimated (`critics.md`); the code behind it, not its comment.
+Every number by `critics.md`; the code behind it, not its comment.
 "Gate met" without an answered challenge is not accepted.
 
 ## Nothing stands still
 
 Before a wake's turn ends:
 
-1. **Who waits on a job?** Give a second task in the message that starts the job.
-2. **Which machine is free?** **A full line is not a busy machine**: read cores in use, RAM, swap and GPU of EVERY machine in one
-   call, hourly and whenever the user speaks of machines. Longest unattended run first: suites, builds, renders. One-core jobs hold all
+1. **Who stands still?** `idle.py`: each `! IDLE` gets a real piece now, each `! EMPTY` machine a job; closed ones go into `.lead/idle-ignore`. A job's start message names
+   a second piece that needs no machine.
+2. **Which machine is free?** **A full line is not a busy machine**: cores, RAM, swap and GPU of all count. Longest unattended run first: suites, builds, renders. One-core jobs hold all
    places while cores idle: more places, gated by RAM, swap and CPU, with an end date. One machine over its cores: the next jobs go to
    an idle one (private data stays). A job on an older commit is stopped by its owner. Each machine has a written line of work for hours.
 3. **What does the next phase have that needs nothing from this one?** Start it on its own files, behind the first.

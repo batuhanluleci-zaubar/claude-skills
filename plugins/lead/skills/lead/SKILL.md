@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-25 01:27"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-25 03:09"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -19,7 +19,7 @@ must land together are one task.
 | **an order whose result the user will open, or two workers** | `order.md` | `order.py new`, `check` |
 | set up, intake, waves | `intake.md` (+ `machines.md` with more than one machine) | `preflight.sh`, `lead.py init`, `waves.py` |
 | brief, start, message a worker | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
-| every wake | nothing: box and tick are the checkpoint | `box.sh`, `lead.py tick`; machines: `look.sh` |
+| every wake | nothing: these are the checkpoint | `idle.py`, `box.sh`, `lead.py tick` |
 | reporting, lists, claims, more than eight workers | `groups.md` | `box.sh`, `claim.sh` |
 | **before the user sees it; before a run over ten minutes** | `order.md` | `order.py show`; `preflight` |
 | the five critics; the user asks for more checking | `critics.md` | `lead.py add ... critic=1`, `tick --all` |
@@ -57,7 +57,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - A report is a claim until you read the diff against the recorded base (never `HEAD~1`) and saw the gate: `lead.py review <id>`.
   `gated` and `merged` need a review of the tip and `gate=` with check and result.
 - A worker that stops, waits, asks or refuses is yours to restart in that turn: answer, re-brief, other work, or a fresh worker on its branch.
-  None idles across two wakes; one with nothing usable after two rounds is stopped.
+  None stands still: `idle.py` names it; one with nothing usable after two rounds is stopped.
 - Finished: close its row in that turn (`merged` / `dropped`); it stops its jobs. Never archive a worker's
   session; its worktree goes only after `CLEANUP` on the tick.
 - Every brief names the skill to load first, from the profile's "Skills for this project". No map: make it before the first
@@ -101,7 +101,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 3. **Start** every ready task, every part of the card and the critics in the same turn, across machines: brief committed, `lead.py add`
    with branch, base, session, model, class, paths, ETA and `watch=` (`log:`, `proc:`, `cmd:` or `none`). A refused start (a turn begun
    by a notification or another session): `lead.py queue`; the user's next turn flushes the queue first.
-4. **Wake** (a message, a note, a timer, the user while workers run): the FIRST call is `box.sh` and `lead.py tick` together, also when a
+4. **Wake** (a message, a note, a timer, the user while workers run): the FIRST call is `idle.py`, `box.sh`, `lead.py tick`, also when a
    message already says everything. Act on its `!` lines; "nothing to act on" -> end the turn, unless a goal is unmet. Timed
    fallback: `ScheduleWakeup` with the prompt `lead.py wake` prints, never `/lead:lead`; 1800 s, 900 s while a job under an hour runs.
 5. **Nothing stands still** while wanted work is left: groups have free lines on their list, every declared machine (`lead.py machines`) is
