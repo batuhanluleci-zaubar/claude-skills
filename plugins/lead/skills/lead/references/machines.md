@@ -10,22 +10,17 @@ The lead decides. Never ask the user which machine or how many workers.
   written into it in the same turn.
 - Run each worker ON the machine that does its heavy work, not over `ssh`; keep the lead's machine light. Its row says `machine=`, a
   worktree there is `wt=host:path`: its own, never that machine's main checkout.
-- Fit: an OS-specific task to that OS; measurement to the machine the numbers are about; heavy builds, cooks and GPU jobs apart.
+- Measurement on the machine the numbers are about; heavy builds, cooks and GPU jobs apart.
 - Device work stays where the device is plugged in, or the built artifact is copied there. Prove each arm without the device first
   (simulator, offline render, tests, cross-compile and link); the next build is ready when the slot frees.
-- A machine without build cache or dependencies gets a setup task first.
-- Re-measure load, disk and what runs at each wave; the next build goes to the least loaded machine. A machine busy with another
-  lead's work is not taken.
+- Re-measure load, disk and what runs at each wave, build on the least loaded.
 
 ## Sub-leads: a machine with its own lead
 
 Reached over Remote Control; the main lead cannot start sessions there.
 
-- **Streams, not tasks**: a backlog of goals with gate, order and merge rule (`brief-template.md`, "Sub-lead"). The sub-lead splits, reviews
-  and gates them and starts the next one unasked.
+- **Streams, not tasks**: a backlog of goals with gate, order, slots and merge rule (`brief-template.md`, "Sub-lead").
 - **One row per stream**: `lead.py add <id> machine=<host> session=<sub-lead id> watch=none next="sub-lead stream"`.
-- **Shared slots**: it reserves each heavy job through the machine's slot script or `claim.sh run`,
-  never takes a slot another project holds; its worker cap is the capacity minus those reservations.
 - **Merges** only where the main lead's brief grants it, else "reviewed and gated".
 - **A permission prompt, a privacy grant or consent words** are answered by that machine's user in that session, never by a lead.
 
@@ -68,6 +63,8 @@ helpers) without asking. One left open with nobody using it is closed in the sam
 3. **Close it politely** (its own quit, then TERM to its recorded pid); KILL only for a hang after that, never by a short name pattern.
 4. **Prefer no window**: headless runs; a window only for what has to be seen, then closed.
 
-Never close the program that hosts the sessions, or a user's program outside the work. Before a heavy job read free memory and swap,
+**In the way of the work** (it holds RAM, GPU, a port, a file or a lock a job needs): with the user's word (chat, memory, `CLAUDE.md`) the lead
+closes programs it did not open too, on the machines named, by the same steps, one line each: machine, program, why, how to reopen. Without that
+word: reported. Never the sessions' host, a colleague's work or CI, VPN, backup, security or sync. Before a heavy job read free memory and swap,
 not only the load; under a quarter of the machine's RAM free (more beside a second heavy job) it does not start. When memory runs
 short: idle programs first, then the newest queued job waits, a running job is stopped last.

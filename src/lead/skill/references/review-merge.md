@@ -60,6 +60,9 @@ open a PR unless the rules or the user allow it.
    same turn. Tag a release only if the rules say so.
 7. The default branch moves only on a device-tested build of the integrated tree when it holds commits no device has run; stream the
    device log to a file for the whole pass, never clear it unsaved.
+7. **A pull request** with every CI check green and a review of its exact head commit without findings: with the user's word for it (chat, memory,
+   `CLAUDE.md`) the lead merges it, or arms auto-merge pinned to that commit (`gh pr merge --auto --match-head-commit <sha>`), and tells after.
+   A new commit needs a new review. Branches the user reserved (main, production) stay reserved.
 
 ## Cleanup
 
