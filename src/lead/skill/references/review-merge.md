@@ -27,7 +27,7 @@ Over a few hundred lines, or any change to security, data loss or concurrency: a
 file and the brief, without your opinion. Do not re-run tests the worker ran on the same commit; the gate does.
 
 Each finding is fixed by the SAME worker or parked with a written ruling (`lead.py ruled`), never dropped, never patched by the lead. Round
-two runs one class up (`lead.py pick <id> 1`, `set_session_model`); after a third failed round re-plan, take the whole task over, or park the finding.
+two runs one class up (`lead.py pick <id> 1`): a fresh worker on the branch, at most your own model; no `set_session_model` (a card); after a third failed round re-plan, take the whole task over, or park the finding.
 Verdicts: `lead.py review <id> spec=pass quality=pass`, then `lead.py set <id> status=gated gate="<command + exit code, CI run, post-codec
 row>" outcome=...`. A gate is the shipped measure (after compression, on the device, end to end), never a proxy.
 
@@ -37,8 +37,7 @@ row>" outcome=...`. A gate is the shipped measure (after compression, on the dev
   branches do not start CI runs.
 - Before a gate cancel superseded runs (`gh run list`, `gh run cancel`). A newer push cancels that ref's run: push the integration and
   default branch once per round. Run the doc-link check before pushing docs to the default branch.
-- Small team: gate on the shipped targets, the full matrix nightly; a red nightly is fixed next day and blocks no merge. Slow CI is
-  usually cold caches: read per-job step times first.
+- Small team: gate on the shipped targets, the full matrix nightly; a red nightly is fixed next day and blocks no merge.
 - One fail-fast watcher per commit, in the background, polling every few minutes; read its exit code, no decision is never green. Many
   watchers empty the account's API quota (`gh api rate_limit`).
 - Red: one rerun; red twice is real and goes back to the worker with the failing tail. Infrastructure (runner, cache, quota, token) is

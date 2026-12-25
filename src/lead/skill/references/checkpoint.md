@@ -35,8 +35,6 @@ Thresholds (`SILENT_MIN` and the others at the top of `lead.py`) are policy. Re-
 | `CLEANUP` | remove its worktree once nothing in it is uncommitted or unpushed. Rows of another lead close themselves (`unreachable`) |
 | `LOOP END` | report the measure before and after and stop, or set a new end |
 
-A worker that starts its own reviewers, workflows or more subagents than its brief allows is told to stop them; the lead reviews.
-
 ## Criticise, do not only check
 
 Every number by `critics.md`; the code behind it, not its comment.
@@ -46,7 +44,7 @@ Every number by `critics.md`; the code behind it, not its comment.
 
 Before a wake's turn ends:
 
-1. **Who stands still?** `idle.py`: each `! IDLE` gets a real piece now, each `! EMPTY` machine a job; closed ones go into `.lead/idle-ignore`. A job's start message names
+1. **Who stands still?** `idle.py`: each `! IDLE` gets a real piece now, each `! EMPTY` machine a job, `! LIST` more pieces, `! DEPUTY` a deputy; closed ones go into `.lead/idle-ignore`. A job's start message names
    a second piece that needs no machine.
 2. **Which machine is free?** **A full line is not a busy machine**: cores, RAM, swap and GPU of all count. Longest unattended run first: suites, builds, renders. One-core jobs hold all
    places while cores idle: more places, gated by RAM, swap and CPU, with an end date. One machine over its cores: the next jobs go to
@@ -55,14 +53,8 @@ Before a wake's turn ends:
 
 A machine its owner needs, RAM and disk floors and a timed run stay as they are.
 
-## Blocked on a slot
-
-Every ready arm waits for one scarce resource and CPU is free: in the same turn start read-only work (no model load, GPU or editor),
-as `read` or `docs` subagents or paper work for idle workers. The slot order stays; no second heavy job.
-
-- **Critic** on a result that missed its target; a **scout** on a wall that stood two rounds (`critics.md`).
-
-Two empty rounds end it.
+**All arms wait for one resource**: read-only work meanwhile (`read` / `docs` subagents), a critic on a result that missed its target, a scout on a
+wall that stood two rounds (`critics.md`); no second heavy job.
 
 ## Run until the goal
 

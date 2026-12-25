@@ -391,6 +391,26 @@ step busy 1; step lazy 30; step closed 40; echo closed > "$I/repo/.lead/idle-ign
 out=$(cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py")
 check "an idle worker is named with its minutes (scenario 82)" "^! IDLE (29|30|31)m lazy" "$out"; nocheck "a busy one and a closed one are not" "busy|closed" "$out"
 check "and counted" "^workers: 2, still: 1$" "$out"
+check "no free pieces for two workers is said (scenario 83)" "^! LIST 0 free pieces for 2 workers" "$out"; check "and that nobody watches the lead" "^! DEPUTY" "$out"
+mkdir -p "$I/repo/.lead/lists"; echo "- [ ] a piece" > "$I/repo/.lead/lists/ANY.md"; touch "$I/repo/.lead/watch.beat"
+nocheck "a filled list and a deputy: neither line" "LIST|DEPUTY" "$(cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py")"
+# 83: the lead's turn hangs at a card; a message queued behind it is no step
+W="$T/watch"; mkdir -p "$W/logs" "$W/p" "$W/lead"; R=8f664330-b6ba-43b1-beb2-3f62022df67f
+utc() { python3 -c 'import sys,time; print(time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time()-60*int(sys.argv[1]))))' "$1"; }
+loc() { python3 -c 'import sys,time; print(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time()-60*int(sys.argv[1]))))' "$1"; }
+turn_() { printf '{"type":"assistant","timestamp":"%s","message":{"stop_reason":"%s","content":[]}}\n{"type":"queue-operation","operation":"enqueue","timestamp":"%s"}\n' "$(utc "$1")" "$2" "$(utc 0)" > "$W/p/c-lead.jsonl"; }
+watch() { env -u LEAD_BOX LEAD_DIR="$W/lead" LEAD_APP_LOGS="$W/logs" LEAD_PROJECTS_DIR="$W" WATCH_POLL=0.2 python3 "$S/watch.py" "$@" --lead c-lead 2>&1; }
+turn_ 25 tool_use; out=$(watch); rc=$?; check "an open turn without a step for 25 minutes is silent" "^! LEAD SILENT: last step 2[45] min ago, inside an open turn" "$out"; [[ $rc == 1 ]] && ok "and exits 1" || bad "exit $rc"
+turn_ 25 end_turn; check "25 minutes between turns are not" "^lead alive" "$(watch)"; turn_ 40 end_turn; check "40 are" "LEAD SILENT.*between turns" "$(watch)"
+turn_ 900 tool_use; check "a session closed long ago is no silent lead" "^lead unknown: .*give --lead" "$(watch)"
+turn_ 4 tool_use; echo "$(loc 4) [info] Emitted tool permission request $R for mcp__ccd_session_mgmt__set_session_model in session c-lead" > "$W/logs/main.log"
+out=$(watch wait); check "an open card counts after 2 minutes, wait returns with the rules" "SILENT: stopped [34] min at the card of mcp__ccd_session_mgmt__set_session_model" "$out"; check "the deputy gets no authority" "Not for money, deleting, privacy" "$out"
+env -u LEAD_BOX LEAD_DIR="$W/lead" LEAD_APP_LOGS="$W/logs" LEAD_PROJECTS_DIR="$W" WATCH_POLL=0.2 python3 "$S/watch.py" loop --lead c-lead & lp=$!; for _ in $(seq 40); do [[ -s "$W/lead/news.md" ]] && break; sleep 0.2; done; sleep 1
+check "the loop tells everybody once" "^1$" "$(grep -c "LEAD SILENT.*No tool that opens a card\." "$W/lead/news.md")"
+echo "$(loc 0) [info] Permission request $R for mcp__ccd_session_mgmt__set_session_model aborted" >> "$W/logs/main.log"; for _ in $(seq 40); do grep -qs "lead is back" "$W/lead/news.md" && break; sleep 0.2; done
+kill $lp 2>/dev/null; wait $lp 2>/dev/null; check "and once that it is back" "^2$" "$(wc -l < "$W/lead/news.md" | tr -d ' ')"; check "answered: alive" "^lead alive" "$(watch)"
+out=$(BOX_POLL=0.1 bash "$B" wait WAITER 0); check "a worker's wait ends in its own default (scenario 83)" "^no answer in 0 minutes: do your own default now" "$out"
+(sleep 0.5; bash "$B" to WAITER LEAD "yes to X") & out=$(BOX_POLL=0.1 bash "$B" wait WAITER 1); check "or in the answer" "LEAD \| yes to X" "$out"
 unset LEAD_BOX; check "the wake prompt asks who stands still" "idle.py;.*! IDLE" "$($L wake)"; check "the wake prompt reads the box, then the tick" "box.sh; python3 .*lead.py tick --dir .*answer the box" "$($L wake)"
 # 70: what a lead loads stays small (bytes). SKILL.md is in the context of every call and comes back after each compaction, where Claude
 # Code keeps at most 5,000 tokens of a skill. Over a limit: shorten or move, do not raise it without a measured reason.

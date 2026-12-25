@@ -70,6 +70,8 @@ out=$(cd "$S" && bash box.sh next G A "hem done, 3 of 3"); check "finishing clos
 check "the list says who finished" "^- \[x A [0-9:]+\] " "$(cat "$LEAD_DIR/lists/G.md")"; check "and the box has the line" "A: .*hem done, 3 of 3" "$(bash "$B" peek)"
 bash "$B" add H one; bash "$B" add H two; bash "$B" next H A >/dev/null; out=$(bash "$B" next H A); check "without the text the first piece waits, a second is taken" "yours: two" "$out"
 bash "$B" next H A "two done" >/dev/null; check "the text closes the piece taken last, the other stays open" "^- \[A [0-9:]+\] one - \[x A [0-9:]+\] two" "$(tr '\n' ' ' < "$LEAD_DIR/lists/H.md")"
+bash "$B" add ANY "read the log"; check "an empty group list falls back on ANY (scenario 83)" "yours: read the log" "$(bash "$B" next G A)"
+bash "$B" next G A "log read" >/dev/null; check "a piece of ANY is closed there" "^- \[x A [0-9:]+\] read the log" "$(cat "$LEAD_DIR/lists/ANY.md")"
 bash "$B" to A B "your hem file moved to out/"; out=$(bash "$B" put A "going on"); check "a colleague's line comes with the next put (scenario 78)" "B \| your hem file moved" "$out"
 nocheck "and only once" "hem file" "$(bash "$B" put A "still")"; bash "$B" to C LEAD "yes to X"; touch -t 200001010000 "$LEAD_DIR/inbox/to/C.md"
 check "a line nobody reads is named to the lead" "! C has not read 1 line" "$(bash "$B")"

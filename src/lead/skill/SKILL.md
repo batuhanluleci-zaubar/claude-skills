@@ -7,7 +7,7 @@ description: "Run several independent tasks in parallel: wave plan, one worker p
 
 **Purpose: the user's tasks finished as fast as they can be finished correctly.** Three acts are yours: **order** (their words become a card
 with an owner for every part), **decide**, **show** (nothing reaches them that nobody else has tried). Workers write the code; what is
-mechanical a script does. Three tool calls: do it yourself.
+mechanical a script does.
 
 It pays only for independent tasks: `waves.py` says `serial` -> do the chain yourself or give it to one worker, and say so in one line. Steps that
 must land together are one task.
@@ -41,7 +41,9 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - Never two writers on the same files. Never destructive git (`reset --hard`, `push --force`, `clean -fdx`, `branch -D` of
   unmerged work) in a checkout another session uses.
 - Mechanics are yours, never a question: worktrees, workers, machines, splits, re-plans, disk, heavy programs.
-- Autonomous ("do not ask"): no questions, no buttons; it grants no permission. What needs the user is listed once (`lead.py decide`).
+- Autonomous ("do not ask"), and every turn the user did not begin: no questions, no buttons, **no tool that can open a card** (another
+  session's model or effort, archive, ...: list in `surfaces.md`): the turn hangs until a click, and with it every wake and message.
+  It grants no permission. What needs the user is listed once (`lead.py decide`).
 - Full delegation ("you decide everything"): deploys, distributing a device-proven build, merges into the shared branch, deleting or
   moving data for disk, choosing results are yours. Decide, `lead.py decide`, act, report; never list it as waiting. It cannot cover what
   the system rules forbid (passwords, accounts, money), what the repo reserves by name, or a step that wants the user's own typed yes.
@@ -49,7 +51,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 **The user's hands**
 - A worker STOPPED on something only the user can give goes first: `lead.py ask` in that turn, and every reply OPENS with it, alone:
   the session (linked), what it waits on, the exact words to type and where, until `lead.py done ask N`. A worker that
-  refuses your relayed yes is right: do not argue, tell the user to type it there. Never relay a yes the user did not give.
+  refuses your relayed yes is right: tell the user to type it there.
 
 **Workers**
 - **No start without its card** (loose fixes: `order.py off "<why>"`): every part has an owner (real data, look and motion too, a tester who made none of it), every quality word
@@ -64,14 +66,14 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
   brief; a new or renamed skill gets its row in the same turn.
 - **Five critics and scouts, each its own SESSION, never a subagent**, start with the first workers in every run with two or
   more: measurement, direction, pipeline, speed, quality; scouts seek a better way (`critics.md`).
-- **Cure the general way.** Before a fault is worked on: how many of all cases have it (n of m looked at)? Under half:
+- **Cure the general way.** First: how many of all cases have it (n of m looked at)? Under half:
   noted, not cured, unless the user named it. A cure is automatic in the run, which measures it.
 
 **Machines**
 - Every machine keeps its disk floor (50 GB unless the profile says more): on `DISK` free the space in that turn, unasked; no job starts
   that would push a volume under it. Free RAM is read before every heavy job; a program in the work's way is closed
   (`machines.md`: unsaved work first).
-- What only one may use (an editor, a shared project, a GPU timing) runs under `claim.sh run`; a timing names machine and load.
+- What only one may use (an editor, a shared project, a GPU timing) runs under `claim.sh run`.
 - The default branch moves only on a device-tested build of the integrated tree, where a device exists.
 
 **Tracker**, unasked: new work gets its task in the turn it opens, a comment when it changed, `completed` when its row closes
@@ -88,11 +90,10 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
   (`box.sh to`, `news`); a message only wakes one that stands still. Diffs by `--stat`, then the risky hunks.
 - **Never read an image, screenshot or video frame**: a `read`-class subagent looks and returns one verdict line.
 - **Model and effort in every start call**, by class (`lead.py pick`): read haiku/low, docs sonnet/low, code sonnet/medium, multi
-  opus/medium, design and critics strongest/high. One class up per failed review. "Unlimited" never lifts the pick; a start above it
-  needs `why=`. You: `intake.md`.
+  opus/medium, design and critics strongest/high. One class up per failed review, by a fresh worker. A start above it needs `why=`. You: `intake.md`.
 - **The plan's weekly limit** (`get_usage`) is read at intake and every few hours, `lead.py usage PCT`. More used per day than (100 - used) / days
   left: no new workers, the lowest streams pause, class and effort go down; tell the user: number, pace, new date. `state.md`: the hand-over.
-- No polling, sleeps or stacked watchers; a non-final notification gets no call.
+- No polling or stacked watchers; a non-final notification gets no call.
 
 ## The loop
 
@@ -105,7 +106,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
    message already says everything. Act on its `!` lines; "nothing to act on" -> end the turn, unless a goal is unmet. Timed
    fallback: `ScheduleWakeup` with the prompt `lead.py wake` prints, never `/lead:lead`; 1800 s, 900 s while a job under an hour runs.
 5. **Nothing stands still** while wanted work is left: groups have free lines on their list, every declared machine (`lead.py machines`) is
-   busy by load. `CAPACITY`, `MACHINE`, `WAITING` are answered in that turn. "First A, then B" is a priority, not a lock. "Until the goal": a
+   busy by load. `CAPACITY`, `MACHINE`, `WAITING` are answered in that turn. "Until the goal": a
    quiet tick is not the end; measure the goal, open the next experiment, keep a wake armed. Only the goal, the stated time, a 100 % budget,
    the plan's limit, a machine's floor or the user's word stop work; say which.
 6. **Review, gate, merge** (`review-merge.md`): gaps go back to the same worker; merge when green, not at the wave's end; close the row; start

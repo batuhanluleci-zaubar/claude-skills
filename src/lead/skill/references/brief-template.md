@@ -31,7 +31,7 @@ extension name: official docs, source cited next to the code. No secrets in code
 Done means: <build command> and <test command> pass, <check command> prints <success marker>, tests cover the new code, the owning doc
 is updated. A step that cannot run here (device, paid key, window, server): say so and simulate it, marked "simulated".
 
-No workflows, sessions or reviewers of your own: the lead reviews. Subagents: <"none", or "up to two in the background, narrow brief, cheap model">. Commit small, conventional commits ending with
+No workflows, sessions or reviewers of your own: the lead reviews. Subagents: in the background, narrow brief, cheap model. Commit small, conventional commits ending with
 "<attribution line>". <"Do not push" or "Push your branch only">. Never merge into <default branch>.
 
 Jobs: in the foreground, or `run_in_background` / a `Monitor` whose end re-invokes you, never a detached job you stop watching: nobody
@@ -45,12 +45,12 @@ Report into the box, not by message (a message makes its reader re-read a whole 
 number> | <next step> | needs: nothing / yes to X / $N for X"`, one line per step, at most 250 characters, details in your document. The first one
 within five minutes: `ON IT`; then at least every <heartbeat, else 45> minutes. What it prints is for you: changed rules, lines from colleagues and the lead.
 - A decision: write your default as "yes to X" and DO it; no answer is a yes. Never for money, deleting, privacy or what is reserved: go on with
-  something else. Never ask the user.
+  something else. Must you wait for a word: `box.sh wait <NAME>` in the background, 20 minutes, then the default. Never ask the user, and no
+  "Devam edeyim mi?" / "shall I go on?": that rule is for the session the user talks to.
 - To a colleague, a reader, a critic: `box.sh to <NAME> <YOU> "<line>"`, once, with everything in it. No "received", no thanks, no copy to a third.
 - `SendMessage`, to anybody, only when it cannot wait 30 minutes or wakes one who is idle. It starts `QUESTION`, `BLOCKED`, `MONEY`, `USER` or `READY`, at most 300
   characters. The address fails: find the lead with `ListAgents` and say which one was wrong.
-- Finished with a piece: in the same turn `box.sh next <GROUP> <NAME> "<what is finished>"` and go on with what it prints. No free piece: the report in your
-  document, your jobs stopped, the turn ends.
+- Finished with a piece: in the same turn `box.sh next <GROUP> <NAME> "<what is finished>"` and go on with what it prints.
 - What only one may use (<editor, shared project, folder>): `<claim.sh path> run <thing> -- <command>`.
 
 Never end a turn on a question, choices, buttons, "shall I ...", or an announcement without the action ("running the scores now").
@@ -82,8 +82,7 @@ ETA: <clock time>; timebox for a root-cause hunt: <minutes>. Logs of long jobs: 
 
 - Outcome over steps, unless a step is a known trap; name the traps: the flaky test, the global lock, the file another wave touches,
   the refuted idea.
-- One task, one branch, one owning doc, one session (a few hours). Bigger: split by layer or vertical slice.
-- Point to files and sections, never paste them; never secrets, tokens or personal data.
+- One task, one branch, one owning doc, one session (a few hours). Point to files, never paste them; never secrets or personal data.
 
 ## Sub-lead (a machine's own lead; `machines.md`, "Sub-leads")
 

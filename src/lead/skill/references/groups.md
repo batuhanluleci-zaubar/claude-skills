@@ -20,11 +20,20 @@ come from fewer messages, not from fewer workers.
   Another worker's outputs: the lead decides by `machines.md`, after asking their owner.
 - **Straight to the colleague** who owns the thing, once, with everything in it: not by way of the lead, no thanks, no copy.
 
+## When the lead is silent
+
+A hung lead gets no timer and no message:
+
+- **A worker waits 20 minutes, never longer**: before it ends a turn on anybody's word it runs `box.sh wait NAME` in the background; its end wakes
+  it, with the answer or with "do your own default now". Only money, deleting, privacy, a merge, another's lock and what is reserved go on waiting.
+- **A deputy** (the direction critic) runs `watch.py wait`: lead silent for 20 minutes, or at a card: it hands out pieces from the lists. No new
+  authority: no yes, no merge. Its order: `watch.py brief`. `idle.py` says `! DEPUTY` when nobody watches.
+
 ## Lists and claims
 
 - **The next piece is pulled, not sent**: each group has `.lead/lists/GROUP.md`; its head keeps it ranked, most cases first ("n of m have it"), each line with
   its mark (`box.sh add GROUP "<piece> | <mark>"`). Whoever is done runs `box.sh next GROUP NAME "<what is finished>"` in the same turn: that closes its piece,
-  reports it and hands out the next; without the text an unfinished piece waits and stays yours. No free piece: own jobs stopped, the turn ends, no waiting work invented. The tick prints the free lines.
+  reports it and hands out the next; without the text an unfinished piece waits and stays yours. Own list empty: the list `ANY`, then the step its last result asks for. `idle.py` says `! LIST` when they run short.
 - **What only one may use**: `claim.sh run <thing> -- <command>` holds it while the command lives; taken: it says by whom, do other work (`wait=MIN` waits). Only the
   lead holds a machine for a quiet hour: `claim.sh hold <machine> until=HH:MM "<why>"`. Never remove another's claim by hand.
 - **Machines**: `look.sh local <host> <pc>:win` once, then `look.sh`: load, memory, disks, GPU, the busiest jobs of all, and a diary line. No hand-typed looks.
@@ -38,13 +47,9 @@ the subject and goes on working. An order of three or more sessions is its own g
   the lead: money, deleting, privacy, a machine for more than an hour, the version about to run, another group that says no.
 - Members write their own lines; the head reads them and writes ONE for the group every 30 minutes. The lead reads a member only when a head points to it.
   The tick covers every row.
-- **More hands**: up to two background subagents a member (reading, counting, a test, code in its own worktree), narrow brief, cheap model.
+- **More hands**: background subagents (reading, counting, a test, code in its own worktree), narrow brief, cheap model.
 - **Reviews are the narrow place**: the code reader reads what goes into a running version itself, the rest by subagents in parallel. The lead still sees the
   diff and the gate before a merge.
 - **Life**: a session past its third compaction hands over to a fresh one on its branch, between two pieces; the lead too, at the user's next turn.
 - A head silent for two rounds is asked once, then replaced by a member. The critics are a group of their own; no critic heads those it judges.
-
-## Is it working?
-
-Per hour, before and after a change: finished pieces (list lines closed, merges), wakes and weighted tokens of lead and workers (`usage.py`, the
-transcripts). Tokens down with pieces down is no gain. Not a third fewer wakes: list what still wakes, by kind.
+- **Is it working?** Finished pieces, wakes and tokens (`usage.py`) per hour, before and after a change.

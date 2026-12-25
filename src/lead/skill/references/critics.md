@@ -17,7 +17,6 @@ the first workers start: `lead.py add <id> session=local_... status=running crit
   stands for none. A refused start is queued (`lead.py queue`) and flushed first by the user's next turn.
 - No critic made what it judges; it gets artefacts, never your explanation. Two empty rounds pause it until the next result.
 - **You act in the turn a finding arrives**: to the code's owner, its test into the queue; a rejected one gets one line with the reason.
-- "More criticism" from the user: the newest results to the running critic, a scout for each unmet goal.
 
 ## Scouts: is there a better way than ours?
 

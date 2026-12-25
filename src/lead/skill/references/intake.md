@@ -21,7 +21,7 @@ Id, one-line goal, owning doc, paths it will touch (grep, do not guess), what it
   "Proposed"; dependents wait or assume the current direction and say so.
 - User decisions in one list (`lead.py decide`); decide the rest and write the reason in the brief.
 - The card comes first (`order.md`): what the user will open, an owner for every part. The rows come from it.
-- Your own model (`set_session_model`, else ask the user): strongest to plan, opus/medium to lead, sonnet/medium to watch long runs.
+- Your own model (the user sets it, or `set_session_model` while they are here): strongest to plan, opus/medium to lead, sonnet/medium to watch long runs.
 - Budget: API-list dollars per day from the sessions' transcripts (`lead.py budget` per row); warns at 80 %, stops new starts at 100 %.
 
 ## Unit
@@ -50,7 +50,6 @@ Never one session for all tasks, never one per task without the wave plan. Insid
 - Every ready task and every part of the card starts in the same turn, as MANY workers (5 to 10 when capacity allows), each in its own worktree and branch, never
   queued behind one worker. "Fast" means widen first. Huge LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
 - Arms that need the one device or GPU are proven without it first and queue by its capacity (`claim.sh run`); the rest start at once; one integrated pass at the end.
-- Workers prove their branch with the local precheck; CI runs once per integration batch.
 - Every order carries a hard `eta=`; every investigation a timebox (root-cause hunt: 30 to 45 min). First ask "does the root cause change
   the fix?"; if not, ship the fix.
-- Main goal at risk: cut the optional tracks. Exploratory variants get a fixed count; a measurable choice is the lead's, not a table for the user.
+
