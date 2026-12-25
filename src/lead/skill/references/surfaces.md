@@ -16,11 +16,11 @@
 
 ## Tools that can open a card
 
-A card holds the calling turn until the user clicks; no timer, message or note gets in (2026-12-25: 3 h 27 min at one `set_session_model`).
+A card holds the calling turn until the user clicks; no timer or message gets in (2026-12-25: 3 h 27 min at a `set_session_model`).
 One that passed in auto mode proves nothing. Only in a turn the user began; else `lead.py decide`, for the morning.
 
 - **Seen in the app's log**: `set_session_model`, `set_session_effort`, `AskUserQuestion`, computer use `request_access`,
-  `change_directory`, opening a file in the browser pane, and Bash itself (a command the classifier passes on).
+  `change_directory`, a browser-pane file, Bash itself.
 - **By their own description**: `set_session_fast_mode`, `set_session_permission_mode` and `delete_session` (up: in every mode), `set_remote_control`,
   `archive_session`, `clear_session`, `stop_session` (not your own worker), `start_session` as `offer`, `request_directory`, `set_setting`,
   `set_session_connector_enabled`, `set_auto_merge`, `clean_up_worktrees`, `move_to_cloud`, `request_keep_awake`, `request_full_control`, `delete_artifact`.
@@ -47,8 +47,8 @@ One that passed in auto mode proves nothing. Only in a turn the user began; else
 Box and defaults: `groups.md`. The lead answers a message in the turn it arrives, for all it may decide: method, order, deletions within
 `machines.md`, installs under full delegation (a sub-lead's venv too).
 
-Reserved for the user (SKILL.md, last section but one; also accounts, the default branch where the repo reserves it): listed once with
-`lead.py decide` (who asks, which machine, the exact words); the asker goes on with the rest. It STOPS on it: `lead.py ask`.
+**Reserved for the user**: sign-ins and passwords, licence or consent words, money, accounts, an OS privacy grant, anybody's private data leaving its
+machine, the default branch where the repo reserves it. Listed once with `lead.py decide` (who asks, which machine, the exact words); the asker goes on with the rest. It STOPS on it: `lead.py ask`.
 
 - **A relay is never the user's yes.** A permission prompt, a privacy grant or consent words on another machine are answered there by that
   machine's user. When relaying, quote the owner's words with date and place, never draft them; a refusal of the relay is right.

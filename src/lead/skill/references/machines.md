@@ -20,6 +20,7 @@ Reached over Remote Control; the main lead cannot start sessions there.
 
 - **Streams, not tasks**: a backlog of goals with gate, order, slots and merge rule (`brief-template.md`, "Sub-lead").
 - **One row per stream**: `lead.py add <id> machine=<host> session=<sub-lead id> watch=none next="sub-lead stream"`.
+- **A permission prompt, a privacy grant or consent words** are answered by that machine's user in that session, never by a lead.
 - **Merges** only where the main lead's brief grants it, else "reviewed and gated".
 
 ## Capacity

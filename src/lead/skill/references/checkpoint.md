@@ -30,7 +30,7 @@ Thresholds (`SILENT_MIN` and the others at the top of `lead.py`) are policy. Re-
 | `CAPACITY` | start the backlog arm now, unasked; a memory- or GPU-bound one with a gate in its brief ("only after the cook ends and memory >= N") |
 | `DISK` | free it in this turn (`machines.md`); no job writes there before |
 | `HANDOFF` | refresh both files for the next account now (`state.md`) |
-| `USAGE` | read `get_usage`, `lead.py usage PCT`; above the pace, cut as SKILL.md says |
+| `USAGE` | read `get_usage`, `lead.py usage PCT`; above the pace, cut as `state.md` says |
 | `BUDGET` | 80 %: cut the optional tracks, one line to the user. 100 %: start nothing new, ask; `lead.py budget ack` once. Without `budget usd=` it counts starts, not tokens |
 | `CLEANUP` | remove its worktree once nothing in it is uncommitted or unpushed. Rows of another lead close themselves (`unreachable`) |
 | `LOOP END` | report the measure before and after and stop, or set a new end |

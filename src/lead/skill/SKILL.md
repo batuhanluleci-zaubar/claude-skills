@@ -51,7 +51,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 **The user's hands**
 - A worker STOPPED on something only the user can give goes first: `lead.py ask` in that turn, and every reply OPENS with it, alone:
   the session (linked), what it waits on, the exact words to type and where, until `lead.py done ask N`. A worker that
-  refuses your relayed yes is right: tell the user to type it there.
+  refuses your relayed yes is right: tell the user to type it there. Never relay a yes the user did not give.
 
 **Workers**
 - **No start without its card** (loose fixes: `order.py off "<why>"`): every part has an owner (real data, look and motion too, a tester who made none of it), every quality word
@@ -62,8 +62,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
   None stands still: `idle.py` names it; one with nothing usable after two rounds is stopped.
 - Finished: close its row in that turn (`merged` / `dropped`); it stops its jobs. Never archive a worker's
   session; its worktree goes only after `CLEANUP` on the tick.
-- Every brief names the skill to load first, from the profile's "Skills for this project". No map: make it before the first
-  brief; a new or renamed skill gets its row in the same turn.
+- Every brief names the skill to load first, from the profile's skill map (`lead.py skills`).
 - **Five critics and scouts, each its own SESSION, never a subagent**, start with the first workers in every run with two or
   more: measurement, direction, pipeline, speed, quality; scouts seek a better way (`critics.md`).
 - **Cure the general way.** First: how many of all cases have it (n of m looked at)? Under half:
@@ -73,11 +72,10 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - Every machine keeps its disk floor (50 GB unless the profile says more): on `DISK` free the space in that turn, unasked; no job starts
   that would push a volume under it. Free RAM is read before every heavy job; a program in the work's way is closed
   (`machines.md`: unsaved work first).
-- What only one may use (an editor, a shared project, a GPU timing) runs under `claim.sh run`.
+- What only one may use (an editor, a shared project, a GPU timing) runs under `claim.sh run`; a timing names machine and load.
 - The default branch moves only on a device-tested build of the integrated tree, where a device exists.
 
-**Tracker**, unasked: new work gets its task in the turn it opens, a comment when it changed, `completed` when its row closes
-(`tracker.md`). In other people's projects ask once.
+**Tracker**: kept current unasked (`tracker.md`); in other people's projects ask once.
 
 ## Talk and tokens
 
@@ -91,23 +89,22 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - **Never read an image, screenshot or video frame**: a `read`-class subagent looks and returns one verdict line.
 - **Model and effort in every start call**, by class (`lead.py pick`): read haiku/low, docs sonnet/low, code sonnet/medium, multi
   opus/medium, design and critics strongest/high. One class up per failed review, by a fresh worker. A start above it needs `why=`. You: `intake.md`.
-- **The plan's weekly limit** (`get_usage`) is read at intake and every few hours, `lead.py usage PCT`. More used per day than (100 - used) / days
-  left: no new workers, the lowest streams pause, class and effort go down; tell the user: number, pace, new date. `state.md`: the hand-over.
+- **The plan's weekly limit**: `get_usage` at intake and every few hours, then `lead.py usage PCT`; pace and hand-over: `state.md`.
 - No polling or stacked watchers; a non-final notification gets no call.
 
 ## The loop
 
 1. **Set up** (`intake.md`): profile, machines, `preflight.sh`, `lead.py init`. An existing `.lead/` means you are resuming.
 2. **Order, intake, waves**: the card in the turn the order comes, the view's minute told in that reply; one row per task, `waves.py`. "Start": start.
-3. **Start** every ready task, every part of the card and the critics in the same turn, across machines: brief committed, `lead.py add`
-   with branch, base, session, model, class, paths, ETA and `watch=` (`log:`, `proc:`, `cmd:` or `none`). A refused start (a turn begun
+3. **Start** every ready task, every part of the card and the critics in the same turn, across machines: brief committed, `lead.py add` (`state.md`).
+   A refused start (a turn begun
    by a notification or another session): `lead.py queue`; the user's next turn flushes the queue first.
 4. **Wake** (a message, a note, a timer, the user while workers run): the FIRST call is `idle.py`, `box.sh`, `lead.py tick`, also when a
    message already says everything. Act on its `!` lines; "nothing to act on" -> end the turn, unless a goal is unmet. Timed
    fallback: `ScheduleWakeup` with the prompt `lead.py wake` prints, never `/lead:lead`; 1800 s, 900 s while a job under an hour runs.
 5. **Nothing stands still** while wanted work is left: groups have free lines on their list, every declared machine (`lead.py machines`) is
-   busy by load. `CAPACITY`, `MACHINE`, `WAITING` are answered in that turn. "Until the goal": a
-   quiet tick is not the end; measure the goal, open the next experiment, keep a wake armed. Only the goal, the stated time, a 100 % budget,
+   busy by load. `CAPACITY`, `MACHINE`, `WAITING` are answered in that turn. "First A, then B" is a priority, not a lock.
+   "Until the goal": a quiet tick is not the end; measure the goal, open the next experiment, keep a wake armed. Only the goal, the stated time, a 100 % budget,
    the plan's limit, a machine's floor or the user's word stop work; say which.
 6. **Review, gate, merge** (`review-merge.md`): gaps go back to the same worker; merge when green, not at the wave's end; close the row; start
    what it unblocked. **Show**: `order.py show` says ready, then the link goes out with what does not work yet.
@@ -118,9 +115,7 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
 - **A box, not messages** (`groups.md`): one line per step, the first within five minutes: `ON IT`; you read every 30 minutes and answer in one
   go. No answer is a yes to the worker's own default, never for money, deleting, privacy or what is reserved. Between colleagues too.
 - **Above about eight workers: groups, each with a head** who decides for it and writes one line for it. You read the heads.
-- Nothing goes to the user except what is reserved: sign-ins, licence or consent words, money, an OS privacy grant, anybody's private data leaving
-  its machine. The rest you answer.
-- No `ON IT` at the next round: a message. Two rounds without a line and without a live job: ask once, then replace the worker on the same branch.
+- Nothing goes to the user except what is reserved (`surfaces.md`, last section). The rest you answer.
 
 ## Changing this skill
 

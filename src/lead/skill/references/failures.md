@@ -12,3 +12,5 @@ Only what stands nowhere else. A flag of the tick has its answer in `checkpoint.
 | A self-starting waiter behind another job began at the wrong moment | one serial queue per machine; the lead relays each go after reading free RAM and what runs |
 | An end-to-end estimate from the cheapest stages | a total is the sum of EVERY stage, from the end-to-end record |
 | The lead said nothing for hours, its timer and messages came all at once | its turn hung, mostly at a card (`surfaces.md`): `watch.py`; afterwards every waiting question in one go, `idle.py`, then what opened the card into `decide` |
+| A "PASS" came from zero scored frames | never relay a pass without its count |
+| A time in a message was wrong | times come from `date`, never from memory |

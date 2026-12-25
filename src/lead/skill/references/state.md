@@ -39,6 +39,9 @@ A lead at its limit cannot write any more. Each reading: `lead.py usage PCT`. Tw
 | 95 % | has every worker commit, push and write its resume line; long jobs run detached and write a done line |
 | 97 % | last refresh; sends `RESUME_PROMPT.md` to the user and notifies; ends the loop and its timed wake, so two leads never run |
 
+**Pace**: more used per day than (100 - used) / days left: no new workers, the lowest streams pause, class and effort go down for new starts; tell the
+user number, pace, date. The user's "full capacity" lifts this rule, never the save and hand-over at 95 %.
+
 Subagents end with their session: their work must be on a branch, with the next step in the table. No key, password, signed link or
 private picture goes into either file. If the user named another figure for the switch, finish two points before it.
 
