@@ -26,7 +26,7 @@ Thresholds (`SILENT_MIN` ... in `lead.py`): re-set one only from counted `flag+`
 | `PENDING STARTS` | a user turn: start them first (`lead.py started X session=...`); any other: leave them queued, propose cards |
 | `MACHINE` | give it work in this turn; held free on purpose: `lead.py machines` without it, until then |
 | `WAITING` | a second task now, recorded `second=`; `second=none` when its job ends in minutes |
-| `CAPACITY` | start the backlog arm now, unasked; a memory- or GPU-bound one with a gate in its brief ("only after the cook ends and memory >= N") |
+| `CAPACITY` | under two branches waiting: start the backlog arm; a memory- or GPU-bound one gated ("only after the cook ends and memory >= N") |
 | `DISK` | free it in this turn (`machines.md`); no job writes there before |
 | `HANDOFF` | refresh both files for the next account now (`state.md`) |
 | `USAGE` | read `get_usage`, `lead.py usage PCT`; above the pace, cut as `state.md` says |
@@ -53,4 +53,4 @@ wake, after the tick:
 1. **Measure the goal** from the newest result; one `lead.py note`. No new number and nothing running toward one is a stall.
 2. **Keep the queue full**: per scarce resource one job runs and one is prepared, with prediction and the result that ends its line.
 3. **Open the next line when one closes**: the scout's next candidate, else a critic round, else a new worker.
-4. **A wake is always armed**, never over 30 minutes. Permissions, one heavy job at a time and the budget stop stay.
+4. **A wake is always armed**, never over 30 minutes. Permissions and the budget stop stay.

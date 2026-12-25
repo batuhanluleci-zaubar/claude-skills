@@ -22,7 +22,7 @@ def model_id(alias):
 
 
 def pick(cls, rounds_failed=0):
-    """(model id, effort) for a task class; each failed review round moves one class up."""
+    """(model id, effort) for a task class; 1 after the second miss: one class up."""
     cls = cls if cls in CLASSES else "code"
     i = min(ORDER.index(cls) + int(rounds_failed), len(ORDER) - 1)
     alias, effort, _ = CLASSES[ORDER[i]]

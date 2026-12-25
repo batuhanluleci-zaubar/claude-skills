@@ -44,7 +44,7 @@ Inside a worker's scope a fix goes back to that worker.
 
 ## Speed
 
-- Every ready task and every part of the card starts in the same turn, each in its own worktree and branch, one worker per independent piece.
+- Every ready task starts in the same turn, own worktree and branch, one worker per independent piece, at most 4; the rest: lists.
   "Fast": first shorten what all wait for. Huge LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
 - Arms that need the one device or GPU are proven without it first and queue by its capacity (`claim.sh run`); the rest start at once; one integrated pass at the end.
 - Every order carries a hard `eta=`; every investigation a timebox (root-cause hunt: 30 to 45 min). First ask "does the root cause change

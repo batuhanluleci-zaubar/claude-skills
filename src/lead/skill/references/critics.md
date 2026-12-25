@@ -15,7 +15,7 @@ each its own row: `lead.py add <id> session=local_... status=running critic=1 wa
 - **The head** (of five): the other four write box lines; the direction critic reads them (`box.sh <HEAD> <the four>`) and writes ONE line for the
   group each round. You read that line, and a critic only when it points there. It heads critics, never the workers it judges.
 - A flag clears only for a running row of that kind with a session id the app knows.
-- No critic made what it judges; it gets artefacts, never your explanation. It reads joins and defaults; a single commit is read by a fresh subagent. Over three waiting: split. Two empty rounds pause it until the next result.
+- No critic made what it judges; it gets artefacts, never your explanation. It reads joins and defaults; single commits: the lead's fresh subagents, side by side. Two empty rounds pause it until the next result.
 - **You act in the turn a finding arrives**: to the code's owner, its test into the queue; a rejected one gets one line with the reason.
 
 ## Scouts: is there a better way than ours?
@@ -39,7 +39,7 @@ First round within 90 minutes. No product code; purchases and downloads: ask the
 
 ```text
 Lead: <lead address>. Head of the critics: <direction critic>. No product code, build, training, GPU, editor or device job; no
-subagents, no question boxes. Tree <path>, branch <critic branch>; you write ONE file, <file>, commit and push it by path. Each round
+question box; subagents only read. Tree <path>, branch <critic branch>; you write ONE file, <file>, commit and push it by path. Each round
 ends in one box line. A message, to anybody, begins QUESTION, BLOCKED, MONEY, USER or READY, has at most 300 characters, and is only
 for what cannot wait for the reader's round.
 Workers: <id, session, tree, branch, doc, what runs now, where its logs are> ...
