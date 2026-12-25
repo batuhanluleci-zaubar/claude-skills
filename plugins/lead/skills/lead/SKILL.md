@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-24 23:13"
+description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task. · v2026-12-25 01:27"
 ---
 
 # Lead: many tasks, many workers, one owner
@@ -62,14 +62,14 @@ State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py r
   session; its worktree goes only after `CLEANUP` on the tick.
 - Every brief names the skill to load first, from the profile's "Skills for this project". No map: make it before the first
   brief; a new or renamed skill gets its row in the same turn.
-- **Five critics, each its own SESSION, never a subagent**, start with the first workers, in every run with two or
-  more and every "until the goal" run: measurement, direction, pipeline, speed, quality (`critics.md`).
+- **Five critics and scouts, each its own SESSION, never a subagent**, start with the first workers in every run with two or
+  more: measurement, direction, pipeline, speed, quality; scouts seek a better way (`critics.md`).
 - **Cure the general way.** Before a fault is worked on: how many of all cases have it (n of m looked at)? Under half:
   noted, not cured, unless the user named it. A cure is automatic in the run, which measures it.
 
 **Machines**
 - Every machine keeps its disk floor (50 GB unless the profile says more): on `DISK` free the space in that turn, unasked; no job starts
-  that would push a volume under it. Free RAM is read before every heavy job; an idle editor or DCC app of ours is closed
+  that would push a volume under it. Free RAM is read before every heavy job; a program in the work's way is closed
   (`machines.md`: unsaved work first).
 - What only one may use (an editor, a shared project, a GPU timing) runs under `claim.sh run`; a timing names machine and load.
 - The default branch moves only on a device-tested build of the integrated tree, where a device exists.

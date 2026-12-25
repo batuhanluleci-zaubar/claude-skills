@@ -15,12 +15,26 @@ the first workers start: `lead.py add <id> session=local_... status=running crit
   group each round. You read that line, and a critic only when it points there. It heads critics, never the workers it judges.
 - A flag clears only for a running row of that kind with a session id the app knows; a subagent, a `planned` row or another critic
   stands for none. A refused start is queued (`lead.py queue`) and flushed first by the user's next turn.
-- No critic made what it judges; it gets artefacts (files, logs, diffs, numbers, transcripts), never your explanation. Two rounds in a
-  row with nothing new pause it until the next result; its session stays. 80 % of the budget: no new rounds.
-- **You act in the turn a finding arrives**: to the worker that owns the code, its test into the queue by gain per slot-minute, a plan
-  ruled on; a rejected one gets one line with the reason.
-- "More criticism" from the user: send the running critic the newest results and challenge the numbers yourself. A second one only
-  when three or more workers run jobs over an hour, or it caught method errors that you missed twice.
+- No critic made what it judges; it gets artefacts, never your explanation. Two empty rounds pause it until the next result.
+- **You act in the turn a finding arrives**: to the code's owner, its test into the queue; a rejected one gets one line with the reason.
+- "More criticism" from the user: the newest results to the running critic, a scout for each unmet goal.
+
+## Scouts: is there a better way than ours?
+
+Critics judge the way we go, a scout leaves it: one for each area whose goal is unmet (two to four), started with the critics, own session,
+class `design`, `watch=none`.
+
+```text
+You are the SCOUT for <area>. Goal: <goal, measure>. Today's way: <doc, code, best number>. File: <briefs dir>/SCOUT-<AREA>.md.
+Question everything but the goal and the user's rules.
+1. Take today's way apart: which assumption holds it back? 2. Search outside it (papers, open code, products, new versions, what we threw
+out too early), at least one way that shares no step with ours: source, claim, cost, time to a trial.
+3. Prove: the best two in the smallest fair trial, same inputs, measure and readers as today's way, under an hour.
+4. Table: way, number beside today's, n, verdict adopt / trial / no. "Ours is best" needs the same proof.
+First round within 90 minutes, then when our way fails twice. No product code; purchases and downloads: ask the lead.
+```
+
+**A trial that beats ours** goes to the area's owner in that turn, behind a switch, until it has won on all trial cases.
 
 ## Lines in every critic's brief
 
