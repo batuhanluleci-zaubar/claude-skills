@@ -31,7 +31,7 @@ extension name: official docs, source cited next to the code. No secrets in code
 Done means: <build command> and <test command> pass, <check command> prints <success marker>, tests cover the new code, the owning doc
 is updated. A step that cannot run here (device, paid key, window, server): say so and simulate it, marked "simulated".
 
-No workflows, sessions or reviewers of your own: the lead reviews. Subagents: in the background, narrow brief, cheap model. Commit small, conventional commits ending with
+Each piece (5 to 30 min) goes to a fresh background subagent (goal, files, pass mark), a second one reads it against that; no sessions or workflows of your own, the lead reviews before a merge. Commit small, conventional commits ending with
 "<attribution line>". <"Do not push" or "Push your branch only">. Never merge into <default branch>.
 
 Jobs: in the foreground, or `run_in_background` / a `Monitor` whose end re-invokes you, never a detached job you stop watching: nobody
