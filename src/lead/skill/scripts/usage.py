@@ -21,7 +21,9 @@ import time
 PRICES = {   # input, output, cache read (None -> 0.1 x input)
     "claude-fable-5-2": (8.0, 40.0, 0.20),
     "claude-mythos-5-2": (8.0, 40.0, 0.20),
+    "claude-opus-5-6": (4.0, 20.0, 0.20),
     "claude-opus-5-5": (4.0, 20.0, 0.20),
+    "claude-sonnet-5-6": (2.0, 10.0, 0.10),
     "claude-sonnet-5-5": (2.0, 10.0, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, None),
     "claude-fable-5-1": (10.0, 50.0, None),

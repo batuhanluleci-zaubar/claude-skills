@@ -20,7 +20,6 @@ Id, one-line goal, owning doc, paths it will touch (grep, do not guess), what it
 - A change of direction (language, framework, dependency, licence, architecture) is a docs-only task ending in a decision record
   "Proposed"; dependents wait or assume the current direction and say so.
 - User decisions in one list (`lead.py decide`); decide the rest.
-- The card comes first (`order.md`): what the user will open, an owner for every part. The rows come from it.
 - Your own model (the user sets it, or `set_session_model` while they are here): strongest to plan, opus/medium to lead, sonnet/medium to watch long runs.
 
 ## Unit
@@ -40,12 +39,13 @@ Inside a worker's scope a fix goes back to that worker.
 1. Conflict: overlapping paths or a hot spot (lockfiles, generated code, registries, migrations, CI config) go to different waves.
 2. Dependency: a task waits for what it needs, or starts from the dependency's reviewed branch and merges the default branch in later.
 3. Critical path first, then L before S. Prove a fix on the failing jobs, then gate in full.
-4. **One coupled subject, one worker** (`subject` in the task list), or a seam agreed first: each more on one piece fails more often.
+4. **One coupled subject, one worker** (`subject` in the task list), or the seam written into both briefs: `waves.py` sees shared files, not a shared name or format
+   (success of 2, 3, 4 agents on coupled code: 69, 47, 30 %; clean merges, broken sense).
 
 ## Speed
 
-- Every ready task and every part of the card starts in the same turn, each in its own worktree and branch: 3 to 5 workers.
-  More only when nobody waits for a machine, a test or a file, and nobody stands still; otherwise a further worker waits too. "Fast": first shorten what all wait for. Huge LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
+- Every ready task and every part of the card starts in the same turn, each in its own worktree and branch, one worker per independent piece.
+  "Fast": first shorten what all wait for. Huge LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
 - Arms that need the one device or GPU are proven without it first and queue by its capacity (`claim.sh run`); the rest start at once; one integrated pass at the end.
 - Every order carries a hard `eta=`; every investigation a timebox (root-cause hunt: 30 to 45 min). First ask "does the root cause change
   the fix?"; if not, ship the fix.

@@ -5,8 +5,7 @@ instead of hand-run `git log`, `ls`, `ps`, `ssh`; what it misses is added to it.
 `log:<path>;proc:<full command-line pattern>` (on the worker's host when `wt=host:path`), `cmd:<command>` for a non-POSIX host, or
 `none`. It also finds undeclared jobs of the worktree and a `screen` named after the row.
 
-Thresholds (`SILENT_MIN` and the others at the top of `lead.py`) are policy. Re-set one only from a count of `flag+` / `flag-` pairs in
-`events.log`, those without a lead action (false) against those acted on, with date and n next to the constant.
+Thresholds (`SILENT_MIN` ... in `lead.py`): re-set one only from counted `flag+` / `flag-` pairs in `events.log`.
 
 ## Flags and the answer (in the worker's session, in this turn)
 
@@ -35,25 +34,16 @@ Thresholds (`SILENT_MIN` and the others at the top of `lead.py`) are policy. Re-
 | `CLEANUP` | remove its worktree once nothing in it is uncommitted or unpushed. Rows of another lead close themselves (`unreachable`) |
 | `LOOP END` | report the measure before and after and stop, or set a new end |
 
-## Criticise, do not only check
-
-Every number by `critics.md`; the code behind it, not its comment.
-"Gate met" without an answered challenge is not accepted.
-
 ## Nothing stands still
 
 Before a wake's turn ends:
 
 1. **Who stands still?** `idle.py`: each `! IDLE` gets a real piece now, each `! EMPTY` machine a job, `! LIST` more pieces, `! DEPUTY` a deputy; closed ones go into `.lead/idle-ignore`.
-2. **Which machine is free?** **A full line is not a busy machine**: cores, RAM, swap and GPU of all count. Longest unattended run first: suites, builds, renders. One-core jobs hold all
-   places while cores idle: more places, gated by RAM, swap and CPU, with an end date. One machine over its cores: the next jobs go to
-   an idle one (private data stays). A job on an older commit is stopped by its owner. Each machine has a written line of work for hours.
+2. **Which machine is free?** **A full line is not a busy machine**: cores, RAM and GPU count. Longest unattended run first. One over its cores: the next jobs go to
+   an idle one. A ticket not started after 15 minutes: look.
 3. **What does the next phase have that needs nothing from this one?** Start it on its own files, behind the first.
 
 A machine its owner needs, RAM and disk floors and a timed run stay as they are.
-
-**All arms wait for one resource**: read-only work meanwhile (`read` / `docs` subagents), a critic on a result that missed its target, a scout on a
-wall that stood two rounds (`critics.md`); no second heavy job.
 
 ## Run until the goal
 
@@ -63,5 +53,4 @@ wake, after the tick:
 1. **Measure the goal** from the newest result; one `lead.py note`. No new number and nothing running toward one is a stall.
 2. **Keep the queue full**: per scarce resource one job runs and one is prepared, with prediction and the result that ends its line.
 3. **Open the next line when one closes**: the scout's next candidate, else a critic round, else a new worker.
-4. **Challenge the plan** every few hours: the biggest waste so far; reorder by gain per slot-minute.
-5. **A wake is always armed**, never over 30 minutes. Permissions, one heavy job at a time and the budget stop stay.
+4. **A wake is always armed**, never over 30 minutes. Permissions, one heavy job at a time and the budget stop stay.

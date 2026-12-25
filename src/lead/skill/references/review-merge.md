@@ -18,17 +18,19 @@ tests that fail without the change; the owning doc changed in the same branch; e
 no guessed API, flag or endpoint names; no secrets, keys or personal data in code, config, logs, fixtures or messages; the profile's
 scanners are clean; small conventional commits with the attribution line; decision-record numbers do not collide.
 
-Over a few hundred lines, or any change to security, data loss or concurrency: an independent review by a fresh subagent with the diff
-file and the brief, without your opinion. Do not re-run tests the worker ran on the same commit; the gate does.
+Over a few hundred lines, or any change to security, data loss or concurrency: that review is done by a fresh subagent with the diff
+file and the brief, without your opinion, instead of yours. Do not re-run tests the worker ran on the same commit; the gate does.
 
-Each finding is fixed by the SAME worker or parked with a written ruling (`lead.py ruled`), never dropped, never patched by the lead. Round
-two runs one class up (`lead.py pick <id> 1`): a fresh worker on the branch, at most your own model; no `set_session_model` (a card); after a third failed round re-plan, take the whole task over, or park the finding.
+Each finding goes back ONCE to the same worker, with its line or output, or is parked with a written ruling (`lead.py ruled`), never dropped, never patched by the lead. The second
+miss: a fresh worker on the branch one class up (`lead.py pick <id> 1`; no `set_session_model`: a card), then re-plan or park. A fix is proved by its check, not by a new full reading.
+**Pictures**: two unlabelled, asked in both orders, faults as yes or no, no scores; the answers differ: no verdict.
 Verdicts: `lead.py review <id> spec=pass quality=pass`, then `lead.py set <id> status=gated gate="<log, exit code, commit>"
 on="<owner>@HH:MM"`. A gate is the shipped measure (after compression, on the device, end to end), never a proxy.
 
 ## The gate
 
 - The profile's gate: local check, CI on the pushed branch, or both in that order. Gate the integration branch; worker branches do not start CI runs.
+- **A version's list closes before its first whole test round**; later commits wait for the next. Single commits run the touched test files. A newer hash ends the older ticket.
 - **Batch by the queue**: one branch when nothing else waits, two to four, at most eight when many do. Red: halve the batch, never the whole again.
 - Before a gate cancel superseded runs (`gh run list`, `gh run cancel`). A newer push cancels that ref's run: push the integration and
   default branch once per round. Run the doc-link check before pushing docs to the default branch.
