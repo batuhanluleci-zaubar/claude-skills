@@ -18,10 +18,8 @@
 
 ## When the lead is silent
 
-A hung lead gets no timer and no message:
-
 - **A worker waits 20 minutes, never longer**: before it ends a turn on anybody's word it runs `box.sh wait NAME` in the background; its end wakes
-  it, with the answer or with "do your own default now". Only money, deleting, privacy, a merge, another's lock and what is reserved go on waiting.
+  it, with the answer or with "do your own default now". Only what needs a real yes (above), a merge or another's lock goes on waiting.
 - **A deputy** (the direction critic) runs `watch.py wait`: lead silent for 20 minutes, or at a card: it hands out pieces from the lists. No new
   authority: no yes, no merge. Its order: `watch.py brief`. `idle.py` says `! DEPUTY` when nobody watches.
 
@@ -32,18 +30,15 @@ A hung lead gets no timer and no message:
   reports it and hands out the next; without the text an unfinished piece waits and stays yours. Own list empty: the list `ANY`, then the step its last result asks for. `idle.py` says `! LIST` when they run short.
 - **What only one may use**: `claim.sh run <thing> -- <command>` holds it while the command lives; taken: it says by whom, do other work (`wait=MIN` waits). Only the
   lead holds a machine for a quiet hour: `claim.sh hold <machine> until=HH:MM "<why>"`. Never remove another's claim by hand.
-- **Machines**: `look.sh local <host> <pc>:win` once, then `look.sh`: load, memory, disks, GPU, the busiest jobs of all, and a diary line. No hand-typed looks.
+- **Machines**: `look.sh local <host> <pc>:win` once, then `look.sh`: load, memory, disks, GPU, the busiest jobs of all, and a diary line.
 
 ## Groups: above about eight workers
 
-The user wants more workers: open them (above the plan's pace: `state.md`, with the number), in groups by subject or order (4 to 6), each with a head who knows
-the subject and goes on working. An order of three or more sessions is its own group. Write the table (group, head, members) into the common brief.
+Say the numbers first (who waits for what, tokens an hour). Groups by subject or order (4 to 6), each with a head who knows it and goes on working. An order of three or more sessions is its own group. Write the table (group, head, members) into the common brief.
 
 - **The head decides without asking**: order of work, the next pieces, dropped trials, who helps whom, disagreements inside, its card's pass marks. It takes to
   the lead: money, deleting, privacy, a machine for more than an hour, the version about to run, another group that says no.
 - Members write their own lines; the head reads them and writes ONE for the group every 30 minutes.
-- **Reviews are the narrow place**: the code reader reads what goes into a running version itself, the rest by subagents in parallel. The lead still sees the
-  diff and the gate before a merge.
-- **Life**: a session past its third compaction hands over to a fresh one on its branch, between two pieces; the lead too, at the user's next turn.
+- **Reviews are the narrow place**: the code reader reads what goes into a running version itself, the rest by subagents in parallel.
 - No `ON IT` at the next round: a message. Two rounds without a line and without a live job: ask once, then a fresh worker on the same branch (a head: a member).
-- **Is it working?** Finished pieces, wakes and tokens (`usage.py`) per hour, before and after a change.
+- **Is it working?** Pieces and tokens (`usage.py`) an hour.

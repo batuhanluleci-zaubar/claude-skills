@@ -3,6 +3,7 @@
 
   idle.py [MIN]     workers of this repository without a step for MIN minutes (default 8), then one line per machine of look.sh
 
+`! FULL`: its last call read more than LEAD_FULL tokens (200000); `! MANY`: a third of six or more stand still, the crew is too large.
 Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers, `! DEPUTY` when nobody watches the lead (watch.py).
 A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: one word of the
 worktree's name per line in .lead/idle-ignore. Over 12 hours old counts as closed. Read only.
@@ -36,6 +37,20 @@ def last_step(folder, now):
     return newest
 
 
+def context(folder):
+    """Tokens the newest call of the session itself read (no subagents)."""
+    logs = [os.path.join(folder, n) for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.endswith(".jsonl")]
+    if not logs:
+        return 0
+    path = max(logs, key=os.path.getmtime)
+    with open(path, "rb") as f:
+        f.seek(max(0, os.path.getsize(path) - 400_000))
+        lines = [l for l in f.read().split(b"\n") if b'"cache_read_input_tokens"' in l]
+    if not lines:
+        return 0
+    return sum(int(m[1]) if (m := re.search(rb'"%s":(\d+)' % k, lines[-1])) else 0 for k in (b"cache_read_input_tokens", b"cache_creation_input_tokens"))
+
+
 def main():
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else 8
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()
@@ -46,18 +61,28 @@ def main():
     skip = [w for w in skip.read_text().split() if w] if skip.exists() else []
     projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
     trees = [l[9:] for l in git("worktree", "list", "--porcelain").splitlines() if l.startswith("worktree ")][1:]
-    now, seen, still = time.time(), 0, []
+    now, seen, still, full = time.time(), 0, [], []
+    most = int(os.environ.get("LEAD_FULL", "200000"))
     for tree in trees:
         name = os.path.basename(tree)
-        step = last_step(projects / re.sub(r"[^A-Za-z0-9]", "-", tree), now)
+        folder = projects / re.sub(r"[^A-Za-z0-9]", "-", tree)
+        step = last_step(folder, now)
         age = int((now - step) / 60)
         if not step or age > WINDOW_MIN or any(w in name for w in skip):
             continue
         seen += 1
+        size = context(folder)
+        if size > most:
+            full.append((size, name))
         if age >= limit:
             still.append((age, name))
     for age, name in sorted(still, reverse=True):
         print(f"! IDLE {age}m {name}: a real piece in this turn, or close it")
+    if full:
+        print(f"! FULL {len(full)}: " + ", ".join(f"{n} {s // 1000}k" for s, n in sorted(full, reverse=True)[:8])
+              + ": at the end of its piece it writes its page, a fresh session goes on (state.md)")
+    if seen > 5 and len(still) * 3 >= seen:
+        print(f"! MANY {len(still)} of {seen} stand still: close the weakest after they saved, their pieces go to the others")
     print(f"workers: {seen}, still: {len(still)}")
     if seen > 1:
         free = sum(len(re.findall(r"^- \[ \] ", p.read_text(), re.M)) for p in (lead / "lists").glob("*.md"))

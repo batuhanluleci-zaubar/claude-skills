@@ -32,7 +32,6 @@ Id, one-line goal, owning doc, paths it will touch (grep, do not guess), what it
 | A task ending in its own reviewed branch | worker session in its own worktree |
 | The same while sessions cannot start | queue it; a long wait: background subagent, `isolation: "worktree"`, same brief, one per arm |
 | The user asked for the cloud | cloud session from the pushed lead branch |
-| A large fan-out the user opted into | the Workflow tool |
 
 Inside a worker's scope a fix goes back to that worker.
 
@@ -45,8 +44,8 @@ Inside a worker's scope a fix goes back to that worker.
 
 ## Speed
 
-- Every ready task and every part of the card starts in the same turn, as MANY workers (5 to 10 when capacity allows), each in its own worktree and branch, never
-  queued behind one worker. "Fast" means widen first. Huge LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
+- Every ready task and every part of the card starts in the same turn, each in its own worktree and branch: 3 to 5 workers.
+  More only when nobody waits for a machine, a test or a file, and nobody stands still; otherwise a further worker waits too. "Fast": first shorten what all wait for. Huge LFS repo: `GIT_LFS_SKIP_SMUDGE=1 git worktree add`.
 - Arms that need the one device or GPU are proven without it first and queue by its capacity (`claim.sh run`); the rest start at once; one integrated pass at the end.
 - Every order carries a hard `eta=`; every investigation a timebox (root-cause hunt: 30 to 45 min). First ask "does the root cause change
   the fix?"; if not, ship the fix.

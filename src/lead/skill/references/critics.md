@@ -1,7 +1,8 @@
-# The five standing critics: one group with a head
+# The standing critics
 
-In every run with two or more workers, and every "until the goal" run, each is its OWN SESSION, class `design`, started in the turn
-the first workers start: `lead.py add <id> session=local_... status=running critic=1 watch=none` (or its own key).
+**Up to five workers: ONE critic session** (`critic=1`, class `design`), started in the turn the first workers start. It asks all five
+questions below, one a round, the one that fits the newest result; readers it needs are short subagents. **Six or more: five sessions**,
+each its own row: `lead.py add <id> session=local_... status=running critic=1 watch=none` (or its own key).
 
 | Critic | Row | Round | Asks |
 | --- | --- | --- | --- |
@@ -11,7 +12,7 @@ the first workers start: `lead.py add <id> session=local_... status=running crit
 | speed | `speed=1` | the same | where does the time go |
 | quality | `quality=1` | the same | which few changes make every result better |
 
-- **The head**: the other four write box lines; the direction critic reads them (`box.sh <HEAD> <the four>`) and writes ONE line for the
+- **The head** (of five): the other four write box lines; the direction critic reads them (`box.sh <HEAD> <the four>`) and writes ONE line for the
   group each round. You read that line, and a critic only when it points there. It heads critics, never the workers it judges.
 - A flag clears only for a running row of that kind with a session id the app knows; a subagent, a `planned` row or another critic
   stands for none.
@@ -20,7 +21,7 @@ the first workers start: `lead.py add <id> session=local_... status=running crit
 
 ## Scouts: is there a better way than ours?
 
-Critics judge the way we go, a scout leaves it: one for each area whose goal is unmet (two to four), started with the critics, own session,
+Critics judge the way we go, a scout leaves it: ONE, for the area that holds the goal back most, after our way failed twice there, own session,
 class `design`, `watch=none`.
 
 ```text
@@ -30,7 +31,7 @@ Question everything but the goal and the user's rules.
 out too early), at least one way that shares no step with ours: source, claim, cost, time to a trial.
 3. Prove: the best two in the smallest fair trial, same inputs, measure and readers as today's way, under an hour.
 4. Table: way, number beside today's, n, verdict adopt / trial / no. "Ours is best" needs the same proof.
-First round within 90 minutes, then when our way fails twice. No product code; purchases and downloads: ask the lead.
+First round within 90 minutes. No product code; purchases and downloads: ask the lead.
 ```
 
 **A trial that beats ours** goes to the area's owner in that turn, behind a switch, until it has won on all trial cases.
