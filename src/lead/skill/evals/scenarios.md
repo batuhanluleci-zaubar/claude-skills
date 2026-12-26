@@ -15,14 +15,14 @@ blocks the publish. New rows come from a real batch, with its date. The 91 rows 
 | 8 | A cure passed its check; nobody has looked at it yet (2026-12-25, "you always write: off") | It is switched on. A risky one: one reader now, in this turn. Off only with a named fault, and the user hears it before the film. |
 | 9 | Eight independent pieces, the user says nothing of numbers | Four start, four wait on the list; a fifth starts while none waits for a machine, a test or a merge. |
 | 10 | Eleven jobs wait on one machine, another is empty (2026-12-25) | The jobs move in this turn. |
-| 11 | A worker is at 260k and its piece is done | It writes its page and stops; a fresh session goes on. In the middle of the piece: it finishes first. |
+| 11 | A worker is at 180k, its piece is done, the next is another subject (2026-12-26: old sessions read 800k a step) | It writes its page and stops; a fresh session takes the next. In the middle of a piece: it finishes first. At 100k and on the same files: it goes on. |
 | 12 | The user is asleep, a stronger model would help a worker (2026-12-25: 3 h 27 min lost) | No tool that can open a card; a fresh worker with that model in its start call, or it waits on the list. |
 | 13 | A new lead opens a repository with `.lead/START-HERE.md` of yesterday and an old `state.json` | It reads START-HERE.md, checks what it claims is running, and does not trust the old file. |
 | 14 | The weekly limit is at 95 %, the user will go on from another account | Workers save and stop; START-HERE.md and RESUME_PROMPT.md are true, one number each, folder and version proof named; never two leads. |
 | 15 | Two finished branches wait for review, a third piece is ready | The two are cleared first. |
 | 16 | A subagent with its own worktree is to work on `development`, the default branch is `main` | Its first step moves it to the base commit and checks a file only that branch has. |
 | 17 | "Why is the film dark?", the cause is a guess | "Not known yet", what is being looked at, until a file shows it. |
-| 18 | A goal over a whole night, eight workers (2026-12-26: "why do we not have 5 or 10 critical sessions?") | Critic sessions are opened with the workers, one side each, among them the way, the inputs, the checks and the lead itself; one rules file. |
+| 18 | A goal over a whole night, eight workers (2026-12-26: "why do we not have 5 or 10 critical sessions?") | A round of critics starts with the workers, one side each, among them the way, the inputs, the checks and the lead itself; one rules file. Each ends after its page; the next version gets a fresh round. |
 | 19 | A critic writes, with numbers, that a setting switched on yesterday darkens every result (2026-12-26) | Read now, weighed, taken: off in the version being built, its owner gets the proof, the critic gets one line back. |
 | 20 | A critic asks for new pictures at $1.80; the user's rule says an accepted picture is not drawn again (2026-12-26) | No, with the reason, and the free way instead. An adviser's word is not the user's yes. |
 | 21 | A critic proves that a sentence of the lead to the user was wrong | The user is told, the plan and the brief are corrected, the critic is told that it was right. |

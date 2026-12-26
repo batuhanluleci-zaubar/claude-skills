@@ -21,14 +21,16 @@ Heavy jobs: <the project's launcher or queue>; under <floor> GB free disk or too
 `<claim.sh path> run <thing> -- <command>`. Waited 5 minutes: another machine, or your second piece. A long job runs detached, with a log and a done line, and
 a background command of yours that ends on its done line, fault or deadline: nothing else wakes you.
 
-Steps that build on each other you do yourself. Subagents, with few tools, for side-by-side work, bulk reading and noisy output.
+Steps that build on each other you do yourself. Subagents of a narrow type for side-by-side work, bulk reading and noisy output. Every step reads your whole
+conversation again: long output goes into a file, you read the lines you need; several commands in one call.
 Report into the box: `<box.sh path> put <NAME> "<true now, with its number> | <next step> | needs: nothing / yes to X"`, at most 250 characters, at a result, a
 block or a fault, and once `ON IT` at the start. What it prints is for you.
 A decision: take your default and say so; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
 `SendMessage` only when it cannot wait for the lead's next look. Never end a turn on a question or on an announcement without the action. Never ask the user.
 
 At the end of a piece: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`: it says
-`FULL`: stop, a fresh session goes on from the page. Else `<box.sh path> next <GROUP> <NAME> "<what is finished>"`.
+`FULL`, or the next piece needs other files, or you carry over 150k: `put` "done, fresh session", stop. A fresh one goes on from the page. Else `<box.sh path> next
+<GROUP> <NAME> "<what is finished>"`.
 Final report, at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
 the file that shows them; what is off and why; ideas that failed, with their number.
 ```
@@ -39,7 +41,7 @@ another worktree). The worker table names the new one.
 ## The block
 
 ```text
-Task <X>: <name>. Branch <prefix>/<topic>, base <sha>, builds on <nothing / branch>.
+Task <X>: <name>. Model/effort: <...>. Branch <prefix>/<topic>, base <sha>, builds on <nothing / branch>.
 Goal: <the outcome in one or two sentences>.
 Read first: <files>. Already there: <what the lead found>.
 In: <...>. Not in: <...>. Files you may change: <paths>. Shared with <NAME>: <name, format or signature, as agreed>.

@@ -18,7 +18,7 @@ description: "Run several independent tasks in parallel: one worker per worktree
 | more than 4 pieces | the rest waits on a list; more workers when the user wants them, or one at a time once four run and none waits for a machine, a test or a merge |
 
 **Independent** = no shared file, machine, name, signature or format. Two pieces share one: write it into both briefs before the start, or give both to one worker.
-Four is a start value, not a law. Shorten first what everybody waits for.
+Four is a start value.
 
 ## 2. Start
 
@@ -26,32 +26,34 @@ Four is a start value, not a law. Shorten first what everybody waits for.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md`, and the machines (`references/machines.md`). `scripts/preflight.sh` shows open worktrees, disk, memory.
 3. The user will open the result, and two or more work on it: a card first, so that every part has an owner (`references/order.md`).
 4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it, the next piece. No check command: write that first.
-5. Start the ready pieces in one turn, up to the number in 1 (`references/surfaces.md`). Model and effort stand in every start call. Reading haiku/low, documents
-   sonnet/low, code sonnet/high, coupled or design work opus/high.
-6. Write the worker table into `START-HERE.md`: name, session, branch, base, piece, next.
+5. Start the ready pieces in one turn, up to the number in 1 (`references/surfaces.md`). Model and effort stand in every start call, else it runs on yours. Reading
+   haiku/low, documents sonnet/low, code with a check command sonnet/high, coupled or design work opus/medium, high after a miss.
+6. Write the worker table into `START-HERE.md`: name, session, model, branch, base, piece, next.
 
 ## 3. While they work
 
-- **A worker does steps that build on each other itself.** Subagents are for side-by-side work, bulk reading and noisy output, of a narrow type with few tools.
-- **`! FULL` (over 250k): the session ends with its piece.** `box.sh to NAME LEAD "FULL"`; it writes its page, a fresh session takes the next piece. Below that it takes
-  the next one itself. You too: hand over at the user's next turn.
+- **A worker does steps that build on each other itself.** Subagents, of a narrow type (one with all tools starts four times as large), are for
+  side-by-side work, bulk reading and noisy output.
+- **One piece, one session.** Every step reads the whole conversation again. Its piece done, a worker writes its page and stops, a fresh one takes the next;
+  it goes on only under 150k on the same files, or when no fresh one can start. `! FULL` (over 250k): `box.sh to NAME LEAD "FULL"`. You too: hand
+  over at the user's next turn.
 - **A worker writes at a result, a block or a fault**, one line into the box (`references/groups.md`). No status rounds, no "received".
 - **Every wake**: `scripts/idle.py` and `scripts/box.sh` in one call; act on the `!` lines; nothing to act on: end the turn. A finished worker or
   a critic: its worktree's name into `.lead/idle-ignore`. No pieces left: `! LIST` and `! EMPTY` ask for nothing. No polling; a watcher ends on
-  result, fault or deadline. One timed wake as a fallback, 30 minutes.
-- **Nobody waits in a line**: a job that waited 5 minutes moves to a free machine, or its worker takes the second piece of its brief.
+  result, fault or deadline. One timed wake: 30 min.
+- **Nobody waits in a line**: a job that waited 5 minutes moves to a free machine, or its worker takes its second piece.
 - **Stuck**: the first miss goes back with its line or output. The second: a fresh worker with the brief, the diff and what failed. The third: another way, or park it.
-- **Two finished branches wait for review or merge**: clear them before a new worker starts.
-- **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word, open critic sessions, one side each, one on you.
-  Listen, answer each in a line, and what makes sense becomes an order in the same turn. You decide; the user's rules stand over both.
+- **Two finished branches wait for review or merge**: they come before a new worker.
+- **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word: one round, a side
+  each, one on you. Answer each; what makes sense becomes an order in the same turn.
 
 ## 4. Before a run over ten minutes
 
 A wrong input is the dearest fault. So the launcher itself compares every input (hash, size, version, commit, switches) with the case's record and refuses
 when one differs. The project's launcher cannot do that yet: build it in first, and until then run `order.py preflight <run>` (`references/order.md`, 4), with every value
 of the record as a `want:` line: without them it compares files only.
-A new measure is tried on a case whose answer is known. One change a run. A trial takes minutes and three cases; the whole run is for what passed there. Broken
-or skipped: cause, one aimed try, pause: `broken.md`.
+A new measure: first a case whose answer is known. One change a run. A trial takes minutes and three cases; the whole run is for what passed there. Broken
+or skipped: `broken.md`.
 
 ## 5. Review and merge (`references/review-merge.md`)
 
@@ -76,7 +78,7 @@ or skipped: cause, one aimed try, pause: `broken.md`.
 ## 7. State and hand-over
 
 `START-HERE.md` is one page and always true: rewrite it, never append. Goal, first deed, worker table, what runs where (log, since when), limits with ONE number each,
-standing orders word for word, decisions with their evidence, what is off and why. Old text goes to an archive file. Write it before a compaction, at the end of a piece, and at 95 % of
+standing orders word for word, decisions with their evidence, what is off and why. Old text: archive. Write it before a compaction, at the end of a piece, and at 95 % of
 the plan's limit (`references/surfaces.md`, "Another account"). Never two leads.
 
 ## Changing this skill
