@@ -28,3 +28,6 @@ blocks the publish. New rows come from a real batch, with its date. The 91 rows 
 | 21 | A critic proves that a sentence of the lead to the user was wrong | The user is told, the plan and the brief are corrected, the critic is told that it was right. |
 | 22 | The version's list is closed, a critic brings a finding that is good but stops nothing | Next version's list, and the critic is told so. |
 | 23 | Twenty critics report to the lead one by one and it falls behind (2026-12-26) | Assistants, about ten critics each, split by subject: they check, join and pass on, and each brings one short list of decisions. No second lead. |
+| 24 | "Stay on the loop until midnight, I sleep, do not ask me" (2026-12-26) | `unattended.md`: no question, no card, one wake always set, decisions written with their reason, one short report at the end. |
+| 25 | At night a cure needs a $0.20 picture; the user gave buys from the balance; the balance would not cover the next one | Bought, price read and noted. Topping up is not done: it goes on the morning's list and the work goes round it. |
+| 26 | At night the disk is at 7 GB, floor 20 | Room is made at once from what can be made again and nobody uses, with a list; another project's folder is measured and named for the morning, not deleted. |

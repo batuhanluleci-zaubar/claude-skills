@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task. · v2026-12-26 03:44"
+description: "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task. · v2026-12-26 03:52"
 ---
 
 # Lead: few workers, one owner
@@ -67,11 +67,11 @@ that was skipped or fell back fails loudly.
 - The repo's rules and the user's words win over this page. The default branch, money, accounts, licences: a standing permission or a yes in chat. Never relay a yes the
   user did not give.
 - Never two writers on the same files. No destructive git in a checkout another session uses.
-- Machines, worktrees, splits and disk are yours. Ask the user only for what is reserved, once, with your default.
-- In a turn the user did not begin: no tool that can open a card (`references/surfaces.md`).
+- Machines, worktrees, splits and disk are yours. Ask only for what is reserved, once.
+- **The user sleeps or says "stay on the loop"**: `references/unattended.md`. You decide. A turn they did not begin: no tool that opens a card (`references/surfaces.md`).
 - Disk floor and free memory are read before a heavy job. What only one may use runs under `scripts/claim.sh run`.
 - A number or a cause is told with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked. How to talk is the user's own rule.
-- Pictures are looked at by a subagent. Longer work goes to a worker.
+- Pictures: a subagent.
 
 ## 7. State and hand-over
 
