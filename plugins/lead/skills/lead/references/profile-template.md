@@ -12,12 +12,10 @@ apply. Without a profile, derive these from `CLAUDE.md`, CI config and build fil
 - CI gate on a branch or commit: `<command>`, about <minutes> min
 - Worktree setup / removal: `<command>` (or "none") / `<command>` (or `git worktree remove`)
 - Repo scanners the review must see clean: `<commands>`
-- Token budget: `<USD per day, API-list price>`; risk globs for BIG: `<*.usf,*.cu,...>`
-- Models: `strongest=<id>`; the lead may switch its own model: yes/no
 
 ## Places
 - Default branch: `main`; lead branch: `main` (or `lead/<date>`); prefixes: `feature/`, `fix/`, `spike/`, `docs/`
-- Worktrees: `<path>`; briefs (TASKS files, handoffs): `<path>`; lead state: `.lead/` or `<path>`
+- Worktrees: `<path>`; briefs (TASKS files, handoffs): `<path>`
 - Decision records: `<path>`; learnings file: `<path>`; doc ownership table: `<README section>`
 
 ## Permissions (as granted by the user, with the date)
@@ -56,6 +54,5 @@ Each brief's "Load first" line comes from it. One row per kind of work the proje
 
 - Read each `SKILL.md` before its row is written. The project's own skill or tool stands first; an installed one comes with the case in
   which it is the right one. One the worker's session does not list is given as a file path.
-- Names are written `` `/name` `` or `` `/plugin:name` ``: `lead.py skills` finds them by that form. `` `/plugin:*` `` names all of a plugin: only for
+- Names are written `` `/name` `` or `` `/plugin:name` ``: `` `/plugin:*` `` names all of a plugin: only for
   plugins the project does not use. MCP servers and command-line tools stand as plain words.
-- Every installed skill is in a row, in "Built in" (no file on disk) or in "Not used here", so a new one shows.

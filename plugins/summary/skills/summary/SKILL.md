@@ -1,6 +1,6 @@
 ---
 name: summary
-description: "Status summary of everything in flight: one row per tracker task (Asana) with its state and next step, what closed today, the risks with numbers, and what waits on the user. Use for 'summary yap', 'nasıl gidiyor', 'taskler ne durumda', 'status', 'where are we', in a lead session or any session that has a tracker or running work. · v2026-12-07 18:08"
+description: "Status summary of everything in flight: one row per tracker task (Asana) with its state and next step, what closed today, the risks with numbers, and what waits on the user. Use for 'summary yap', 'nasıl gidiyor', 'taskler ne durumda', 'status', 'where are we', in a lead session or any session that has a tracker or running work. · v2026-12-26 01:54"
 ---
 
 # Summary: where everything stands, in one screen
@@ -16,8 +16,8 @@ subtasks only. `risks` = the risk list only. Any other word = that one task in d
 Read only what is not already in this conversation from the last 15 minutes; reuse the rest and say so.
 
 - **Clock:** `date '+%Y-%m-%d %H:%M'`. Every time in the summary comes from it or from a log line, never from memory.
-- **Lead state**, if `<main checkout>/.lead/state.json` exists: `python3 <lead skill>/scripts/lead.py resume` (rows, locks,
-  decisions waiting) and `lead.py tick` (its `!` lines are the things that need action). The lead skill's directory is
+- **Lead state**, if `<main checkout>/.lead/START-HERE.md` exists: that page (worker table, limits, what is open), then the lead skill's
+  `scripts/box.sh peek` (the workers' new lines, nothing is marked read) and `scripts/idle.py`. The lead skill's directory is
   the newest `~/.claude/plugins/cache/zaubar-skills/lead/*/skills/lead`.
 - **Tracker**, if a connector is there (Asana: the milestone or project the repo's lead profile or `.lead` rows name):
   each task with `completed`, its subtasks with `completed`, and the newest comment's date. Without a connector, list

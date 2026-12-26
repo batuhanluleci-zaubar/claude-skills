@@ -1,103 +1,59 @@
-# The TASKS file
+# The brief
 
-Path: `<briefs dir>/TASKS-<YYYY-MM-DD>.md` (a second batch the same day: `...b.md`), committed on the lead branch before workers
-start. A worker needs its block plus the common preface, never this conversation. The critics' briefs: `critics.md`.
+One file for the batch, `<briefs dir>/TASKS-<YYYY-MM-DD>.md`, committed before the workers start. A worker needs its block and the preface, never this
+conversation. Point to files, never paste them; no secrets, no personal data. The outcome, not the steps; name the known traps.
 
-````markdown
-# Tasks, <date>
-
-<One paragraph: where the batch came from, which waves run now, which wait and for what.>
-
-| # | Task | Wave | Depends on | Touches | Unit | Model / effort |
-| --- | --- | --- | --- | --- | --- | --- |
-| A | <name> | 1 | none | `src/net` | session | opus / medium |
-
-Decisions for the user: <list, or "none">.
-
-## Common preface (paste first in every worker)
+## Preface, first in every brief
 
 ```text
-Repo: <path or remote>. Read CLAUDE.md and README.md first, then the document that owns your topic.
-Lead: <lead address> (its `ListAgents` name; a background subagent writes to `main`).
-Load first: <the skill of this kind of work, from the profile's skill map; one your session does not list is read as a file: <path>/SKILL.md>. Do not: <that row's "do not">.
+Repo: <path>. Read CLAUDE.md, then the document that owns your topic. Load first: <skill from the profile's skill map>. Lead: <its ListAgents name>.
+You work in your OWN worktree. First step: `git fetch`, then `git switch -c <prefix>/<topic> <base sha>` (a fresh worktree may start from another branch), check
+that <a file or line only the right base has> is there, then `git push -u origin <branch>`. Never touch the main checkout or another worktree.
+Push only your own branch; the lead merges.
 
-You run in your OWN worktree on branch <prefix>/<topic>. First step: <worktree init command, or "none">; set the branch's upstream to
-its own remote branch (`git push -u origin <branch>`). Never touch the main checkout (<path>) or another worktree.
+Done means: <check command> prints <success marker>, tests cover the new code, the owning document is right, everything is committed and pushed. What cannot
+run here: say so, never "passed".
+Never guess an API or a flag: official documentation, the source beside the code. No secret in code, config, log or commit.
 
-Rules that bind you: <the repo's code rules, one line each, or "CLAUDE.md section X">. A change that contradicts a document updates it
-in the same commit; a change of direction gets a decision record (<adr dir>, status Proposed). Never guess an API, endpoint, flag or
-extension name: official docs, source cited next to the code. No secrets in code, config, logs or commits.
+A trial takes minutes and three cases. A run over ten minutes starts only when every input (hash, size, version, commit, switches) was compared with the
+case's record, by the project's launcher, else by `<order.py path> preflight <run>`. A new measure first on a case with a known answer. One change a run.
+Heavy jobs: <the project's launcher or queue>; under <floor> GB free disk or too little free memory they do not start. What only one may use:
+`<claim.sh path> run <thing> -- <command>`. Waited 5 minutes: another machine, or your second piece. A long job runs detached, with a log and a done line, and
+a background command of yours that ends on its done line, fault or deadline: nothing else wakes you.
 
-Done means: <build command> and <test command> pass, <check command> prints <success marker>, tests cover the new code, the owning doc
-is updated. A step that cannot run here (device, paid key, window, server): say so and simulate it, marked "simulated".
+Steps that build on each other you do yourself. Subagents, with few tools, for side-by-side work, bulk reading and noisy output.
+Report into the box: `<box.sh path> put <NAME> "<true now, with its number> | <next step> | needs: nothing / yes to X"`, at most 250 characters, at a result, a
+block or a fault, and once `ON IT` at the start. What it prints is for you.
+A decision: take your default and say so; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
+`SendMessage` only when it cannot wait for the lead's next look. Never end a turn on a question or on an announcement without the action. Never ask the user.
 
-You carry two pieces, the second needs no machine: start it when a job runs over 5 minutes; nothing left: `box.sh next`. Steps that build on each other: yourself, about nine calls. All else over five calls goes to fresh subagents (goal, exact names, what failed before, pass mark, model; own worktree if it writes; none starts another; none waits over 4 minutes: long jobs are yours). The check runs first, its output is the proof; you may not loosen it, `BLOCKED` is allowed. One reader: pictures, risky diff, no command. A gap goes back once, then to a fresh one a class up. Checks print one line when green, only the faults when red. Write each finished piece with its commit on your page: never done twice. No sessions or workflows of your own; the lead reviews before a merge. Commit small, conventional commits ending with
-"<attribution line>". <"Do not push" or "Push your branch only">. Never merge into <default branch>.
-
-Jobs: in the foreground, or `run_in_background` / a `Monitor` whose end re-invokes you, never a detached job you stop watching: nobody
-wakes a session whose turn ended on a job in `screen` / `nohup`. While a long job runs do the work that does not need its result;
-a run over 10 minutes starts only after
-`<order.py path> preflight <run>` says it may (its last step: `order.py end <run>`; each fall back at once: `order.py fell`). Before you end a turn on a live job arm the wake signal and say in the last line what you wait for, the signal, until when. Find jobs by
-full command line (`pgrep -f`), match a NEW done line, label every timing with machine and busy state. Disk: no job that
-leaves less than <floor> free; delete your OWN finished outputs at the end, never another worker's.
-
-Report into the box, not by message (a message makes its reader re-read a whole conversation): `<box.sh path> put <NAME> "<what is true now, with its
-number> | <next step> | needs: nothing / yes to X / $N for X"`, one line per step, at most 250 characters, details in your document. The first one
-within five minutes: `ON IT`; then at least every <heartbeat, else 45> minutes. What it prints is for you: changed rules, lines from colleagues and the lead.
-- A decision: write your default as "yes to X" and DO it; no answer is a yes. Never for money, deleting, privacy or what is reserved: go on with
-  something else. Must you wait for a word: `box.sh wait <NAME>` in the background, 20 minutes, then the default. Never ask the user, and no
-  "Devam edeyim mi?" / "shall I go on?": that rule is for the session the user talks to.
-- To a colleague, a reader, a critic: `box.sh to <NAME> <YOU> "<line>"`, once, with everything in it. No "received", no thanks, no copy to a third.
-- `SendMessage`, to anybody, only when it cannot wait 30 minutes or wakes one who is idle. It starts `QUESTION`, `BLOCKED`, `MONEY`, `USER` or `READY`, at most 300
-  characters. The address fails: find the lead with `ListAgents` and say which one was wrong.
-- Finished with a piece: in the same turn `box.sh next <GROUP> <NAME> "<what is finished>"` and go on with what it prints.
-- What only one may use (<editor, shared project, folder>): `<claim.sh path> run <thing> -- <command>`.
-
-Never end a turn on a question, choices, buttons, "shall I ...", or an announcement without the action ("running the scores now").
-Work quietly: no narration, no recaps, no re-reading, independent commands in one message.
-
-Final report (in your document, its status line also in the box), at most 15 lines: a status line, exactly one of `DONE`, `DONE_WITH_CONCERNS: <what>`, `NEEDS_CONTEXT: <the fact>`,
-`BLOCKED: <the decision or lock>`; branch and last commit; acceptance criteria one per line (met, not met, simulated); check result
-(one line, the failing tail only if red); numbers with their headers; open questions; refuted ideas with their numbers.
-
-`BLOCKED` only for what is the user's (scope, dependency, licence, account, paid usage, direction); go on with the rest.
+At the end of a piece: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`: it says
+`FULL`: stop, a fresh session goes on from the page. Else `<box.sh path> next <GROUP> <NAME> "<what is finished>"`.
+Final report, at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
+the file that shows them; what is off and why; ideas that failed, with their number.
 ```
 
-## A. <Task name> (wave 1)
+**A fresh worker on a started piece**: the old one has pushed and stopped; base = the tip of its branch, branch = `<topic>-2` (git refuses a branch that is open in
+another worktree). The worker table names the new one.
+
+## The block
 
 ```text
-Task A, topic <topic>, branch <prefix>/<topic>. Builds on: <"main" or "merge <dep branch> first">. Base commit: <sha>.
-Goal: <one or two sentences, the outcome, not the steps>.
-Order: <name> (<path of the card>: the user's words, who owns which part, the pass marks). Your parts: <look, motion>.
-Read first: <files, docs, earlier branches, issues>. Already exists: <what the lead found, so you do not rebuild it>.
-Scope: 1. <...>  2. <...>   Out of scope: <...>.
-Acceptance criteria (each checkable): <command or observation> gives <result>; <...>
-Tests: <which, where>. Docs to update: <...>.
-Decided by the lead: <decision and the reason>. Stops (ask the lead): <user decisions this task may hit>.
-Next pieces, yours without asking: 1. <...>  2. <one that needs no machine>; then `box.sh next`.
-ETA: <clock time>; timebox for a root-cause hunt: <minutes>. Logs of long jobs: <path> (the tick reads the last line).
+Task <X>: <name>. Branch <prefix>/<topic>, base <sha>, builds on <nothing / branch>.
+Goal: <the outcome in one or two sentences>.
+Read first: <files>. Already there: <what the lead found>.
+In: <...>. Not in: <...>. Files you may change: <paths>. Shared with <NAME>: <name, format or signature, as agreed>.
+Pass marks: <command or observation> gives <result>; <...>
+Decided: <decision and its reason>. Reserved for the user: <...>.
+Second piece, needs no machine: <...>.
+Time: <clock time>; hunt for a cause at most <minutes>, then the workaround.
 ```
-````
 
-## Writing good blocks
-
-- Outcome over steps, unless a step is a known trap; name the traps.
-- One task, one branch, one owning doc, one session (a few hours). Point to files, never paste them; never secrets or personal data.
-
-## Sub-lead (a machine's own lead; `machines.md`, "Sub-leads")
+## A machine with its own lead (`machines.md`)
 
 ```text
-You are the SUB-LEAD on <machine> for <project>. Main lead: <lead address>. Load the lead skill. You open, review and gate your own
-workers on this machine; the main lead starts no sessions here.
-
-Backlog of streams, in priority order (start the next unasked when one ends; run in parallel what is independent):
-1. <stream>: goal <...>; gate <command and result>; touches <paths>; base <sha>; merge rule <"merge to X after the gate" or "stop at gated">.
-
-Machine: reserve every heavy job through <slot script / `claim.sh run`>; never take another
-project's slot. Disk and RAM floors as `machines.md`.
-
-To the main lead, nothing else: `ON IT` within five minutes; one line per stream end: `DONE|RED|BLOCKED <stream>: <numbers> |
-<branch/commit> | <next stream>`; `QUESTION: <decision>. Default: <what you do>`, then do it. Your workers' questions come to
-you; forward only what you may not decide, with your default. Your own user is asked only for what is reserved on this machine
-(a permission prompt, an OS privacy grant, consent words, a sign-in): the main lead's relay is not that user's yes.
+You are the SUB-LEAD on <machine> for <project>. Main lead: <address>. Load the lead skill. You start, review and gate your own workers here.
+Streams in order: 1. <goal; check and result; paths; base; "merge to X after the gate" or "stop when reviewed">.
+To the main lead one box line per stream end. Questions of your workers come to you; forward only what you may not decide, with your default. A permission prompt,
+a privacy grant, consent words or a sign-in here are your own user's, the main lead's relay is not their yes.
 ```

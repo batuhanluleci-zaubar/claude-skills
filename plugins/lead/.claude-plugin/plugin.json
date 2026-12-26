@@ -1,8 +1,8 @@
 {
   "name": "lead",
-  "description": "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task.",
+  "description": "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task.",
   "author": {
     "name": "Zaubar"
   },
-  "version": "2026.1226.5004"
+  "version": "2026.1226.15455"
 }

@@ -14,8 +14,7 @@ A part nobody was asked for is missing at the end, and the user finds it: their 
   (`.lead/orders/<name>.html`) tells the truth: "not ready, next at ...".
 - **Side by side**: all parts start in the same turn: look and motion on a mock-up, the tester on the list of controls. `later: X waits for Y: why`; "first it
   must work" is no why. Agree the seams first (names, shared parts, data form).
-- Later words of the user: `order.py say <name> "..."`. Every brief says `Order: <name>`. One session and nothing to open: kind `other`, one line. Loose
-  fixes: `order.py off "<why>"`.
+- Later words of the user: `order.py say <name> "..."`. Every brief says `Order: <name>`. One session and nothing to open: no card.
 
 ## 2. The head's first ten minutes (no group: the owner of the first part)
 
@@ -43,7 +42,7 @@ them, tell the user which. Then the cause: a part without an owner, a word witho
 ## 4. Before a run over ten minutes
 
 `order.py preflight <run>` writes a form (source, inputs, start command, the real use's command, what differs and why, switches wanted, the command that
-prints the effective ones, commit, kept stages, late checks) and refuses: a switch or commit that is not the wanted one; a stage kept from another
+prints the effective ones, commit, kept stages, late checks) and refuses: a switch, a value of the record (`want: HEIGHT=170`, with an `effective:` command that prints HEIGHT from the input) or a commit that is not the wanted one; a stage kept from another
 commit; an input made from another file or from nobody knows what; a start that is not the real one without a reason; a check of the last steps (words of consent, date form,
 names, lists, free disk) that fails now on the real strings. A step that makes an input records it: `order.py made <output> <source> <commit>`. What the run fell back to it writes at once
 (`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one. A queue

@@ -43,7 +43,13 @@ if [[ "${1:-}" == add || "${1:-}" == next ]]; then
   group="${2:?a group}"; named "$group"; mkdir -p ../lists; list="../lists/$group.md"; touch "$list" ../lists/ANY.md
   if [[ "$1" == add ]]; then line="$(printf '%s' "${3:?\"<piece> | <mark>\"}" | tr '\n' ' ')"; printf -- '- [ ] %s\n' "$line" >> "$list"; exit 0; fi
   me="${3:?who takes it}"; named "$me"
-  lock=../lists/.lock; for _ in $(seq 50); do mkdir "$lock" 2>/dev/null && break; sleep 0.1; done          # two takers never get one piece
+  lock=../lists/.lock; have=                                  # two takers never get one piece; a lock older than a minute was left by a killed job
+  for _ in $(seq 100); do
+    mkdir "$lock" 2>/dev/null && { have=1; break; }
+    [[ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]] && mv "$lock" "$lock.old.$$" 2>/dev/null && rm -rf "$lock.old.$$"
+    sleep 0.1
+  done
+  [[ -n "$have" ]] || { echo "box: the list is locked by another taker; try again"; exit 3; }
   held="$(cat "../lists/.last_$me" 2>/dev/null || echo "$group")"; got=
   if [[ -n "${4:-}" && -e "../lists/$held.md" ]]; then
     last="$(grep -nF -- "- [$me " "../lists/$held.md" | tail -1 | cut -d: -f1)"
