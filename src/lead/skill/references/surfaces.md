@@ -7,13 +7,14 @@
   path>`, follow the preface, do task X." Write the `local_...` id into the worker table at once.
 - **A new worktree may start from the default branch, not from yours** (`worktree.baseRef`): the brief's first step moves it to the base commit. The same for a subagent
   with `isolation: "worktree"`.
+- A running timer can make the app refuse `start_session`: end it, start, set it again.
 - What wakes you: a worker's `SendMessage`; the turn-end note when none of yours still works. Neither proves that it is done.
-- A turn started by a note, a timer or another session cannot start sessions: propose with `own_initiative`, or a background subagent in its own worktree when it cannot wait.
+- A turn started by a note, timer or other session cannot start sessions: propose with `own_initiative`, or a background subagent in its own worktree when it cannot wait.
 - A message to a working session is read late. The order changes: `stop_session`, then ONE message that says the interrupt was yours and which orders are void.
 
 ## Tools that can open a card
 
-A card holds the turn until the user clicks; no timer or message gets in (2026-12-25: 3 h 27 min at a `set_session_model`). So only in a turn the user began:
+A card holds the turn until clicked; no timer or message gets in (2026-12-25: 3 h 27 min at a `set_session_model`). So only in a turn the user began:
 `set_session_model`, `set_session_effort`, `set_session_fast_mode`, `set_session_permission_mode`, `AskUserQuestion`, `request_access`, `request_directory`, `change_directory`,
 `archive_session`, `clear_session`, `delete_session`, `stop_session` of a session not yours, `start_session` as `offer`, `set_setting`, `set_remote_control`,
 `set_session_connector_enabled`, `set_auto_merge`, `clean_up_worktrees`, `move_to_cloud`, `request_keep_awake`, `request_full_control`, `delete_artifact`. Else write it on the list for the user.
@@ -32,7 +33,7 @@ that refuses it is right. The auto-mode classifier refused something: leave it, 
 
 ## Another account goes on
 
-Read `get_usage` at the start and every few hours. More used per day than (100 - used) / days left: no new workers.
+Read `get_usage` at start and every few hours. More used per day than (100 - used) / days left: no new workers.
 
 | Weekly use | You |
 | --- | --- |

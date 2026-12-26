@@ -11,7 +11,7 @@ The base is the commit in the worker table, never `HEAD~1`; after a merge of the
    faults with line and output. You read its verdict. Small and covered by the check: nobody reads again.
 4. **Pictures**: a subagent, two unlabelled, asked in both orders, faults as yes or no. The answers differ: no verdict.
 
-Each fault goes back once, with its line, or is parked with a written reason. A cure is proved by its check, not by a new full reading.
+Each fault goes back once, with its line, or is parked with its reason. A cure is proved by its check, not by a new full reading.
 Two misses: a fresh worker with brief, diff and what failed; three: another way or park. Two readers disagree: a measurement decides.
 
 ## The gate
@@ -42,11 +42,11 @@ Only with the user's permission (profile, `CLAUDE.md`, memory, or a yes in chat)
 
 ## Clean up
 
-A worker's session is never archived by you; its worktree stays while the session does. A subagent's worktree goes after the merge, when nothing in it is uncommitted or unpushed.
-Every idea that failed goes, with its number, into the repo's learnings.
+Never archive a worker's session; its worktree stays while the session does. A subagent's worktree goes after the merge, when nothing in it is uncommitted or unpushed.
+Every failed idea goes, with its number, into the repo's learnings.
 
 ## One page for everything that was tried
 
-The user wants to see, not to be told. Where the work makes the same kind of thing again and again (characters, renders, models), one page holds every try: a list to choose from, and for each try its input, each step with the picture
-or number that went in and came out, the time, the verdict, the faults with cause and cure. It is generated from the try's own records by one command, keeps its address, and gets the new try before the user hears of it. What was not recorded
+The user wants to see, not be told. Where the same kind of thing is made again and again (characters, renders, models), one page holds every try: a list to choose from, and for each try its input, each step with the picture
+or number that went in and came out, the time, the verdict, the faults with cause and cure. One command generates it from the try's records; it keeps its address and gets the new try before the user hears of it. What was not recorded
 is shown as missing. The project's `CLAUDE.md` names the page and the command; a project without one gets it with the third try.
