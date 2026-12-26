@@ -47,11 +47,11 @@ Four is a start value, not a law. Shorten first what everybody waits for.
 
 ## 4. Before a run over ten minutes
 
-A wrong or unproven input is the dearest fault. So the launcher itself compares every input (hash, size, version, commit, switches) with the case's record and refuses
+A wrong input is the dearest fault. So the launcher itself compares every input (hash, size, version, commit, switches) with the case's record and refuses
 when one differs. The project's launcher cannot do that yet: build it in first, and until then run `order.py preflight <run>` (`references/order.md`, 4), with every value
 of the record as a `want:` line: without them it compares files only.
-A new measure is tried on a case whose answer is known. One change a run. A trial takes minutes and three cases; the whole run is for what passed there. A step
-that was skipped or fell back fails loudly.
+A new measure is tried on a case whose answer is known. One change a run. A trial takes minutes and three cases; the whole run is for what passed there. Broken
+or skipped: cause, one aimed try, pause: `broken.md`.
 
 ## 5. Review and merge (`references/review-merge.md`)
 
