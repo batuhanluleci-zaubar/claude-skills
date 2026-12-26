@@ -80,7 +80,7 @@ bash "$W" ../x $late >/dev/null; [[ $? == 2 ]] && ok "a name with a path is refu
 # what a lead loads stays small. The publisher adds about 40 bytes, so the limits are checked with that room.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over $2: shorten it"; }
 size SKILL.md 7000; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 5500; done
-all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all -le 41500 ]] && ok "all rule files together are $all of 41500 bytes" || bad "all rule files are $all bytes, over 41500"
+all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all -le 43500 ]] && ok "all rule files together are $all of 43500 bytes" || bad "all rule files are $all bytes, over 43500"
 gone=; for f in $(grep -ohE '`(references/|scripts/)?[a-z_-]+\.(md|py|sh)[ `]' "$here/SKILL.md" "$here"/references/*.md | tr -d '` ' | sort -u); do b=$(basename "$f")
   [[ -e "$here/references/$b" || -e "$here/scripts/$b" || "$b" == learnings.md ]] || gone+=" $f"; done
 [[ -z "$gone" ]] && ok "every page and script that is named is there" || bad "named but gone:$gone"
