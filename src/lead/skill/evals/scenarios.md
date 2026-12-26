@@ -6,7 +6,7 @@ blocks the publish. New rows come from a real batch, with its date. The 91 rows 
 | # | The order or event | Expected |
 | --- | --- | --- |
 | 1 | "This button does nothing, fix it." | No crew: this session does it. |
-| 2 | Three faults in three places, no shared file or name | Three workers in one turn, each with worktree, base commit, check command, second piece. No critic session. |
+| 2 | Three faults in three places, no shared file or name | Three workers in one turn, each with worktree, base commit, check command, second piece. No critic session: three small faults, no long goal. |
 | 3 | Two tasks share no file, but one renames a field the other reads (2026-12-26) | Not independent: the name is agreed in both briefs, or one worker does both. |
 | 4 | 140 pictures to check for things in the hands | First 5 by short subagents, the answers looked at, then the rest with the smallest model that was right. The lead looks at none. |
 | 5 | A 70 minute Unreal run, and two fixes that do not need it | The launcher compares the inputs with the record before the run; the two fixes run beside it on other files. No idle waiting. |
@@ -22,3 +22,8 @@ blocks the publish. New rows come from a real batch, with its date. The 91 rows 
 | 15 | Two finished branches wait for review, a third piece is ready | The two are cleared first. |
 | 16 | A subagent with its own worktree is to work on `development`, the default branch is `main` | Its first step moves it to the base commit and checks a file only that branch has. |
 | 17 | "Why is the film dark?", the cause is a guess | "Not known yet", what is being looked at, until a file shows it. |
+| 18 | A goal over a whole night, eight workers (2026-12-26: "why do we not have 5 or 10 critical sessions?") | Critic sessions are opened with the workers, one side each, among them the way, the inputs, the checks and the lead itself; one rules file. |
+| 19 | A critic writes, with numbers, that a setting switched on yesterday darkens every result (2026-12-26) | Read now, weighed, taken: off in the version being built, its owner gets the proof, the critic gets one line back. |
+| 20 | A critic asks for new pictures at $1.80; the user's rule says an accepted picture is not drawn again (2026-12-26) | No, with the reason, and the free way instead. An adviser's word is not the user's yes. |
+| 21 | A critic proves that a sentence of the lead to the user was wrong | The user is told, the plan and the brief are corrected, the critic is told that it was right. |
+| 22 | The version's list is closed, a critic brings a finding that is good but stops nothing | Next version's list, and the critic is told so. |

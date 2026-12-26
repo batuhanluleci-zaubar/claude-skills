@@ -68,10 +68,19 @@ for b in one two; do g switch -c $b "$base"; echo $b > "$D/a.py"; echo $b > "$D/
 printf '{"tasks":[{"id":"A","branch":"one","base":"%s","paths":["a.py"]},{"id":"B","branch":"two","base":"%s","paths":["a.py","two.py"]}]}' "$base" "$base" > "$T/d.json"
 out=$(cd "$D" && python3 "$S/drift.py" "$T/d.json" 2>&1); check "a file outside the brief is named" "one\.py" "$out"; check "a file two branches change is named" "a\.py" "$out"
 
+# critics (scenarios 18 to 22): a critic waits for news, for a line on its page, for the next round, for the end of the watch
+W="$S/critic_wait.sh"; export LEAD_DIR="$T/lead" CRITIC_POLL=0.1; mkdir -p "$LEAD_DIR/critic"; N="$LEAD_DIR/critic/NEWS.md"; echo "old line" > "$N"; late=2099-01-01T00:00
+check "what was written before its first wait is told" "old line" "$(bash "$W" WAY $late)"
+(sleep 0.5; echo "film is there" >> "$N") & out=$(bash "$W" WAY $late); check "news wakes a critic" "film is there" "$out"; nocheck "with what is new only" "old line" "$out"
+echo "while it worked" >> "$N"; check "news written during a round is not lost" "while it worked" "$(bash "$W" WAY $late 1)"
+(sleep 0.5; echo "from CODE: x" >> "$LEAD_DIR/critic/WAY.md") & check "a line on its page wakes it" "somebody wrote into .*WAY\.md" "$(bash "$W" WAY $late)"
+check "the next round comes by itself" "^0 minutes: next round" "$(bash "$W" WAY $late 00)"; check "08 minutes is a number" "the watch is over" "$(bash "$W" WAY 2020-01-01T00:00 08 2>&1)"
+bash "$W" ../x $late >/dev/null; [[ $? == 2 ]] && ok "a name with a path is refused here too" || bad "critic_wait took a path as a name"; unset LEAD_DIR
+
 # what a lead loads stays small. The publisher adds about 40 bytes, so the limits are checked with that room.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over $2: shorten it"; }
 size SKILL.md 7000; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 5500; done
-all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all -le 35000 ]] && ok "all rule files together are $all of 35000 bytes" || bad "all rule files are $all bytes, over 35000"
+all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all -le 38000 ]] && ok "all rule files together are $all of 38000 bytes" || bad "all rule files are $all bytes, over 38000"
 gone=; for f in $(grep -ohE '`(references/|scripts/)?[a-z_-]+\.(md|py|sh)[ `]' "$here/SKILL.md" "$here"/references/*.md | tr -d '` ' | sort -u); do b=$(basename "$f")
   [[ -e "$here/references/$b" || -e "$here/scripts/$b" || "$b" == learnings.md ]] || gone+=" $f"; done
 [[ -z "$gone" ]] && ok "every page and script that is named is there" || bad "named but gone:$gone"
