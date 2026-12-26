@@ -1,6 +1,6 @@
 ---
 name: critic
-description: "A standing critic for measured results: attacks a claim's measurement before its conclusion - noise floor, sample size and coverage, the right gate, the right baseline, modelled vs measured, recomputed projections - and returns ranked findings, each with a verdict (holds / weak / wrong), its evidence and the cheapest test that settles it. One round on demand, or standing beside a lead loop (a round per new result, at least every two hours). Use for 'critic', 'eleştirmen', 'eleştir', 'is this result real', 'check the numbers', 'sanity-check the claims', before a result is adopted, merged, reported to a client or used to plan. · v2026-12-09 14:02"
+description: "A standing critic for measured results: attacks a claim's measurement before its conclusion - noise floor, sample size and coverage, the right gate, the right baseline, modelled vs measured, recomputed projections - and returns ranked findings, each with a verdict (holds / weak / wrong), its evidence and the cheapest test that settles it. One round on demand, or standing beside a lead loop (a round per new result, at least every two hours). Use for 'critic', 'eleştirmen', 'eleştir', 'is this result real', 'check the numbers', 'sanity-check the claims', before a result is adopted, merged, reported to a client or used to plan. · v2026-12-26 01:54"
 ---
 
 # Critic: attack the measurement, not the conclusion
@@ -15,7 +15,7 @@ Arguments: none = round on the newest results of this session / repo. A path, br
 
 - **Clock** `date '+%Y-%m-%d %H:%M'`; `git fetch` the branches the claims live on.
 - The claims, each as one line: *what was claimed, the number, where it is written (file:line), who owns it.* Sources:
-  the results log / ledger / PR the user names, the lead's state (`lead.py resume`, its `ruled` lines) when a lead runs,
+  the results log / ledger / PR the user names, the lead's page (`.lead/START-HERE.md`) when a lead runs,
   the worker reports quoted to you. A claim with no number is listed as "no measurement" and judged first.
 - The gate rules the project uses (its skill or doc: thresholds, regions, referees, pre/post compression ...). A claim is
   judged by the project's own gate first, by general statistics second.
@@ -51,7 +51,7 @@ Work through `references/checklist.md` for every claim; the ten questions in sho
 
 ## 4. Standing mode
 
-Beside a lead loop (`lead.py loop`, row `critic=1`): a round on every new result the lead sends, and at least every two
+Beside a lead, only when the user wants a standing one: a round on every new result the lead sends, and at least every two
 hours on whatever changed (`git fetch`, the results log's new rows). Between rounds the critic idles - no polling.
 Each round appends; the ranked list at the top of the doc is rewritten so it always shows the current open findings.
 A finding closes when its settling test ran: record the number and the new verdict.

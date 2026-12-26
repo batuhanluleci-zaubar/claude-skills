@@ -193,35 +193,6 @@ def page(name, c, p, gaps, nxt):
             "<p>%s</p>%s" % (e(name), e(name), e(part(c, "Words").strip()), body))
 
 
-def open_orders(sd):
-    d = os.path.join(sd, "orders")
-    names = sorted(f[:-3] for f in (os.listdir(d) if os.path.isdir(d) else []) if f.endswith(".md") and not f.endswith(".proof.md"))
-    return {n: c for n in names for c in [text(os.path.join(d, n + ".md"))] if not re.search(r"^done:", c, re.M)}
-
-
-def flags(sd, rows, workers):
-    """For the tick: one line for every order with a gap, a view overdue, or a run of workers without any order."""
-    out, cards = [], open_orders(sd)
-    for n, c in cards.items():
-        gaps, given = start_gaps(c, rows), field(c, "given")
-        p = text(os.path.join(sd, "orders", n + ".proof.md"))
-        try:
-            t = dt.datetime.strptime(given, "%Y-%m-%d %H:%M")
-            h, m = map(int, field(part(c, "View"), "first").split(":"))
-            first = t.replace(hour=h, minute=m) + dt.timedelta(days=(h, m) < (t.hour, t.minute))
-        except ValueError:
-            t = first = None
-        if t and dt.datetime.now() > t + dt.timedelta(minutes=20):
-            gaps += mark_gaps(c)
-        if first and dt.datetime.now() > first and (mark_gaps(c) or proof_gaps(c, p)):
-            gaps.append(f"the view of {first:%H:%M} is overdue: tell the user the new minute, `order.py show {n} next=HH:MM`")
-        if gaps:
-            out.append(f"ORDER {n}: " + "; ".join(gaps))
-    if workers >= 2 and not cards and not os.path.exists(os.path.join(sd, "orders", "off")):
-        out.append(f"ORDER none ({workers} workers): write the card, `order.py new`, or `order.py off \"<why>\"` (order.md)")
-    return out
-
-
 # ---------- before a long run ----------
 
 RUN_FORM = """source: <the one file everything is made from>

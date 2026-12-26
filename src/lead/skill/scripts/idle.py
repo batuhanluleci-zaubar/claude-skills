@@ -3,8 +3,8 @@
 
   idle.py [MIN]     workers of this repository without a step for MIN minutes (default 8), then one line per machine of look.sh
 
-`! FULL`: its last call read more than LEAD_FULL tokens (200000); `! MANY`: a third of six or more stand still, the crew is too large.
-Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers, `! DEPUTY` when nobody watches the lead (watch.py).
+`! FULL`: its last call read more than LEAD_FULL tokens (250000); `! MANY`: a third of six or more stand still, the crew is too large.
+Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers.
 A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: one word of the
 worktree's name per line in .lead/idle-ignore. Over 12 hours old counts as closed. Read only.
 """
@@ -62,7 +62,7 @@ def main():
     projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
     trees = [l[9:] for l in git("worktree", "list", "--porcelain").splitlines() if l.startswith("worktree ")][1:]
     now, seen, still, full = time.time(), 0, [], []
-    most = int(os.environ.get("LEAD_FULL", "200000"))
+    most = int(os.environ.get("LEAD_FULL", "250000"))
     for tree in trees:
         name = os.path.basename(tree)
         folder = projects / re.sub(r"[^A-Za-z0-9]", "-", tree)
@@ -80,17 +80,14 @@ def main():
         print(f"! IDLE {age}m {name}: a real piece in this turn, or close it (first its live jobs and `git status`)")
     if full:
         print(f"! FULL {len(full)}: " + ", ".join(f"{n} {s // 1000}k" for s, n in sorted(full, reverse=True)[:8])
-              + ": at the end of its piece it writes its page, a fresh session goes on (state.md)")
+              + ": at the end of its piece it writes its page, a fresh session goes on")
     if seen > 5 and len(still) * 3 >= seen:
         print(f"! MANY {len(still)} of {seen} stand still: close the weakest after they saved, their pieces go to the others")
     print(f"workers: {seen}, still: {len(still)}")
     if seen > 1:
         free = sum(len(re.findall(r"^- \[ \] ", p.read_text(), re.M)) for p in (lead / "lists").glob("*.md"))
         if free * 2 < seen:
-            print(f"! LIST {free} free pieces for {seen} workers: box.sh add GROUP|ANY, until every second worker finds one while you are silent")
-        beat = lead / "watch.beat"
-        if not beat.exists() or now - beat.stat().st_mtime > 300:
-            print("! DEPUTY nobody watches the lead: give the order of `watch.py brief` to a worker")
+            print(f"! LIST {free} free pieces for {seen} workers: box.sh add GROUP|ANY")
     if (lead / "machines.txt").exists():
         out = subprocess.run(["bash", str(Path(__file__).with_name("look.sh"))], capture_output=True, text=True).stdout
         for line in out.splitlines():

@@ -2,74 +2,45 @@
 
 ## Review
 
-`<base>` is the row's recorded base (after a merge of the default branch into the worker's branch: `<default>...<branch>`), never `HEAD~1`.
-`lead.py review <id>` runs the stat and records the tip; `set <id> status=gated` / `merged` are refused unless that tip is still the
-branch tip and `gate=` is set (`force=<reason>`, logged). Stat first, then only the hunks that carry risk (logic, security, data,
-concurrency, public API); skip generated files and pure moves.
+The base is the commit in the worker table, never `HEAD~1`; after a merge of the default branch into the branch: `<default>...<branch>`.
 
-**Order of reading**: the brief, the diff, the gate's own log; your verdict; only then the worker's report, whose closing words persuade. Then each of its concerns.
+1. **The check command first**, on the pushed commit; its own log, not the report. It must fail without the change. A gate is the shipped measure (after
+   compression, on the device, end to end), never a stand-in, and never a pass from zero cases.
+2. **What was asked**: `git diff --stat`, then `scripts/drift.py --base <sha> --branch <branch> --paths ...`: only the brief's paths; each criterion shown by a test, an output or a picture.
+3. **The risky part** (security, data loss, concurrency, a public name, a new measure, a few hundred lines): one fresh subagent with brief and diff, without your opinion, returns
+   faults with line and output. You read its verdict. Small and covered by the check: nobody reads again.
+4. **Pictures**: a subagent, two unlabelled, asked in both orders, faults as yes or no. The answers differ: no verdict.
 
-**Stage 1, spec** (does it do what the brief asked?): each criterion shown by a
-test, output or capture, not by prose ("close enough" fails); only the brief's paths (`scripts/drift.py <base> <branch> --paths ...`),
-unrelated work goes back; every numbered item in the diff or reported as not done.
-
-**Stage 2, quality** (only after spec passes): risky hunks line by line (error paths, concurrency, data loss, public API); new code has
-tests that fail without the change; the owning doc changed in the same branch; every number has its header (device, build, commit, n);
-no guessed API, flag or endpoint names; no secrets, keys or personal data in code, config, logs, fixtures or messages; the profile's
-scanners are clean; small conventional commits with the attribution line; decision-record numbers do not collide.
-
-Over a few hundred lines, or any change to security, data loss or concurrency: that review is done by a fresh subagent with the diff
-file and the brief, without your opinion, instead of yours. Do not re-run tests the worker ran on the same commit; the gate does.
-
-Each finding goes back ONCE to the same worker, with its line or output, or is parked with a written ruling (`lead.py ruled`), never dropped, never patched by the lead. The second
-miss: a fresh worker on the branch one class up (`lead.py pick <id> 1`; no `set_session_model`: a card), then re-plan or park. A fix is proved by its check, not by a new full reading.
-**Pictures**: two unlabelled, asked in both orders, faults as yes or no, no scores; the answers differ: no verdict.
-Verdicts: `lead.py review <id> spec=pass quality=pass`, then `lead.py set <id> status=gated gate="<log, exit code, commit>"
-on="<owner>@HH:MM"`. A gate is the shipped measure (after compression, on the device, end to end), never a proxy.
+Each fault goes back once, with its line, or is parked with a written reason. A cure is proved by its check, not by a new full reading.
+Two misses: a fresh worker with brief, diff and what failed; three: another way or park. Two readers disagree: a measurement decides.
 
 ## The gate
 
-- The profile's gate: local check, CI on the pushed branch, or both in that order. Gate the integration branch; worker branches do not start CI runs.
-- **A version's list closes before its first whole test round**; later commits wait for the next. Single commits run the touched test files. A newer hash ends the older ticket.
-- **Batch by the queue**: one branch when nothing else waits, two to four, at most eight when many do. Red: halve the batch, never the whole again.
-- Before a gate cancel superseded runs (`gh run list`, `gh run cancel`). A newer push cancels that ref's run: push the integration and
-  default branch once per round. Run the doc-link check before pushing docs to the default branch.
-- Small team: gate on the shipped targets, the full matrix nightly; a red nightly is fixed next day and blocks no merge.
-- One fail-fast watcher per commit, in the background, polling every few minutes; read its exit code, no decision is never green. Many
-  watchers empty the account's API quota (`gh api rate_limit`).
-- Red: one rerun; red twice is real and goes back to the worker with the failing tail. Infrastructure (runner, cache, quota, token) is
-  not the worker's fault.
+- The profile's gate. One integration branch; worker branches do not start whole test rounds.
+- **A version's list closes before its first whole round.** Later commits wait for the next; a newer hash ends the older ticket. Single commits run the touched tests.
+- One branch when nothing else waits, two to four together when many do. Red: halve the batch.
+- Red: one rerun; red twice goes back with the failing tail. Runner, cache, quota or token: not the worker's fault.
+- One watcher per commit, in the background. A ticket not started after 15 minutes: look. No decision is never green.
 
-## The yes, and on
+## On
 
-- **The yes opens the switching on**: `on=` names who makes it the default and by when; the tick lists it until `on=live`. A commit that turns something on
-  goes alone, never in a batch with work that stays off.
-- **Low-risk lane** (`lane="low: ..."`): docs, tests, off by default, or isolated go in on a green gate and are read the same day. The permission below holds here too. Never security,
-  data, a reserved branch, or where the repo wants a review first.
+- **The yes opens the switching on**: name who makes it the default and when. A commit that turns something on goes alone.
+- **Off needs a reason**: a named fault with its file. "Not looked at yet" is a reader to start now, not a reason.
+- Low risk (documents, tests, isolated) goes in on a green gate and is read the same day. Never security, data or a reserved branch.
 
 ## Merge
 
-Only with the user's permission (profile, `CLAUDE.md`, memory, or a yes in chat). Without it stop after step 3 and list once what is ready. Never
-open a PR unless the rules or the user allow it.
+Only with the user's permission (profile, `CLAUDE.md`, memory, or a yes in chat); without it list once what is ready.
 
-1. Main checkout clean (`git -C <main> status --porcelain`) and no `<main>/.git/MERGE_HEAD`. Another lead's state: wait and retry, never
-   commit, abort or reset it; or merge in an integration worktree.
-2. `git -C <main> pull --ff-only`.
-3. Branch behind the default branch: the worker merges it in, tests, pushes; the gate runs again.
-4. `git -C <main> merge --no-ff <branch> -m "merge: <summary>"` (or the repo's style).
-5. Conflict: `git -C <main> merge --abort` at once; the worker resolves it, never you in a shared checkout.
-6. Push if allowed. `lead.py set <id> status=merged merge=<sha> gate=...`; follow-ups to `lead.py backlog`; start what it unblocked in the
-   same turn. Tag a release only if the rules say so.
-7. The default branch moves only on a device-tested build of the integrated tree when it holds commits no device has run; stream the
-   device log to a file for the whole pass, never clear it unsaved.
-8. **A pull request** with every CI check green and a review of its exact head commit without findings: with the user's word for it (chat, memory,
-   `CLAUDE.md`) the lead merges it, or arms auto-merge pinned to that commit (`gh pr merge --auto --match-head-commit <sha>`), and tells after.
-   A new commit needs a new review. Branches the user reserved (main, production) stay reserved.
+1. The main checkout is clean and has no `MERGE_HEAD`. Somebody else's state there: wait, or merge in an integration worktree; never commit, abort or reset it.
+2. `git pull --ff-only`. The branch is behind: its worker merges the default branch in, tests, pushes.
+3. `git merge --no-ff <branch>`. A conflict: `--abort` at once, the worker resolves it.
+4. Push if allowed; write the merge into the worker table; start what it freed.
+5. Where a device exists, the default branch moves only on a build of the whole tree that ran on it.
+6. **A pull request** with green checks and a review of its exact head without faults: with the user's word for it you merge, or arm auto-merge pinned to that commit
+   (`gh pr merge --auto --match-head-commit <sha>`), and tell after. A new commit needs a new review. Reserved branches stay reserved.
 
-## Cleanup
+## Clean up
 
-- A worker's session is never archived by the lead and its worktree stays while the session is not archived: the user may go on there. On
-  `CLEANUP`: nothing uncommitted or unpushed, no staged or pending build uses its output (read the build manifest's source tree), then
-  `git worktree remove`, and delete the branch if allowed.
-- Subagent workers (`isolation: "worktree"`): remove `.claude/worktrees/agent-*` and the branch after the merge.
-- Every refuted idea, with its number, into the repo's learnings file.
+A worker's session is never archived by you; its worktree stays while the session does. A subagent's worktree goes after the merge, when nothing in it is uncommitted or unpushed.
+Every idea that failed goes, with its number, into the repo's learnings.
