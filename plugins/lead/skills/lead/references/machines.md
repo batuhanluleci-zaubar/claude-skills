@@ -6,17 +6,17 @@ The lead decides. Never ask the user which machine or how many workers.
 
 - Read the list at set-up, before the first brief: the profile's `Machines`, the user's memory, the start targets, `~/.ssh/config`, Remote
   Control sessions; probe each host once (`ssh -o BatchMode=yes <host>`: OS, GPU, free disk, clone, what runs). A capability this
-  machine lacks (CUDA, Windows, a device) is looked for on the others before a brief says it is missing. A machine the profile lacks is
+  machine lacks (CUDA, Windows, a device) is looked for on the others before a brief says it is missing. One the profile lacks is
   written into it in the same turn.
 - Run each worker ON the machine that does its heavy work, not over `ssh`; keep the lead's machine light. Its
-  worktree there is its own, never that machine's main checkout.
+  worktree there is its own, never the main checkout.
 - Measurement on the machine the numbers are about; heavy builds, cooks and GPU jobs apart.
 - Device work stays where the device is plugged in, or the built artifact is copied there. Prove each arm without the device first
   (simulator, offline render, tests, cross-compile and link); the next build is ready when the slot frees.
 
 ## Sub-leads: a machine with its own lead
 
-Reached over Remote Control; the main lead cannot start sessions there.
+Over Remote Control; the main lead cannot start sessions there.
 
 - **Streams, not tasks**: a backlog of goals with gate, order, slots and merge rule (`brief-template.md`, "Sub-lead").
 - **A permission prompt, a privacy grant or consent words** are answered by that machine's user in that session, never by a lead.
@@ -24,16 +24,15 @@ Reached over Remote Control; the main lead cannot start sessions there.
 
 ## Capacity
 
-Read cores, memory, GPU and disk of all machines now (`scripts/look.sh`), then choose; a full line is not a busy machine. Never add to a line while another machine
+Read all machines' cores, memory, GPU and disk now (`scripts/look.sh`), then choose; a full line is not a busy machine. Never add to a line while another machine
 that can do it is free. Mind global locks, shared quotas and other leads' workers.
 
 **An express place** in every slot script: a job that declares at most 3 minutes and its RAM starts beside the full places, and is stopped past them. A limit
-set by hand carries its end and warns before it.
+set by hand carries its end and warns first.
 
 ## Disk floor
 
-The profile's or the user's number for each disk, else 50 GB. Under it you free the space in that turn, unasked, and say in one line what went and what is free
-now. A job that writes N GB starts only where free - N stays over the floor.
+The profile's or the user's number for each disk, else 50 GB. Under it, free space that turn, unasked; say in one line what went and what is free. A job writing N GB starts only where free - N stays over the floor.
 
 Order, cheapest loss first; measure with `df` after each step, not with `du`:
 
@@ -54,7 +53,7 @@ met without those, say which volume, how many GB are missing and whose data fill
 
 ## Open programs and RAM
 
-Under full delegation, or a standing word of the user or the profile, the lead opens and closes heavy programs (editors, DCC apps, their
+Under full delegation or a standing word of user or profile, the lead opens and closes heavy programs (editors, DCC apps, their
 helpers) without asking. One left open with nobody using it is closed in the same turn:
 
 1. **Who uses it?** Its lease or lock, the worker that started it, its last activity. In use: that worker closes it at its next step.

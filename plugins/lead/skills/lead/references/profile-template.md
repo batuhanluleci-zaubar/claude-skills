@@ -1,6 +1,6 @@
 # Project profile: `.claude/lead-profile.md`
 
-One file per repo, committed: what this skill cannot know. Short; point to the repo's own docs. Copy the block, delete what does not
+One committed file per repo: what this skill cannot know. Short; point to the repo's docs. Copy the block, delete what does not
 apply. Without a profile, derive these from `CLAUDE.md`, CI config and build files, state the guesses and offer to save them.
 
 ```markdown
@@ -50,9 +50,9 @@ apply. Without a profile, derive these from `CLAUDE.md`, CI config and build fil
 
 ## The skill map ("Skills for this project")
 
-Each brief's "Load first" line comes from it. One row per kind of work the project has.
+It gives each brief's "Load first" line. One row per kind of work.
 
-- Read each `SKILL.md` before its row is written. The project's own skill or tool stands first; an installed one comes with the case in
-  which it is the right one. One the worker's session does not list is given as a file path.
+- Read each `SKILL.md` before writing its row. The project's own skill or tool stands first; an installed one comes with the case
+  where it is right. One the worker's session does not list is given as a file path.
 - Names are written `` `/name` `` or `` `/plugin:name` ``: `` `/plugin:*` `` names all of a plugin: only for
   plugins the project does not use. MCP servers and command-line tools stand as plain words.
