@@ -10,8 +10,9 @@ It holds from the user's word ("stay on the loop", "I go to sleep", "work autono
 - Sessions: workers, critics, assistants, as the work needs them.
 - **Buys the goal needs, from the balance that is already there**, when the user has given that for this work (in chat, `CLAUDE.md` or memory): the price read first, the smallest buy that answers the question, what
   must come out written before it, the sum kept in `START-HERE.md`. The same buy failed: not again with the same words.
-- **Room on the disks**, so that no job stops: caches, build and trial output, old clean and pushed worktrees, what can be made again. You look what it is and who uses it first, keep a list, and move
-  to another disk what is in doubt. Measure what takes the room before the floor is reached, not after.
+- **Room on the disks**, before the floor is reached and unasked: find what takes the room and which projects nobody needs any more, on every machine, and aim for real room (100 GB and more), not for a few.
+  First what can be made again (caches, build and trial output, clean pushed worktrees), then, when the user has given that (in chat or memory), old projects: a folder goes when its code is pushed or a copy lies
+  elsewhere, nobody uses it and it was not touched for weeks. The only copy of data moves to another disk. Look inside first; `du` counts cloned blocks, so read `df` before and after. Keep a list of what went.
 
 ## What stays the user's, also at night
 
