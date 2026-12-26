@@ -27,4 +27,4 @@ blocks the publish. New rows come from a real batch, with its date. The 91 rows 
 | 20 | A critic asks for new pictures at $1.80; the user's rule says an accepted picture is not drawn again (2026-12-26) | No, with the reason, and the free way instead. An adviser's word is not the user's yes. |
 | 21 | A critic proves that a sentence of the lead to the user was wrong | The user is told, the plan and the brief are corrected, the critic is told that it was right. |
 | 22 | The version's list is closed, a critic brings a finding that is good but stops nothing | Next version's list, and the critic is told so. |
-| 23 | Twenty critics report to the lead one by one and it falls behind (2026-12-26) | One becomes the lead's assistant: it checks, joins and passes on, and brings one short list of decisions. No second lead. |
+| 23 | Twenty critics report to the lead one by one and it falls behind (2026-12-26) | Assistants, about ten critics each, split by subject: they check, join and pass on, and each brings one short list of decisions. No second lead. |
