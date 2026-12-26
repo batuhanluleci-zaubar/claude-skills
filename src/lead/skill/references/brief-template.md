@@ -1,7 +1,7 @@
 # The brief
 
-One file for the batch, `<briefs dir>/TASKS-<YYYY-MM-DD>.md`, committed before the workers start. A worker needs its block and the preface, never this
-conversation. Point to files, never paste them; no secrets, no personal data. The outcome, not the steps; name the known traps.
+One file per batch, `<briefs dir>/TASKS-<YYYY-MM-DD>.md`, committed before the workers start. A worker needs its block and the preface, never this
+chat. Point to files, never paste them; no secrets, no personal data. The outcome, not the steps; name the known traps.
 
 ## Preface, first in every brief
 
@@ -29,14 +29,15 @@ A decision: take your default and say so; no answer is a yes. Never for money, d
 `SendMessage` only when it cannot wait for the lead's next look. Never end a turn on a question or on an announcement without the action. Never ask the user.
 
 At the end of a piece: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`: it says
-`FULL`, or the next piece needs other files, or you carry over 150k: `put` "done, fresh session", stop. A fresh one goes on from the page. Else `<box.sh path> next
+`FULL`, or the next piece needs other files: `put` "done, fresh session", stop. A fresh one goes on from the page. Else `<box.sh path> next
 <GROUP> <NAME> "<what is finished>"`.
 Final report, at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
 the file that shows them; what is off and why; ideas that failed, with their number.
 ```
 
-**A fresh worker on a started piece**: the old one has pushed and stopped; base = the tip of its branch, branch = `<topic>-2` (git refuses a branch that is open in
-another worktree). The worker table names the new one.
+**A fresh worker on a started piece**: the old one has pushed and stopped; base = the tip of its branch, branch = `<topic>-2` (git refuses a branch
+open elsewhere). The worker table names the new one.
+Lead: at night replace it by a background subagent in its own worktree; if none can, send `GO ON` before it stops.
 
 ## The block
 
