@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Shows what running branches really touch: files outside each brief's paths, and files two branches both change.
-# waves.py checks the plan; this checks the work, while the wave runs, before the conflict reaches a merge.
+# The brief checks the plan; this checks the work, while the wave runs, before the conflict reaches a merge.
 #
 # Input (JSON file or stdin), one entry per running task, base = the base commit the ledger recorded at launch:
 # {

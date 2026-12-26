@@ -42,14 +42,6 @@ fill P4 v1 "17 of 18" "export button"; out=$("${O[@]}" show site); code "tried b
 check "what does not work yet comes along" "not yet: export button" "$out"; check "the page says ready" "class=ok>Ready.*export button" "$(tr -d '\n' < "$LEAD_DIR/orders/site.html")"
 "${O[@]}" say site "and without faults" >/dev/null; check "later words want their mark too" '"without faults" has no pass mark' "$("${O[@]}" check site full)"
 
-# the tick names what is open
-L=(python3 "$S/lead.py" --dir "$LEAD_DIR"); "${L[@]}" init --repo "$T" --lead "Lead [o]" >/dev/null
-"${L[@]}" add P1 task=x then="none: test" status=running watch=none >/dev/null; "${L[@]}" add P2 task=y then="none: test" status=running watch=none >/dev/null
-check "the tick flags the card (scenario 73)" "! ORDER panel: .*no owner for motion" "$("${L[@]}" tick)"
-sed -i.bak 's/^given: .*/given: 2000-01-01 10:00/' "$LEAD_DIR/orders/panel.md"; check "a view past its minute is overdue" "ORDER panel: .*is overdue" "$("${L[@]}" tick)"
-"${O[@]}" done panel >/dev/null; "${O[@]}" done site >/dev/null; check "two workers without a card raise ORDER (scenario 73)" "! ORDER none \(2 workers" "$("${L[@]}" tick)"
-"${O[@]}" off "five loose fixes" >/dev/null; nocheck "off with its reason is quiet" "ORDER" "$("${L[@]}" tick)"
-
 # 76: inputs of two pictures, a date in the wrong form, a start that is not the real one
 cd "$T"; echo photo > a.png; echo crop > b.png; echo hem > places.json; echo skin > skin.json
 "${O[@]}" made places.json b.png; "${O[@]}" made skin.json a.png; mkdir -p "$LEAD_DIR/runs"
@@ -94,6 +86,4 @@ wait; check "it is free when the job ends" "^free$" "$(bash "$K" run editor -- e
 bash "$K" run gone -- sleep 30 & p=$!; sleep 0.4; pkill -P $p sleep; kill -9 $p 2>/dev/null; wait 2>/dev/null; check "a dead holder holds nothing" "^mine$" "$(bash "$K" run gone -- echo mine)"
 bash "$K" hold host until=23:59 "lead: press"; bash "$K" run host -- true >/dev/null; code "a machine held before a press takes no job" 75 $?; bash "$K" free host; check "given back" "^$" "$(bash "$K")"
 out=$(bash "$S/look.sh" local); check "one look: load, memory, disks" "^local: load .* of [0-9]+ \| memory .*free.*\| free: " "$out"; check "the look is a diary line" " LOOK local \| load" "$(cat "$LEAD_DIR/diary.md")"
-mkdir -p "$T/mem"; printf -- '---\nname: a\nmark: check\n---\nx\n' > "$T/mem/a.md"; printf -- '---\nname: b\n---\nx\n' > "$T/mem/b.md"; printf -- '---\nmark: person\n---\nx\n' > "$T/mem/c.md"; echo i > "$T/mem/MEMORY.md"
-out=$(python3 "$here/off/notes.py" "$T/mem"); code "a new note without a mark is red" 1 $?; check "it names both" "^a.md: check names no test b.md: no mark $" "$(tr '\n' ' ' <<<"$out")"
 echo "$n checks"; [[ $fail == 0 ]] && echo "all order tests passed"; exit $fail

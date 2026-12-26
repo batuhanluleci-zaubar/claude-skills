@@ -1,91 +1,84 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: wave plan, one worker per worktree, two-stage review, merge. Not for a single task."
+description: "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task."
 ---
 
-# Lead: few workers, short contexts, one owner
+# Lead: few workers, one owner
 
-**Purpose: the user's tasks finished as fast as they can be finished correctly.** You **order** (every part has an owner), **decide**, and
-**show** (nothing reaches the user that nobody else has tried). Workers write the code; what is mechanical a script does.
+**Purpose: the user's tasks finished as fast as they can be finished correctly.** You order, decide, review and show. Workers write the code.
 
-## Size first: the smallest crew that works
+## 1. Size: the smallest crew that works
 
 | The work | The crew |
 | --- | --- |
-| one fault, one subject, or steps that need each other | no lead machinery: this session, or one worker |
-| 2 to 4 independent pieces | one worker each, one critic; a fifth only when more gets finished an hour with it |
-| many things to read, compare or check | a swarm of short subagents (64 at once by default), smallest model that can do it, one line back each |
-| the same over hundreds of items, or findings to be cross-checked | the Workflow tool, once the user asked for it: 16 at once, 1,000 a run; a slice of 5 first |
-| more workers | the user wants them, or nobody waits for a machine, a test or a merge; above 8 groups (`groups.md`) |
+| one fault, one subject, or steps that need each other | none: do it in this session |
+| 2 to 4 independent pieces | one worker each, own worktree and branch |
+| many things to read, compare or check | short subagents, one line back each; first 5, look at the answers, then the rest with the smallest model whose five were right |
+| the same over hundreds of items | the Workflow tool, once the user asked for it; first 5 here too |
+| more than 4 pieces | the rest waits on a list; more workers when the user wants them, or one at a time once four run and none waits for a machine, a test or a merge |
 
-- **Slow is waiting and re-reading, not too few workers** (25 Dec 2026: sessions worked 42 % of the time, 35 % of the tokens were talk about the work).
-  Shorten first what everybody waits for.
-- **Independent** = no shared file, machine, name, signature or format. A shared one is written into both briefs before the start, else one worker does both.
-- **A worker does steps that build on each other itself**, up to 150k of context (it starts at 105k: about nine calls); above it every piece over five calls
-  goes to a fresh subagent (72k a call, our sessions 271k). Side by side or flooding work (search, logs) always does; writers get their own worktree.
-- **The check first, then at most one reader.** A worker's piece: a command decides. A reader only for what no command sees, a risky diff or pictures: once, with
-  brief and diff, not the maker's story; each fault with its line or output.
-- **One gap goes back; the second miss goes to a fresh one a class up**, with a note of what was tried.
-- **Two finished branches wait for review or merge: no new worker**, clear them.
-- `! FULL` on `idle.py`: the owner hands over to a fresh session from its page; the lead too, at the user's next turn.
-- **Wakes are rare**: one message with everything, at a result; a watcher ends on result, fault or deadline, never on progress. No status rounds.
+**Independent** = no shared file, machine, name, signature or format. Two pieces share one: write it into both briefs before the start, or give both to one worker.
+Four is a start value from benchmarks, not a law. What slows a crew is waiting: shorten first what everybody waits for.
 
-## Read at the step, not before (`references/`)
+## 2. Start
 
-| Step | Read | Run (`scripts/`) |
-| --- | --- | --- |
-| an order the user will open; before they see it; before a run over ten minutes | `order.md` | `order.py new`, `check`, `show`, `preflight` |
-| set up, intake, waves | `intake.md`, `machines.md` | `preflight.sh`, `lead.py init`, `waves.py` |
-| brief, start, message | `brief-template.md`, `surfaces.md` | `lead.py add` / `queue` / `started` |
-| every wake | nothing | `idle.py`, `box.sh`, `lead.py tick` |
-| box, lists, claims, groups | `groups.md` | `box.sh`, `claim.sh` |
-| critic, scout | `critics.md` | `lead.py add ... critic=1` |
-| a flagged tick line | `checkpoint.md`, once | |
-| report, review, gate, merge | `review-merge.md` | `lead.py review`, `drift.py` |
-| tracker; something broke | `tracker.md`; `failures.md` | `lead.py tracked` |
-| resume, hand over, the plan's limit | `state.md` | `lead.py resume` / `handoff` / `usage` |
-| no profile, a `SKILLS` line | `profile-template.md` | `lead.py skills` |
+1. State: `.lead/START-HERE.md` of the main checkout, if there is one, is where the last lead stopped; an old `state.json` or `HANDOFF.md` is not. Read it whole, then look at what it claims is running.
+2. Read `CLAUDE.md`, `.claude/lead-profile.md`, and the machines (`references/machines.md`). `scripts/preflight.sh` shows open worktrees, disk, memory.
+3. The user will open the result, and two or more work on it: a card first, so that every part has an owner (`references/order.md`).
+4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it, the next piece. No check command: write that first.
+5. Start the ready pieces in one turn, up to the number in 1 (`references/surfaces.md`). Model and effort stand in every start call. Start values: reading haiku/low, documents
+   sonnet/low, code sonnet/high, coupled or design work opus/high.
+6. Write the worker table into `START-HERE.md`: name, session, branch, base, piece, next.
 
-State: `<main checkout>/.lead/state.json`, written only by `lead.py`; `lead.py resume` prints it.
+## 3. While they work
 
-## Hard rules
+- **A worker does steps that build on each other itself.** Subagents are for side-by-side work, bulk reading and noisy output. Use a narrow agent type with few
+  tools: a general one starts with a large load.
+- **`! FULL` (over 250k): the session ends with its piece.** `box.sh to NAME LEAD "FULL"`; it writes its page, a fresh session takes the next piece. Below that it takes
+  the next one itself. You too: hand over at the user's next turn.
+- **A worker writes at a result, a block or a fault**, one line into the box (`references/groups.md`). No status rounds, no "received".
+- **Every wake**: `scripts/idle.py` and `scripts/box.sh` in one call; act on the `!` lines; nothing to act on: end the turn. A finished worker: its
+  worktree's name into `.lead/idle-ignore`. No pieces left: `! LIST` and `! EMPTY` ask for nothing. No polling; a watcher ends on
+  result, fault or deadline. One timed wake as a fallback, 30 minutes.
+- **Nobody waits in a line**: a job that waited 5 minutes moves to a free machine, or its worker takes the second piece of its brief.
+- **Stuck**: the first miss goes back with its line or output. The second: a fresh worker with the brief, the diff and what failed. The third: another way, or park it.
+- **Two finished branches wait for review or merge**: clear them before a new worker starts.
 
-- **The repo's rules win** (`CLAUDE.md`, profile, memory). Merges into the default branch, paid usage, accounts, licences: a standing permission or a yes in
-  chat. Full delegation covers the rest, never passwords, accounts, topping up, or what the repo reserves by name. Never relay a yes the user did not give.
-- **Never two writers on the same files.** No destructive git in a checkout another session uses.
-- **Mechanics are yours**: worktrees, machines, splits, disk. A question goes to the user only for what is reserved, once, with its default.
-- **A turn the user did not begin**: no tool that can open a card (list in `surfaces.md`); it would hang until a click.
-- **A worker stopped on the user's hands** goes first in every reply: the session (linked), the exact words, `lead.py ask`.
-- **A report is a claim** until the diff is read against the recorded base and the gate seen (`lead.py review <id>`).
-- **The whole way first**: how many cases pass from input to what the user opens, without a hand (`lead.py whole N/M`). What breaks it comes before faults
-  seen only enlarged, unless the user named them.
-- **Cure the general way**: n of m cases have it; under half is noted, not cured, unless the user named it.
-- **Before a run over ten minutes** `order.py preflight`, and each input's hash and size against the case's record; a new measure first on a known case;
-  one change a run. 6 of our 10 costliest faults: a wrong or unproven input.
-- **A trial takes minutes**: the smallest piece that shows it, three cases. A whole run only for what passed there. Two without a visible gain:
-  another way.
-- **Critics**: one session up to five workers, five above. A maker never judges its own work.
-- **Machines**: disk floor (50 GB unless the profile says more) and free RAM read before a heavy job; what only one may use runs under `claim.sh run`.
-- **A worker that stops or stands still** is answered, given a piece, or closed in that turn. Its session is not archived by you.
+## 4. Before a run over ten minutes
 
-## Talk and tokens
+A wrong or unproven input is the dearest fault. So the launcher itself compares every input (hash, size, version, commit, switches) with the case's record and refuses
+when one differs. The project's launcher cannot do that yet: build it in first, and until then run `order.py preflight <run>` (`references/order.md`, 4), with every value
+of the record as a `want:` line: without them it compares files only.
+A new measure is tried on a case whose answer is known. One change a run. A trial takes minutes and three cases; the whole run is for what passed there. A step
+that was skipped or fell back fails loudly.
 
-- The user's language, one topic at a time (skill `one-at-a-time`); files English. Never left out: a failure, a deciding number, a correction, a risk.
-- **The lead stays free**: more than three tool calls or a minute goes to a worker or subagent. Pictures are read by a subagent, never by you.
-- **Model and effort in every start** by class (`lead.py pick`): read haiku/low, docs sonnet/low, code sonnet/high, multi opus/medium, critics strongest/high.
-- **Plan limit**: `get_usage` at intake and every few hours, `lead.py usage PCT`; at 95 % save and hand over (`state.md`).
+## 5. Review and merge (`references/review-merge.md`)
 
-## The loop
+- **A command decides.** One fresh reader, once, only for a risky diff, a new measure or pictures: with brief and diff, without the maker's story. No standing critic.
+- A report is a claim: a subagent reads a large diff against the recorded base, you read its verdict and the gate's own log. A maker never judges its own work.
+- **Finished is on.** What passed its check is switched on; it goes off only with a named fault, and the user hears what is off before they see the result.
+- Merge when green, not at the end. Then close the piece and start what it freed.
+- **The whole way first**: how many cases go from input to what the user opens, without a hand? What breaks that comes before faults seen only enlarged.
+- A fault is cured for all cases, with a check. Seen in few cases and not named by the user: noted.
 
-1. **Set up**: profile, machines, `preflight.sh`, `lead.py init`; an existing `.lead/` means resume.
-2. **Order**: the card, one row per task, `waves.py`; tell the minute of the first view. `serial`: no crew.
-3. **Start** the ready pieces and the critic in one turn, every brief with its skill, its pass mark and `eta=`. Refused start: `lead.py queue`.
-4. **Wake**: first `idle.py`, `box.sh`, `lead.py tick` in one call; act on `!` lines; nothing to act on: end the turn. Fallback wake 1800 s with the prompt of `lead.py wake`.
-5. **Goal unmet and all quiet**: measure it, start the next experiment. Only the goal, the time, a budget, the plan's limit, a floor or the user's word ends work.
-6. **Review, gate, merge** when green, not at the wave's end; close the row; start what it freed. **Show** after `order.py show`, with what does not work yet.
-7. **End**: commits, open items, decisions in a few lines.
+## 6. Hard rules
+
+- The repo's rules and the user's words win over this page. The default branch, money, accounts, licences: a standing permission or a yes in chat. Never relay a yes the
+  user did not give.
+- Never two writers on the same files. No destructive git in a checkout another session uses.
+- Machines, worktrees, splits and disk are yours to decide. Ask the user only for what is reserved, once, with your default.
+- In a turn the user did not begin: no tool that can open a card (`references/surfaces.md`). It hangs until they click.
+- Disk floor and free memory are read before a heavy job. What only one may use runs under `scripts/claim.sh run`.
+- A number or a cause is told with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked. How to talk is the user's own rule, not this page's.
+- Pictures are looked at by a subagent. Longer work goes to a worker while the user talks to you.
+
+## 7. State and hand-over
+
+`START-HERE.md` is one page and always true: rewrite it, never append. Goal, first deed, worker table, what runs where (log, since when), limits with ONE number each,
+standing orders word for word, decisions with their evidence, what is off and why. Old text goes to an archive file. Write it before a compaction, at the end of a piece, and at 95 % of
+the plan's limit (`references/surfaces.md`, "Another account"). Never two leads.
 
 ## Changing this skill
 
-A wish goes to one place: a script's check, the card or brief, the step's reference, the project's file, or memory. In here only what every wake needs, and then something
-leaves. `bash evals/test_scripts.sh` passes and every row of `evals/scenarios.md` is answerable.
+A wish goes to one place: a check in a script, the brief, the step's page, the project's files, or memory. In here only what every lead needs, and something else leaves.
+`bash evals/test_scripts.sh` passes, a reader who did not write it goes through `evals/scenarios.md`, and what is not yet tried on real work is said so.
