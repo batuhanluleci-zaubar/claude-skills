@@ -44,3 +44,9 @@ Only with the user's permission (profile, `CLAUDE.md`, memory, or a yes in chat)
 
 A worker's session is never archived by you; its worktree stays while the session does. A subagent's worktree goes after the merge, when nothing in it is uncommitted or unpushed.
 Every idea that failed goes, with its number, into the repo's learnings.
+
+## One page for everything that was tried
+
+The user wants to see, not to be told. Where the work makes the same kind of thing again and again (characters, renders, models), one page holds every try: a list to choose from, and for each try its input, each step with the picture
+or number that went in and came out, the time, the verdict, the faults with cause and cure. It is generated from the try's own records by one command, keeps its address, and gets the new try before the user hears of it. What was not recorded
+is shown as missing. The project's `CLAUDE.md` names the page and the command; a project without one gets it with the third try.
