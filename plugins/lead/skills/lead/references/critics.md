@@ -40,6 +40,6 @@ A critic whose worktree may not write there writes in its own folder and sends t
   `.lead/critic/NEWS.md`: it wakes every critic, so nothing else goes there.
 - **Do not drown in them.** The list for the version being built closes at a set time; after that only what stops a run or is broken goes in, the rest waits for the next one. Findings with no owner go on the list of pieces.
 - A cure is finished when the critic who found the fault says it is gone, or its check does.
-- **More than six critics: one of them is your assistant**, not a second lead. The others report to it; it checks the proof, joins doubles, passes plain cures on to the owner within your decisions,
+- **More than six critics: an assistant takes their reports**, a session of its own, not a second lead. One is not enough (about ten critics each): several, split by subject, nobody in two lists. It checks the proof, joins doubles, passes plain cures on to the owner within your decisions,
   follows whether they were done, and brings you one short list: what needs your decision, each with its advice. Only what stops a run comes to you directly.
 - They cost tokens too: a side with nothing left to look at says so and is thanked and ended; an honest empty round is no fault.
