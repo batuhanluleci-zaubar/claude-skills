@@ -1,6 +1,6 @@
 # Broken does not go on
 
-Owner, 2026-12-26: "it makes no sense that something broken goes on". For every long run with several steps.
+Owner, 2026-12-26: "it makes no sense that something broken goes on". For long runs with several steps.
 
 1. Each part is looked at where it is made, before the dear steps: its numbers, and two fresh readers on its picture where a look decides. A warning nobody reads is no check.
 2. Broken: the cause first, then ONE second try that acts on that cause. The same thing again is no try. Cause unknown: no second try.

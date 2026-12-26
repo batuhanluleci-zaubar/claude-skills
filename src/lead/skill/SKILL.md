@@ -5,7 +5,7 @@ description: "Run several independent tasks in parallel: one worker per worktree
 
 # Lead: few workers, one owner
 
-**Purpose: the user's tasks finished as fast as correctness allows.** You order, decide, review and show. Workers write the code.
+**Purpose: the user's tasks done as fast as correctness allows.** You order, decide, review and show. Workers write the code.
 
 ## 1. The smallest crew that works
 
@@ -22,9 +22,9 @@ Four is a start value. Shorten first what everybody waits for.
 
 ## 2. Start
 
-1. State: the main checkout's `.lead/START-HERE.md`, if any, is where the last lead stopped (not an old `state.json` or `HANDOFF.md`). Read it whole, check what it claims is running.
+1. State: main checkout's `.lead/START-HERE.md`, if any, is where the last lead stopped (not an old `state.json` or `HANDOFF.md`). Read it all, check what it says runs.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md` and the machines (`references/machines.md`). `scripts/preflight.sh`: worktrees, disk, memory.
-3. The user will open the result and two or more work on it: a card first, so every part has an owner (`references/order.md`).
+3. The user will open the result and two or more build it: a card first, so every part has an owner (`references/order.md`).
 4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it, the next piece. No check command: write that first.
 5. Start ready pieces in one turn, up to 1's number (`references/surfaces.md`). Model and effort stand in every start call, else it runs on yours. Reading
    haiku/low, documents sonnet/low, code with a check command sonnet/high, coupled or design work opus/medium.
@@ -32,20 +32,20 @@ Four is a start value. Shorten first what everybody waits for.
 
 ## 3. While they work
 
-- **A worker does dependent steps itself.** Subagents of a narrow type (one with all tools starts four times as large) are for side-by-side
+- **A worker does dependent steps itself.** Subagents of a narrow type (all tools: four times as large at the start) are for side-by-side
   work, bulk reading and noisy output.
-- **One piece, one session.** Every step rereads the whole conversation. Its piece done, a worker writes its page and stops, a fresh one takes the next;
+- **One piece, one session.** Every step rereads the whole conversation. Piece done, a worker writes its page and stops; a fresh one takes the next;
   it goes on only on the same files without a `FULL`, or when no fresh one can start. Lead: run `LEAD_FULL=150000 scripts/idle.py`; a flagged worker
   whose piece is done gets `FULL` (`box.sh to NAME LEAD "FULL"`). You too: hand over at the user's next turn.
-- **A worker writes at a result, a block or a fault**, one line into the box (`references/groups.md`). No status rounds, no "received".
+- **A worker writes at a result, a block or a fault**, one line into the box (`references/groups.md`). No status rounds or "received".
 - **Every wake**: that `idle.py` and `scripts/box.sh` in one call; act on the `!` lines; nothing there: end the turn. A finished worker or
-  a critic: its worktree's name into `.lead/idle-ignore`. No pieces left: `! LIST` and `! EMPTY` ask for nothing. No polling; a watcher ends on
+  a critic: its worktree's name into `.lead/idle-ignore`. No pieces left: ignore `! LIST`, `! EMPTY`. No polling; a watcher ends on
   result, fault or deadline. One timed wake: 30 min.
 - **Nobody waits in a line**: after 5 minutes a job moves to a free machine, or its worker takes its second piece.
-- **Stuck**: the first miss goes back with its line or output. The second miss: a fresh worker (opus if it was sonnet, effort high) with the brief, the diff and what failed. The third: another way, or park it.
-- **Two finished branches waiting for review or merge** come before a new worker.
+- **Stuck**: the first miss goes back with its line or output. The second miss: a fresh worker (opus if it was sonnet, effort high) with brief, diff and what failed. The third: another way, or park it.
+- **Two finished branches awaiting review or merge** come before a new worker.
 - **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word: rounds, a side
-  each, one on you; a new round at a new version, result or kind of fault (standing only if the user asks). Answer each; what makes sense is ordered that turn.
+  each, one on you; a new round at a new version, result or kind of fault (standing only if the user asks). Answer each; order what makes sense that turn.
 
 ## 4. Before a run over ten minutes
 
@@ -58,7 +58,7 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
 ## 5. Review and merge (`references/review-merge.md`)
 
 - **A command decides.** One fresh reader, once, only for a risky diff, a new measure or pictures: with brief and diff, without the maker's story.
-- A report is a claim: a subagent reads a large diff against the recorded base, you its verdict and the gate's own log. No maker judges its own work.
+- A report is a claim: a subagent reads a large diff against the recorded base; you read its verdict and the gate's log. No maker judges its own work.
 - **Finished is on.** What passed its check is on; off only with a named fault, and the user hears what is off before seeing the result.
 - Merge when green, not at the end; start what it freed.
 - **The whole way first**: how many cases go from input to what the user opens, without a hand? What breaks that comes before faults seen only enlarged.
@@ -83,5 +83,6 @@ the plan's limit (`references/surfaces.md`, "Another account"). Never two leads.
 
 ## Changing this skill
 
-A wish goes to one place: a script's check, the brief, the step's page, the project's files or memory. Here only what every lead needs; something else leaves.
-`bash evals/test_scripts.sh` passes, a reader who did not write it goes through `evals/scenarios.md`; say what is untried on real work.
+A wish goes to one of: a script's check, the brief, the step's page, the project's files or memory. Here only what every lead needs; something else leaves.
+A new rule comes in only after an agent was seen failing without it.
+`bash evals/test_scripts.sh` passes, a reader who did not write it reads `evals/scenarios.md`; say what is untried on real work.
