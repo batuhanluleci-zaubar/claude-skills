@@ -19,3 +19,15 @@ With it: the same white and dark ground as our other pages, the figure without a
 
 **How far to trust this.** One run each, scored by the author of the skill. `gate.md` names the same kinds of faults that were planted in B, so B shows that the list is used,
 not that it finds a new kind of fault. The next test should be a page nobody here has seen, scored by somebody else.
+
+## Third try: a reader who had never seen the skill, on a page of ours that its author had not made (27 Dec 2026)
+
+Page: a long report (36 screens). The skill was followed as written, the reader's remarks were checked on the page.
+
+| | Before the cures | After |
+|---|---|---|
+| Verdict on the page | no, 12 faults with proof; the worst: a state "works" over a text that says it never ran | the same page still gets NO |
+| The command | ran at the first try, but: pictures black or empty in tabs that lay behind another one; 97 pictures further down called missing; bars of a chart called buttons; faded words called readable; a film that loops not named; 2,547 lines | each view in its own window, all pictures fetched first, opacity counted in, films, cut menus and the end of the Tab key named, about 60 lines and the rest in a file |
+| The texts | what does the gate ask of a report? where is the word file? what if a word becomes plural or too long for Blender? | answered in `gate.md` and `one-design.md` |
+
+The reader's word: "usable after these cures". The cures were tried by the author on the same page and three others; no second stranger has read them.

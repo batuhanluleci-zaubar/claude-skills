@@ -24,7 +24,9 @@ Each has one sentence and a way on. Most of the time a page of ours is *not* in 
 
 ## 2. The look
 
-Values: `references/tokens.md`. Copy the block; nobody types a colour or size by hand, because site, Mac app and Blender must stay one design.
+Values: `references/tokens.md`. Copy the block; nobody types a colour or size by hand.
+**Site, Mac app and Blender are one design:** the app shows the page itself, Blender takes its order, names, signs and states. Whatever you change, say what the other two get:
+`references/one-design.md`.
 
 - **The figure stands on the page itself**, cut out, on white or on the dark ground. No frame, card, gradient, glow or shadow around it. A frame says
   "picture of a thing"; without one it is the thing. This is the first sign that a page is ours.
@@ -56,15 +58,16 @@ Shells, heroes and the shape of each kind of page: `references/patterns.md`. Rea
 
 It shows a change or follows the hand; otherwise nothing moves. No loop, scan line, pulse or shimmer that runs by itself: it claims progress that
 nobody measured. Only `transform` and `opacity`; times in the tokens; with reduced motion the end state is there at once.
+A film of our own result may play by itself as the hero, with a pause button, and stands still with reduced motion.
 One moment may be large: the figure gathering out of points from the photo. That one is our sign; do not add a second.
 
 ## 5. The gate: may the owner see it?
 
-`references/gate.md` has the twelve questions and the list of faults that pages of ours really had. The order:
+`references/gate.md` has the twelve questions, who decides which part of each, and the list of faults that pages of ours really had. The order:
 
-1. **Measure:** `node scripts/check.mjs <url or file.html> <folder for pictures>` (Chrome, Node 22 or newer, under a minute). It opens the page at
-   1440, 1024 and 390, light and dark, and lists contrast, small text, small targets, what is cut, two filled buttons, loops, gradients, shadows,
-   dashes, dark that does nothing, focus that cannot be seen. A clean list is the start of judging, not the end.
+1. **Measure:** `node scripts/check.mjs <url or file.html> <folder for pictures>` (Chrome, Node 22 or newer, under a minute). It opens the page at 1440, 1024, 768 and 390,
+   light and dark, and prints the twelve questions with NO, ok or look, the faults under each. "ok" covers the machine's part only: `gate.md` says what is left for the eye.
+   Ends with 0 when no number says NO, 1 when one does, 2 when it could not look (or landed on another page, such as a sign-in).
 2. **Look** at the pictures, not at the code. Cover the text: is it still clear what it is and what to press? Take one thing away: is it missed?
 3. **Read every word** as a stranger. Ask of each claim "who checked it?", of each number "from where?", of each promise "tried?".
 4. **Walk it:** the main deed, then the way back, then the bad way (it stops, the net goes, the wrong button). Count clicks and waits.
@@ -87,11 +90,11 @@ an own typeface or colour world for each page.
 | Read | When |
 |---|---|
 | `references/tokens.md` | before the first line of CSS: values, the block to copy, Blender's part |
+| `references/one-design.md` | anything that exists on the site, in the app or in Blender; replacing an old view |
 | `references/patterns.md` | making a page: shell, start, running, stopped, gallery, one thing, compare, take away, settings |
 | `references/gate.md` | judging a page, also your own |
 | `references/taste.md` | when two ways are open, or somebody asks "why like this?" |
 | `references/examples.md` | good and bad side by side, from our own pages |
 | `references/skills-order.md` | when you want the help of another design skill |
 
-Newer truth wins: where the project has its own tokens or word file (Face Lab: `docs/plans/design-1226/tokens.json` and `words.json` in
-`zaubar-tools`), use those and tell the lead when this skill is behind.
+Newer truth wins: where the project has its own tokens or word file (Face Lab: where they are stands in `one-design.md`), use those and tell the lead when this skill is behind.

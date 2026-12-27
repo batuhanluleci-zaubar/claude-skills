@@ -32,5 +32,6 @@ leaves the old one as version 1. Below by scrolling: made from these pictures, d
 **Computers, settings.** One sentence answers first ("Two are working, two are asleep."), then one line for each. A setting stands beside the thing it changes.
 
 **Reports and artifacts.** One finding as the title, one picture that shows it, then tight text. No tiles of numbers unless each number is asked for.
+Order: the finding with its number and picture, what is still wrong, how it was measured; everything else one press away. What the gate asks of it: `gate.md`.
 
 **Dialogs.** Only as high as their content; the page behind stays, and a clock on the page does not run on into another state while a question is open.
