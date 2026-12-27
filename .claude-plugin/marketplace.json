@@ -66,6 +66,11 @@
       "name": "one-at-a-time",
       "source": "./plugins/one-at-a-time",
       "description": "How to talk to the user: one topic in one short sentence, then ask whether to go on. For voice and for long-running work."
+    },
+    {
+      "name": "zaubar-design",
+      "source": "./plugins/zaubar-design",
+      "description": "Our own designer: tokens, page patterns, words, the order in which other design skills are asked, a measuring script and the gate a page passes before the owner sees it."
     }
   ]
 }
