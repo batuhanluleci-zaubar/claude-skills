@@ -26,30 +26,30 @@ Four is a start value. Shorten first what everybody waits for.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md` and the machines (`references/machines.md`). `scripts/preflight.sh`: worktrees, disk, memory.
 3. The user will open the result and two or more build it: a card first, so every part has an owner (`references/order.md`).
 4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it, the next piece. No check command: write that first.
-5. Start ready pieces in one turn, up to 1's number (`references/surfaces.md`). Model and effort stand in every start call, else it runs on yours. Reading
-   haiku/low, documents sonnet/low, code with a check command sonnet/high, coupled or design work opus/medium.
-6. Worker table into `START-HERE.md`: name, session, model, branch, base, piece, next.
+5. Start ready pieces in ONE message, up to 1's number: each an `Agent`, type `lead:worker`, `isolation: "worktree"`,
+   `run_in_background: true`; a reader is `lead:reader`. A full session (`start_session`) only when the piece needs one (`references/surfaces.md`).
+   Model and effort stand in every start call, else it runs on yours. Reading haiku/low, documents sonnet/low, code with a check command sonnet/high, coupled or design work opus/medium.
+6. Worker table into `START-HERE.md`: name, id, model, branch, base, piece, next.
 
 ## 3. While they work
 
-- **The bill is context times calls.** Cut rereading, messages and polling, never pieces under way, machine queues, tests or the reading before a merge.
-- **A worker does dependent steps itself.** Subagents of a narrow type (all tools: four times as large at the start) are for side-by-side
-  work, bulk reading and noisy output.
-- **One piece, one session.** Its piece done, a worker writes its page and stops; a fresh one takes the next (it goes on only on the same files
-  without `FULL`). `start_session` refused (a turn the user did not begin): a background `Agent` (own worktree, model, effort, brief), not the full
-  one. A done worker flagged `FULL` gets `box.sh to NAME LEAD "FULL"`. You too: hand over at the user's next turn.
+- **The bill is context times calls.** Cut rereading, messages and polling, never pieces under way, queued jobs, tests or the reading before a merge.
+- **Start small**: a `lead:worker` starts near 15k, a `general-purpose` agent near 63k, a full session over 100k, and every call carries it.
+- **One piece, one worker, always fresh.** It pushes after each step: a light worker ends
+  with your session. You too: flagged `FULL`, hand over at the user's next turn.
 - **Workers report into the box** (`references/groups.md`) at a finished piece, block or fault; a direct message only when you must act now.
-- **Every wake**: `scripts/idle.py` and `box.sh` in one call; as a long stretch starts and every 2 h `scripts/spend.py` too. Act on
-  their lines that turn; nothing there: end it. A worker or critic done: its worktree's name into `.lead/idle-ignore`. No pieces left: ignore
+- **Every wake**: `scripts/idle.py` and `box.sh` in one call; as a long stretch starts and every 2 h `scripts/spend.py 2` too. Act on
+  the `!` lines that turn; none: end it. A worker or critic done: its worktree's name into `.lead/idle-ignore`. No pieces left: ignore
   `! LIST`, `! EMPTY`. No polling; a watcher ends on result, fault or deadline. One timed wake: 30 min.
-- **Nobody waits in a line**: after 5 minutes a job moves to a free machine, or its worker takes its second piece.
-- **Stuck**: a first miss goes back with its output; a second: a fresh worker (sonnet becomes opus, effort high) with brief, diff and failure; a third: another way or park.
+- **Nobody waits in a line**: after 5 minutes a job moves to a free machine, or its worker takes its second piece meanwhile.
+- **Stuck**: a first miss goes back once, with its output, to the same worker if under 100k, else to a fresh one with brief, diff and output; a second:
+  a fresh one (sonnet becomes opus, effort high); a third: another way or park.
 - **Two finished branches awaiting review or merge** come before a new worker.
 - **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word.
 
 ## 4. Before a run over ten minutes
 
-A wrong input is the dearest fault: the launcher itself compares every input (hash, size, version, commit, switches) with the case's record and refuses
+A wrong input is the dearest fault: the launcher compares every input (hash, size, version, commit, switches) with the case's record and refuses
 when one differs. It cannot yet: build that in first, until then `order.py preflight <run>` (`references/order.md`, 4) with every value of the record
 as a `want:` line, else it compares files only.
 A new measure: first a case whose answer is known. One change a run. A trial takes minutes and three cases; the whole run is for what passed there.
@@ -57,7 +57,7 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
 
 ## 5. Review and merge (`references/review-merge.md`)
 
-- **A command decides.** One fresh reader, once, only for a risky diff, a new measure or pictures: with brief and diff, without the maker's story.
+- **A command decides.** One fresh `lead:reader`, once, only for a risky diff, a new measure or pictures: with brief and diff, without the maker's story.
 - A report is a claim: a subagent reads a large diff against the recorded base; you read its verdict and the gate's log. No maker judges its own work.
 - **Finished is on.** What passed its check is on; off only with a named fault, and the user hears what is off before seeing the result.
 - Merge when green, not at the end; start what it freed.

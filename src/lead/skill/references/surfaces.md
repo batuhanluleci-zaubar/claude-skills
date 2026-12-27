@@ -2,15 +2,16 @@
 
 ## Desktop app
 
-- `start_session` when the user asked for workers in their own words, else as `own_initiative`: a card that does not hold the turn (`offer` does). A model
-  or effort above your own is ignored there: for that an `Agent` with `model`. Fresh context, own worktree, title, model and effort always. Prompt: "Open `<brief
-  path>`, follow the preface, do task X." Write the `local_...` id into the worker table at once.
-- **A new worktree may start from the default branch, not from yours** (`worktree.baseRef`): the brief's first step moves it to the base commit. The same for a subagent
-  with `isolation: "worktree"`.
+- **The normal worker** is a `lead:worker` `Agent` (`SKILL.md`, 2). Prompt: "Open `<brief path>`, follow the preface, do task X." It ends with
+  your session, so it pushes after each step.
+- **A full session** (`start_session`) only when the piece needs the browser, a connector or the user's own talk with it, must outlive your
+  session, or runs on another machine. When the user asked for workers in their own words, else as `own_initiative`: a card that does not hold the
+  turn (`offer` does). Title, model and effort always; a model or effort above your own is ignored there.
+- **A new worktree may start from the default branch, not from yours** (`worktree.baseRef`), an `Agent`'s too: the brief's first step moves it to the base commit.
 - A running timer can make the app refuse `start_session`: end it, start, set it again.
-- What wakes you: a worker's `SendMessage`; the turn-end note when none of yours works. Neither proves that it is done.
-- A turn started by a note, timer or other session cannot start sessions: a background `Agent` (`isolation: "worktree"`, model, effort, the brief
-  as prompt) takes the next piece, never a full session.
+- What wakes you: an `Agent`'s end; a session's `SendMessage`; the turn-end note when none of yours works. Neither proves that it is done.
+- A turn started by a note, timer or other session cannot start sessions: a background `Agent` takes the next piece; the full session gets none.
+  A piece only a full session can do waits.
 - A message to a working session is read late. The order changes: `stop_session`, then ONE message that says the interrupt was yours and which orders are void.
 
 ## Tools that can open a card
@@ -22,7 +23,7 @@ A card holds the turn until clicked; no timer or message gets in (2026-12-25: 3 
 
 ## Elsewhere
 
-- **CLI or IDE**: `Agent` with `isolation: "worktree"` and `run_in_background: true`, the brief as prompt. Its work must be pushed: it ends with your session.
+- **CLI or IDE**: the `Agent` workers only.
 - **Cloud**: only when the user asked. It starts from a pushed branch and sees no local files.
 - **Another machine**: `list_start_targets`, then `target: "ssh"`; over Remote Control no session can be started. A job there: `ssh`, detached, with a log.
 
