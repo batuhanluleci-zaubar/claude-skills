@@ -1,7 +1,6 @@
 # Unattended: the user sleeps or is away, you go on
 
-Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomously") until the hour they named, or until they are back. Never make them repeat these rules
-(owner, 2026-12-26: "I have to say this every time").
+Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomously") until the hour they named, or until they are back. Never make them repeat these rules.
 
 ## What is yours without asking
 
@@ -10,9 +9,10 @@ Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomou
 - Sessions: workers, critics, assistants, as the work needs them.
 - **Buys the goal needs, from the balance that is already there**, when the user has given that for this work (in chat, `CLAUDE.md` or memory): the price read first, the smallest buy that answers the question, what
   must come out written before it, the sum kept in `START-HERE.md`. The same buy failed: not again with the same words.
-- **Room on the disks**, before the floor is reached and unasked: find what takes it and which projects nobody needs, on every machine, and aim for real room (100 GB and more), not for a few.
+- **Room on the disks**, before the floor is reached and unasked: find what takes it and which projects nobody needs, on every machine; aim for 100 GB and more.
   First what can be made again (caches, build and trial output, clean pushed worktrees), then, when the user has given that (in chat or memory), old projects: a folder goes when its code is pushed or a copy lies
   elsewhere, nobody uses it and it was not touched for weeks. The only copy of data moves to another disk. Look inside first; `du` counts cloned blocks, so read `df` before and after. Keep a list of what went.
+  Given once, it holds: never "shall I delete?" (owner, 2026-12-27); delete, then say what went.
 
 ## What stays the user's, also at night
 
