@@ -110,19 +110,72 @@ PY
 python3 "$C/make.py" "$C" loud; python3 "$C/make.py" "$C" quiet
 spend_() { local m=$1; shift; (cd "$C/two" && env CLAUDE_CONFIG_DIR="$C/$m" python3 "$S/spend.py" "$@"); }
 out=$(spend_ loud)
-check "known sums, a repeated message counted once, the subagents' share" "^one +4 +5\.2 +0\.21 +0\.01 +50% +160$" "$out"
-check "the main checkout is a session too" "^main +1 +0\.0 +0\.00 +0\.00 +0% +1$" "$out"
+check "known sums, a repeated message counted once, the subagents' share" "^one +4 +5\.2 +0\.21 +0\.01 +50% +160 +0$" "$out"
+check "the main checkout is a session too" "^main +1 +0\.0 +0\.00 +0\.00 +0% +1 +0$" "$out"
 check "and the total" "^total, 3 sessions +6 +5\.2 +0\.21 +0\.01 " "$out"
 [[ "$(grep -E '^(one|two|main) ' <<<"$out" | cut -d' ' -f1 | tr '\n' ' ')" == "one two main " ]] && ok "the dearest first" || { bad "order"; echo "$out"; }
 check "a longer window counts the older call" "^two +2 +7\.0 " "$(spend_ loud 24)"
 check "FULL over 150k" "^! FULL 1: one 160k" "$out"; check "WAKES over 10 an hour" "^! WAKES one: 11 turns begun by messages, 11 an hour" "$out"
-check "REREAD: large subagents sent on after their end" "^! REREAD one: 2 subagent.s. over 100k sent on again, largest 4025k" "$out"
+check "REREAD: large subagents sent on after their end" "^! REREAD one: 2 subagent.s. over 100k sent on again, largest 4025k: unless it is a follow-up on its own work, start a fresh one$" "$out"
 check "POLL at ten sleep-and-look calls" "^! POLL one 10 sleep-and-look" "$out"
 out=$(spend_ quiet); nocheck "no WAKES at 10: reports, queued lines and tool results are none" "! WAKES" "$out"
 nocheck "no REREAD while running, not sent on, or small" "! REREAD" "$out"; nocheck "no POLL at nine: background, short and looping waits are none" "! POLL" "$out"
 nocheck "no FULL under LEAD_FULL" "! FULL" "$(LEAD_FULL=200000 spend_ loud)"
 echo one > "$C/repo/.lead/idle-ignore"; nocheck "a closed one is neither full nor polling" "! (FULL|POLL)" "$(spend_ loud)"; rm "$C/repo/.lead/idle-ignore"
 nocheck "the lead is the session that asks: another's wakes are not its own" "! WAKES" "$(CLAUDE_CODE_SESSION_ID=w spend_ loud)"
+
+# FULL only for a session that called in the last hour itself; BAGGAGE, COMPACT and commits, each in a true and a false case
+P="$T/more"; mkdir -p "$P/repo"; ( cd "$P/repo" && git init -q . && git symbolic-ref HEAD refs/heads/main && git config user.name t && git config user.email t@t
+  git commit -q --allow-empty -m x; git update-ref refs/remotes/origin/main HEAD; git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+  git commit -q --allow-empty -m "on the default branch"
+  git worktree add -q -b work "$P/w"; cd "$P/w"; echo a > a; git add a; git commit -qm one; echo b > b; git add b; git commit -qm two
+  git commit -q --amend -m two-again; git switch -q -c side; echo c > c; git add c; git commit -qm three
+  GIT_COMMITTER_DATE="2020-01-01T00:00:00" git commit -q --allow-empty -m old; git switch -q -c took main; git merge -q --ff-only work
+  git worktree add -q -b other "$P/v" main )
+cat > "$P/make.py" <<'PY'
+import json, os, re, sys, time
+top, mode = sys.argv[1:3]; cfg = os.path.join(top, mode, "projects")
+def row(ago=30, **more):
+    return {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() - 60 * ago)), **more}
+def call(i, read, ago=30, **more):
+    usage = {"input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": read, "output_tokens": 0}
+    return row(ago, type="assistant", message={"id": i, "usage": usage, "stop_reason": "tool_use", "content": []}, **more)
+def packed(i, ago=30):
+    return row(ago, type="system", subtype="compact_boundary", uuid=i)
+def write(tree, name, rows):
+    path = os.path.join(cfg, re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(os.path.join(top, tree))), name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write("".join(json.dumps(r) + "\n" for r in rows))
+if mode == "loud":
+    # w: began at 100k (long before the window), was on work, side and main, is on took; compacted twice, once in a subagent
+    write("w", "s.jsonl", [call("a0", 100000, ago=600), call("a1", 200000, gitBranch="side"), call("a2", 50000, gitBranch="work"),
+                           call("a3", 200000, gitBranch="main"), packed("c1")])
+    write("w", "s/subagents/agent-a.jsonl", [call("s1", 50000, ago=5), packed("c2")])
+    # v: large, its last own call 70 minutes ago, a subagent's just now
+    write("v", "t.jsonl", [call("t1", 300000, ago=70)])
+    write("v", "t/subagents/agent-b.jsonl", [call("s2", 300000, ago=5)])
+else:          # one compaction in the window (one before it, one written twice), a start at 60k
+    write("w", "s.jsonl", [call("a0", 60000, ago=600), packed("c0", ago=600), call("a1", 200000), packed("c1"), packed("c1")])
+PY
+python3 "$P/make.py" "$P" loud; python3 "$P/make.py" "$P" quiet
+more_() { (cd "$P/repo" && env CLAUDE_CONFIG_DIR="$P/$1" python3 "$S/spend.py"); }
+out=$(more_ loud)
+check "FULL for a session that called within the hour, not for one that did not" "^! FULL 1: w 200k:" "$out"
+# carried: w 100k of 200k, 50k of 50k, 100k of 200k; v 300k of 300k; of 1100k read in all
+check "BAGGAGE: the sessions that started large, and what share of all that was read is that start" "^! BAGGAGE 2 full sessions start at 200k each; 50% of what was read is that start: a light worker .lead:worker. starts near 15k$" "$out"
+check "COMPACT: twice in the window, the subagent's counted" "^! COMPACT w 2: 2 compactions .1 in subagents.: piece too long or worker kept too long$" "$out"
+check "commits of the window on the session's branches: not an amend, an old one or the default branch" "^w .* 3$" "$out"
+check "a session without commits" "^v .* 0$" "$out"
+check "and what one commit cost" "^yield: 3 commits, 0\.04M weight each$" "$out"
+out=$(more_ quiet); nocheck "no BAGGAGE at 60k" "! BAGGAGE" "$out"; nocheck "no COMPACT at one in the window" "! COMPACT" "$out"
+check "commits a branch only took over are not its own" "^w .* 0$" "$out"; nocheck "no yield line without a commit" "^yield" "$out"
+
+# the two agent files: what a plugin agent needs, and a body that stays small (every worker carries it)
+agent() { local f="$here/../../agents/$1.md" head body; [[ -f "$f" ]] || f="$here/../plugin/agents/$1.md"     # installed, else the source
+  head=$(awk '/^---$/{n++; next} n==1' "$f"); body=$(awk 'n>=2{print} /^---$/{n++}' "$f" | wc -c | tr -d ' ')
+  [[ $(grep -cE "^(name: $1|description: \"[^\"]+\"|tools: $3|model: sonnet)$" <<<"$head") == 4 ]] && ok "agent $1: name, description, tools, model" || bad "agent $1: frontmatter: $head"
+  [[ $body -gt 0 && $body -le $2 ]] && ok "agent $1 is $body of $2 bytes" || bad "agent $1 is $body bytes, over $2"; }
+agent worker 2500 "Bash, Read, Edit, Write, Glob, Grep"; agent reader 1500 "Read, Bash, Glob, Grep"
 
 # drift: a file outside the brief, a file two branches change
 D="$T/drift"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
