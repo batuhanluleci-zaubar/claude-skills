@@ -12,7 +12,7 @@ Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomou
 - **Room on the disks**, before the floor is reached and unasked: find what takes it and which projects nobody needs, on every machine; aim for 100 GB and more.
   First what can be made again (caches, build and trial output, clean pushed worktrees), then, when the user has given that (in chat or memory), old projects: a folder goes when its code is pushed or a copy lies
   elsewhere, nobody uses it and it was not touched for weeks. The only copy of data moves to another disk. Look inside first; `du` counts cloned blocks, so read `df` before and after. Keep a list of what went.
-  Given once, it holds: never "shall I delete?" (owner, 2026-12-27); delete, then say what went.
+  Given once, it holds: never "shall I delete?"; delete, then say what went.
 
 ## What stays the user's, also at night
 
