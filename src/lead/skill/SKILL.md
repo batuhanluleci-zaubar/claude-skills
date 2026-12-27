@@ -18,7 +18,7 @@ description: "Run several independent tasks in parallel: one worker per worktree
 | more than 4 pieces | the rest waits on a list; more workers when the user wants them, or one at a time once four run and none waits for a machine, a test or a merge |
 
 **Independent** = no shared file, machine, name, signature or format. Shared by two pieces: into both briefs before the start, or both to one worker.
-Four is a start value. Shorten first what everybody waits for.
+Four is a start value.
 
 ## 2. Start
 
@@ -34,15 +34,14 @@ Four is a start value. Shorten first what everybody waits for.
 ## 3. While they work
 
 - **The bill is context times calls.** Cut rereading, messages and polling, never pieces under way, queued jobs, tests or the reading before a merge.
-- **Start small**: a `lead:worker` starts near 15k, a `general-purpose` agent near 63k, a full session over 100k, and every call carries it.
 - **One piece, one worker, always fresh.** It pushes after each step: a light worker ends
   with your session. You too: flagged `FULL`, hand over at the user's next turn.
 - **Workers report into the box** (`references/groups.md`) at a finished piece, block or fault; a direct message only when you must act now.
-- **Every wake**: `scripts/idle.py` and `box.sh` in one call; as a long stretch starts and every 2 h `scripts/spend.py 2` too. Act on
+- **Every wake**: `scripts/idle.py` and `box.sh` in one call; as a long stretch starts and every 2 h `scripts/spend.py 2` too. `idle.py` does not see `Agent` workers: one with no end and no push by its brief's time gets a look at its branch, then `TaskStop`. Act on
   the `!` lines that turn; none: end it. A worker or critic done: its worktree's name into `.lead/idle-ignore`. No pieces left: ignore
   `! LIST`, `! EMPTY`. No polling; a watcher ends on result, fault or deadline. One timed wake: 30 min.
-- **Nobody waits in a line**: after 5 minutes a job moves to a free machine, or its worker takes its second piece meanwhile.
-- **Stuck**: a first miss goes back once, with its output, to the same worker if under 100k, else to a fresh one with brief, diff and output; a second:
+- **Nobody waits in a line**: after 5 minutes a job moves to a free machine, or its worker takes a side step that needs no machine meanwhile.
+- **Stuck**: a first miss goes back once, with its output, to the same worker if under 100k (not known: fresh), else to a fresh one with brief, diff and output; a second:
   a fresh one (sonnet becomes opus, effort high); a third: another way or park.
 - **Two finished branches awaiting review or merge** come before a new worker.
 - **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word.

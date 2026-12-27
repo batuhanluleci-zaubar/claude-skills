@@ -43,4 +43,3 @@ A critic whose worktree may not write there writes in its own folder and sends t
 - A cure is finished when a later round, or its check, says so.
 - **More than six critics: an assistant reads their pages**, no second lead, one for about ten, split by subject. It checks the proof, joins doubles, passes plain cures on to the owner, follows whether they were done,
   and brings you one short list: what needs your decision, with its advice. Only what stops a run comes directly.
-- An empty round is no fault; that side sits out until something on its side changes.

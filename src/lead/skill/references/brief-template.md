@@ -6,7 +6,8 @@ chat. Point to files, don't paste; no secrets or personal data. Outcome, not ste
 ## Preface, first in every brief
 
 ```text
-Repo: <path>. Read CLAUDE.md, then the document that owns your topic. Load first: <skill from the profile's skill map>. Lead: <its ListAgents name>.
+Repo: <path>. Read CLAUDE.md, then the document that owns your topic. Load first: <skill from the profile's skill map, as the path of its SKILL.md>. Lead: <its ListAgents name>.
+The user's standing words that bind this work, word for word: <...>.
 Work in your OWN worktree. First: `git fetch`, then `git switch -c <prefix>/<topic> <base sha>` (a fresh worktree may start elsewhere), check
 that <a file or line only the right base has> is there, then `git push -u origin <branch>`. Never touch the main checkout or another worktree.
 Push only your own branch; the lead merges.
@@ -19,19 +20,18 @@ Never guess an API or a flag: official documentation, the source beside the code
 A trial takes minutes and three cases. A run over ten minutes starts only when every input (hash, size, version, commit, switches) was compared with the
 case's record, by the project's launcher, else by `<order.py path> preflight <run>`. A new measure first on a case with a known answer. One change a run.
 Heavy jobs: <the project's launcher or queue>; under <floor> GB free disk or too little free memory they do not start. What only one may use:
-`<claim.sh path> run <thing> -- <command>`. Waited 5 minutes: another machine, or your second piece. A long job runs detached, with a log and a done line, and
+`<claim.sh path> run <thing> -- <command>`. Waited 5 minutes: another machine, or a side step that needs no machine. A long job runs detached, with a log and a done line, and
 your own background command ending on done line, fault or deadline: nothing else wakes you.
 
-Do dependent steps yourself. Subagents of a narrow type for side-by-side work, bulk reading and noisy output. The bill is context times
-calls: several commands per call, long output into a file, read the lines needed; never sleep and look.
+Do dependent steps yourself. A full session may use narrow subagents for side-by-side work and bulk reading; a `lead:worker` starts none. Several commands per call, long output into a file, read the lines needed; never sleep and look.
 Report into the box: `<box.sh path> put <NAME> "<true now, with its number> | <next step> | needs: nothing / yes to X"`, at most 250 characters, at a finished
 piece, a block or a fault, and `ON IT` at the start; no interim news. What it prints is for you.
 A decision you take alone: take your default, say so, write down what it costs if wrong, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
-`SendMessage` only when the lead must act now: something breaks, you stop or stand still, other work waits for you. Never end a turn on a question or on an announcement without the action. Never ask the user.
+A `lead:worker` has no `SendMessage`: it ends with BLOCKED. A full session sends one only when the lead must act now: something breaks, you stop or stand still, other work waits for you. Never end a turn on a question or on an announcement without the action. Never ask the user.
 
 At a piece's end: your page `<path>` is true (branch, commit, what runs, next step), `put` "done", stop: the next piece gets a fresh
 worker, which continues from the page.
-Final report, at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
+Final report (full sessions), at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
 the file that shows them; what is off and why; ideas that failed, with their number.
 ```
 
@@ -49,7 +49,7 @@ In: <...>. Not in: <...>. Files you may change: <paths>. Shared with <NAME>: <na
 Pass marks: <command or observation> gives <result>; <...>
 No check covers: <up to 5 inputs the task implies>; each gets one.
 Decided: <decision and its reason>. Reserved for the user: <...>.
-Second piece, needs no machine: <...>.
+Side step, needs no machine: <...>.
 Time: <clock time>; hunt for a cause at most <minutes>, then the workaround.
 ```
 

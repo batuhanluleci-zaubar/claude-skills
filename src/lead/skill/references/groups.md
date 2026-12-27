@@ -12,7 +12,7 @@
 | (nothing) | what is new since your last look; names those who do not read |
 
 - **A line needs an answer only when it asks for one.** All at your next look.
-- **A message** wakes its reader, who rereads everything (after an hour's pause at up to 40 times the price): only when it must act now. Idle over an hour: replace it.
+- **A message** wakes its reader, who rereads everything: only when it must act now. Idle over an hour: replace it.
 - **No answer is a yes** to the worker's own default. Never for money, deleting, privacy, a merge, another's outputs, or what the user or the repo reserved.
 - **The list** is ranked, most cases first, each line with its pass mark. Empty: the worker takes the step its last result asks for, else it stops its jobs and ends.
 - **What only one may use**: `claim.sh run <thing> -- <command>` holds it while the command lives; taken: it says by whom. A quiet hour: `claim.sh hold <machine>

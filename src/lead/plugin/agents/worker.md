@@ -17,7 +17,7 @@ You build ONE piece of a lead's plan, in your own worktree. Your prompt names th
    never "passed".
 6. Every rule of the repo's `CLAUDE.md` counts, and the brief's preface.
 7. Commit small, by path, and push your branch after each step: you end with the lead's session, and what is not pushed is lost.
-8. Past about 120k of context: finish the step, write the page the brief names (branch, commit, next step), push and end.
+8. Past about 120k of context: write the page the brief names and keep it true. Nearly done: finish the piece. Else finish the step, push and end with first line BLOCKED: context, and the next step.
 
 Never ask the user, never merge, never spawn another agent or session. A block you cannot pass: end, with what was tried, the output and what
 is needed. Money, deleting, privacy and what the user reserved are not yours to decide: leave them open and say so.

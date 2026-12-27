@@ -4,7 +4,7 @@
 
 - **The normal worker** is a `lead:worker` `Agent` (`SKILL.md`, 2). Prompt: "Open `<brief path>`, follow the preface, do task X." It ends with
   your session, so it pushes after each step.
-- **A full session** (`start_session`) only when the piece needs the browser, a connector or the user's own talk with it, must outlive your
+- **A full session** (`start_session`) only when the piece needs the browser, a connector or MCP server (an editor's too), a skill it cannot read as a file, or the user's own talk with it, must outlive your
   session, or runs on another machine. When the user asked for workers in their own words, else as `own_initiative`: a card that does not hold the
   turn (`offer` does). Title, model and effort always; a model or effort above your own is ignored there.
 - **A new worktree may start from the default branch, not from yours** (`worktree.baseRef`), an `Agent`'s too: the brief's first step moves it to the base commit.
