@@ -3,7 +3,7 @@
 
   idle.py [MIN]     workers of this repository without a step for MIN minutes (default 8), then one line per machine of look.sh
 
-`! FULL`: its last call read more than LEAD_FULL tokens (250000); `! MANY`: a third of six or more stand still, the crew is too large.
+`! FULL`: its last call read more than LEAD_FULL tokens (150000); `! MANY`: a third of six or more stand still, the crew is too large.
 Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers.
 A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: one word of the
 worktree's name per line in .lead/idle-ignore. Over 12 hours old counts as closed. Read only.
@@ -62,7 +62,7 @@ def main():
     projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
     trees = [l[9:] for l in git("worktree", "list", "--porcelain").splitlines() if l.startswith("worktree ")][1:]
     now, seen, still, full = time.time(), 0, [], []
-    most = int(os.environ.get("LEAD_FULL", "250000"))
+    most = int(os.environ.get("LEAD_FULL", "150000"))
     for tree in trees:
         name = os.path.basename(tree)
         folder = projects / re.sub(r"[^A-Za-z0-9]", "-", tree)

@@ -8,8 +8,9 @@
 - **A new worktree may start from the default branch, not from yours** (`worktree.baseRef`): the brief's first step moves it to the base commit. The same for a subagent
   with `isolation: "worktree"`.
 - A running timer can make the app refuse `start_session`: end it, start, set it again.
-- What wakes you: a worker's `SendMessage`; the turn-end note when none of yours still works. Neither proves that it is done.
-- A turn started by a note, timer or other session cannot start sessions: propose with `own_initiative`, or a background subagent in its own worktree when it cannot wait.
+- What wakes you: a worker's `SendMessage`; the turn-end note when none of yours works. Neither proves that it is done.
+- A turn started by a note, timer or other session cannot start sessions: a background `Agent` (`isolation: "worktree"`, model, effort, the brief
+  as prompt) takes the next piece, never a full session.
 - A message to a working session is read late. The order changes: `stop_session`, then ONE message that says the interrupt was yours and which orders are void.
 
 ## Tools that can open a card

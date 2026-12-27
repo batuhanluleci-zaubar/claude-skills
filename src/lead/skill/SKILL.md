@@ -32,20 +32,20 @@ Four is a start value. Shorten first what everybody waits for.
 
 ## 3. While they work
 
+- **The bill is context times calls.** Cut rereading, messages and polling, never pieces under way, machine queues, tests or the reading before a merge.
 - **A worker does dependent steps itself.** Subagents of a narrow type (all tools: four times as large at the start) are for side-by-side
   work, bulk reading and noisy output.
-- **One piece, one session.** Every step rereads the whole conversation. Piece done, a worker writes its page and stops; a fresh one takes the next;
-  it goes on only on the same files without a `FULL`, or when no fresh one can start. Lead: run `LEAD_FULL=150000 scripts/idle.py`; a flagged worker
-  whose piece is done gets `FULL` (`box.sh to NAME LEAD "FULL"`). You too: hand over at the user's next turn.
-- **A worker writes at a result, a block or a fault**, one line into the box (`references/groups.md`). No status rounds or "received".
-- **Every wake**: that `idle.py` and `scripts/box.sh` in one call; act on the `!` lines; nothing there: end the turn. A finished worker or
-  a critic: its worktree's name into `.lead/idle-ignore`. No pieces left: ignore `! LIST`, `! EMPTY`. No polling; a watcher ends on
-  result, fault or deadline. One timed wake: 30 min.
+- **One piece, one session.** Its piece done, a worker writes its page and stops; a fresh one takes the next (it goes on only on the same files
+  without `FULL`). `start_session` refused (a turn the user did not begin): a background `Agent` (own worktree, model, effort, brief), not the full
+  one. A done worker flagged `FULL` gets `box.sh to NAME LEAD "FULL"`. You too: hand over at the user's next turn.
+- **Workers report into the box** (`references/groups.md`) at a finished piece, block or fault; a direct message only when you must act now.
+- **Every wake**: `scripts/idle.py` and `box.sh` in one call; as a long stretch starts and every 2 h `scripts/spend.py` too. Act on
+  their lines that turn; nothing there: end it. A worker or critic done: its worktree's name into `.lead/idle-ignore`. No pieces left: ignore
+  `! LIST`, `! EMPTY`. No polling; a watcher ends on result, fault or deadline. One timed wake: 30 min.
 - **Nobody waits in a line**: after 5 minutes a job moves to a free machine, or its worker takes its second piece.
-- **Stuck**: the first miss goes back with its line or output. The second miss: a fresh worker (opus if it was sonnet, effort high) with brief, diff and what failed. The third: another way, or park it.
+- **Stuck**: a first miss goes back with its output; a second: a fresh worker (sonnet becomes opus, effort high) with brief, diff and failure; a third: another way or park.
 - **Two finished branches awaiting review or merge** come before a new worker.
-- **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word: rounds, a side
-  each, one on you; a new round at a new version, result or kind of fault (standing only if the user asks). Answer each; order what makes sense that turn.
+- **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word.
 
 ## 4. Before a run over ten minutes
 
@@ -70,10 +70,9 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
   user did not give.
 - Never two writers on the same files. No destructive git in a checkout another session uses.
 - Machines, worktrees, splits and disk are yours. Ask only for what is reserved, once.
-- **The user sleeps or says "stay on the loop"**: `references/unattended.md`. You decide. A turn they did not begin: no tool that opens a card (`references/surfaces.md`).
+- **The user sleeps or says "stay on the loop"**: `references/unattended.md`. A turn they did not begin: no tool that opens a card (`references/surfaces.md`).
 - Before a heavy job read disk floor and free memory. What only one may use runs under `scripts/claim.sh run`.
-- A number or cause comes with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked. Talk by the user's rule.
-- Pictures: a subagent.
+- A number or cause comes with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked. Talk by the user's rule. Pictures: a subagent.
 
 ## 7. State and hand-over
 

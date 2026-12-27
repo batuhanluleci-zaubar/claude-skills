@@ -8,11 +8,12 @@ The base is the commit in the worker table, never `HEAD~1`; after a merge of the
    compression, on the device, end to end), never a stand-in or a pass from zero cases.
 2. **What was asked**: `git diff --stat`, then `scripts/drift.py --base <sha> --branch <branch> --paths ...`: only the brief's paths; each criterion shown by a test, an output or a picture.
 3. **The risky part** (security, data loss, concurrency, a public name, a new measure, a few hundred lines): one fresh subagent with brief and diff, without your opinion, returns
-   faults with line and output, and lists what it could not judge or set aside. You read its verdict. Small and covered by the check: no second reading.
+   faults with line and output, and lists what it could not judge or set aside. You read its verdict. A new diff, a new one (the
+   smallest model that was right); resume only for a follow-up on the same diff, under 100k. Small and covered by the check: no second reading.
 4. **Pictures**: a subagent, two unlabelled, asked in both orders, faults as yes or no. The answers differ: no verdict.
 
 Each fault goes back once, with its line, or is parked with its reason. Its check proves a cure, not a new full reading.
-Two misses: a fresh worker with brief, diff and what failed; three: another way or park. Two readers disagree: a measurement decides.
+Two readers disagree: a measurement decides.
 
 ## The gate
 

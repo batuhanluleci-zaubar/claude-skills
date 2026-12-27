@@ -22,12 +22,12 @@ Heavy jobs: <the project's launcher or queue>; under <floor> GB free disk or too
 `<claim.sh path> run <thing> -- <command>`. Waited 5 minutes: another machine, or your second piece. A long job runs detached, with a log and a done line, and
 your own background command ending on done line, fault or deadline: nothing else wakes you.
 
-Do dependent steps yourself. Subagents of a narrow type for side-by-side work, bulk reading and noisy output. Every step rereads the whole
-conversation: long output into a file, read the lines needed; several commands per call.
-Report into the box: `<box.sh path> put <NAME> "<true now, with its number> | <next step> | needs: nothing / yes to X"`, at most 250 characters, at a result, a
-block or a fault, and once `ON IT` at the start. What it prints is for you.
+Do dependent steps yourself. Subagents of a narrow type for side-by-side work, bulk reading and noisy output. The bill is context times
+calls: several commands per call, output cut at the source; never sleep and look.
+Report into the box: `<box.sh path> put <NAME> "<true now, with its number> | <next step> | needs: nothing / yes to X"`, at most 250 characters, at a finished
+piece, a block or a fault, and `ON IT` at the start; no interim news. What it prints is for you.
 A decision you take alone: take your default, say so, write down what it costs if wrong, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
-`SendMessage` only if it cannot wait for the lead's next look. Never end a turn on a question or on an announcement without the action. Never ask the user.
+`SendMessage` only when the lead must act now: something breaks, you stop or stand still, other work waits for you. Never end a turn on a question or on an announcement without the action. Never ask the user.
 
 At a piece's end: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`: it says
 `FULL`, or the next piece needs other files: `put` "done, fresh session", stop. A fresh one continues from the page. Else `<box.sh path> next
@@ -38,7 +38,7 @@ the file that shows them; what is off and why; ideas that failed, with their num
 
 **A fresh worker on a started piece**: the old one has pushed and stopped; base = its branch's tip, branch = `<topic>-2` (git refuses a branch
 open elsewhere). The worker table names the new one.
-Lead: at night replace it with a background subagent in its own worktree; none can: send `GO ON` before it stops.
+Lead: none can start, not even an `Agent`: send `GO ON` before it stops.
 
 ## The block
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Script tests of the lead skill: the box, who stands still, drift, and what a lead loads. test_order.sh holds the card, preflight, claims and look.
+# Script tests of the lead skill: the box, who stands still, what it costs, drift, and what a lead loads. test_order.sh holds the card, preflight, claims and look.
 #   bash evals/test_scripts.sh      exit 0 = all passed. It passes on the installed copy too (the publisher adds a version to SKILL.md).
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"; S="$here/scripts"; T="$(mktemp -d)"; trap 'wait 2>/dev/null; rm -rf "$T"' EXIT
 fail=0; n=0; ok() { n=$((n+1)); echo "ok   $1"; }; bad() { n=$((n+1)); echo "FAIL $1"; fail=1; }
 check() { if grep -qE -- "$2" <<<"$3"; then ok "$1"; else bad "$1"; echo "$3" | sed 's/^/     /'; fi; }
 nocheck() { if grep -qE -- "$2" <<<"$3"; then bad "$1"; echo "$3" | sed 's/^/     /'; else ok "$1"; fi; }
-unset CLAUDE_CODE_SESSION_ID LEAD_DIR; export PYTHONDONTWRITEBYTECODE=1
+unset CLAUDE_CODE_SESSION_ID LEAD_DIR LEAD_FULL; export PYTHONDONTWRITEBYTECODE=1
 bash "$here/evals/test_order.sh" > "$T/order.out" 2>&1 & order=$!     # beside the rest: it is the slow half
 
 # the box: one line per step, read once per reader
@@ -60,6 +60,69 @@ check "a full session is named with its size (scenario 88)" "^! FULL 1: busy 266
 nocheck "two workers are never too many (scenario 88)" "! MANY" "$(idle_)"; for w in m1 m2 m3 m4; do git -C "$I/repo" worktree add -q "$I/$w"; step $w 30; done
 check "a third of six standing still is (scenario 88)" "^! MANY 5 of 6 stand still" "$(idle_)"
 nocheck "a filled list: no line" "! LIST 0" "$(idle_)"
+full_() { echo "{\"message\":{\"usage\":{\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":$1}}}" > "$L1/m.jsonl"; idle_; }
+check "160k is full without a LEAD_FULL" "^! FULL 1: busy 160k" "$(full_ 160000)"; nocheck "140k is not" "! FULL" "$(full_ 140000)"
+
+# what it costs: made-up transcripts with known sums. "loud" fires every ! line, "quiet" stands just under each
+C="$T/spend"; mkdir -p "$C/repo/.lead"; ( cd "$C/repo" && git init -q . && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+  git worktree add -q "$C/one"; git worktree add -q "$C/two" )
+cat > "$C/make.py" <<'PY'
+import json, os, re, shutil, sys, time
+top, mode = sys.argv[1:3]; loud = mode == "loud"; cfg = os.path.join(top, mode, "projects")
+def row(kind, ago=30, **more):
+    return {"type": kind, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() - 60 * ago)), **more}
+def call(i, read, new=0, out=0, stop="tool_use", tool=None, ago=30):
+    usage = {"input_tokens": 0, "cache_creation_input_tokens": new, "cache_read_input_tokens": read, "output_tokens": out}
+    return row("assistant", ago, message={"id": i, "usage": usage, "stop_reason": stop, "content": [tool] if tool else []})
+def bash(i, command, **more):
+    return call("m2", 150000, 10000, tool={"type": "tool_use", "id": i, "name": "Bash", "input": {"command": command, **more}})
+def peer(i, tag="cross-session-message", **origin):
+    return row("user", 20, uuid=i, origin={"kind": "peer", **origin}, message={"content": f"Another Claude session sent a message:\n<{tag} from=\"x\">hi</{tag}>"})
+def lead_says():
+    return row("user", origin={"kind": "coordinator"}, message={"content": "The coordinator sent a message: and this diff?"})
+def write(tree, name, rows):
+    path = os.path.join(cfg, re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(os.path.join(top, tree))), name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write("".join(json.dumps(r) + "\n" for r in rows))
+
+# the lead, in worktree one: m1 is written three times, as a streamed message is
+rows = [call("m1", 900000, 200000, 1), call("m1", 900000, 200000, 10000), call("m1", 900000, 200000, 10000), call("m2", 150000, 10000)]
+rows += [peer(f"p{i}", "agent-message" if i % 2 else "cross-session-message") for i in range(11 if loud else 10)]
+rows += [bash(f"s{i}", "cd /x && sleep 60; gh run view 1") for i in range(10 if loud else 9)]
+if not loud:   # none of these is a wake or a poll
+    rows += [peer(f"h{i}", "agent-message", handback=True) for i in range(5)]
+    rows += [row("attachment", attachment={"type": "queued_command", "prompt": "<cross-session-message>"}),
+             row("user", uuid="t", message={"content": [{"type": "tool_result", "content": "<cross-session-message"}]})]
+    rows += [bash("bg", "sleep 600; ls", run_in_background=True), bash("short", "sleep 5; ls"), bash("loop", "sleep 30; until [ -f a ]; do sleep 30; done")]
+write("one", "lead.jsonl", rows)
+# its subagents: as much weight as its own calls (417500)
+if loud:
+    write("one", "lead/subagents/agent-a.jsonl", [call("a1", 4025000, stop="end_turn"), lead_says()])
+    write("one", "lead/subagents/agent-b.jsonl", [call("b1", 0, stop="tool_use", tool={"type": "tool_use", "id": "hb", "name": "SubagentHandback", "input": {}}),
+                                                   call("b2", 150000), lead_says()])
+else:          # sent on while still running; ended but never sent on; small and sent on
+    write("one", "lead/subagents/agent-a.jsonl", [call("a1", 4175000), lead_says()])
+    write("one", "lead/subagents/agent-b.jsonl", [call("b1", 120000, stop="end_turn")])
+    write("one", "lead/subagents/agent-c.jsonl", [call("c1", 90000, stop="end_turn"), lead_says()])
+write("two", "w.jsonl", [call("old", 7000000, ago=600), call("w1", 10000)])
+write("repo", "m.jsonl", [call("r1", 1000)])
+PY
+python3 "$C/make.py" "$C" loud; python3 "$C/make.py" "$C" quiet
+spend_() { local m=$1; shift; (cd "$C/two" && env CLAUDE_CONFIG_DIR="$C/$m" python3 "$S/spend.py" "$@"); }
+out=$(spend_ loud)
+check "known sums, a repeated message counted once, the subagents' share" "^one +4 +5\.2 +0\.21 +0\.01 +50% +160$" "$out"
+check "the main checkout is a session too" "^main +1 +0\.0 +0\.00 +0\.00 +0% +1$" "$out"
+check "and the total" "^total, 3 sessions +6 +5\.2 +0\.21 +0\.01 " "$out"
+[[ "$(grep -E '^(one|two|main) ' <<<"$out" | cut -d' ' -f1 | tr '\n' ' ')" == "one two main " ]] && ok "the dearest first" || { bad "order"; echo "$out"; }
+check "a longer window counts the older call" "^two +2 +7\.0 " "$(spend_ loud 24)"
+check "FULL over 150k" "^! FULL 1: one 160k" "$out"; check "WAKES over 10 an hour" "^! WAKES one: 11 turns begun by messages, 11 an hour" "$out"
+check "REREAD: large subagents sent on after their end" "^! REREAD one: 2 subagent.s. over 100k sent on again, largest 4025k" "$out"
+check "POLL at ten sleep-and-look calls" "^! POLL one 10 sleep-and-look" "$out"
+out=$(spend_ quiet); nocheck "no WAKES at 10: reports, queued lines and tool results are none" "! WAKES" "$out"
+nocheck "no REREAD while running, not sent on, or small" "! REREAD" "$out"; nocheck "no POLL at nine: background, short and looping waits are none" "! POLL" "$out"
+nocheck "no FULL under LEAD_FULL" "! FULL" "$(LEAD_FULL=200000 spend_ loud)"
+echo one > "$C/repo/.lead/idle-ignore"; nocheck "a closed one is neither full nor polling" "! (FULL|POLL)" "$(spend_ loud)"; rm "$C/repo/.lead/idle-ignore"
+nocheck "the lead is the session that asks: another's wakes are not its own" "! WAKES" "$(CLAUDE_CODE_SESSION_ID=w spend_ loud)"
 
 # drift: a file outside the brief, a file two branches change
 D="$T/drift"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
