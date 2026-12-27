@@ -1,6 +1,6 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task. · v2026-12-26 17:01"
+description: "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task. · v2026-12-27 01:42"
 ---
 
 # Lead: few workers, one owner
