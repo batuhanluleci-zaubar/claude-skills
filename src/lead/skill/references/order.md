@@ -1,54 +1,39 @@
-# The order card, the first view, the proof before a long run
+# Before a long run, and the order card
 
-A part nobody was asked for is found missing by the user: their words become a card first, in the turn they say them.
+## 1. Smoke, then preflight: a run over ten minutes
 
-## 1. The start card (you)
+`order.py preflight <run>` writes the form `.lead/runs/<run>.run`. Fill it, then `order.py smoke <run>`, then `order.py preflight <run>` again.
 
-`order.py new <name> <kind> "<their words, unchanged>" first=HH:MM data="P1 | <which real items, where, their words that allow it>" look=P2 ...`
+- **Smoke** runs three commands on the computer named in `on:`, five minutes each at most, all three even when one fails, so that one round shows every stop:
+  `smoke first:` the run's first readings with the real inputs; `smoke again:` a second start of the same input (what does the first one leave behind?);
+  `smoke risky:` the late step most likely to stop the run, on a clone. They work on copies, spend nothing without the user's yes, and change no input.
+  `none: <why>` only when the run has no such step; "no time" is no why. The first readings are never none. Preflight prints what was not tried: the user hears it.
+- **The run is on another computer**: only the smoke lines go there by themselves. `effective:`, `late:`, `commit:` and the inputs are read where `order.py` runs: run it on that computer, in the run's checkout, with `on: here`.
+- Its record holds for these inputs, switches, commands and this commit, 12 hours. A cure is a new commit: smoke again, it takes minutes.
+- A fault in the smoke is a stop: two workers (`broken.md`, 6); a refusal is not.
+- **Preflight refuses**: no smoke record; a switch, a value (`want: HEIGHT=170`, with an `effective:` command that prints HEIGHT from the input) or a commit
+  that is not the wanted one; a stage kept from another commit; an input made from another file or from nobody knows what; a start that is not the real one
+  without a reason; a `late:` check (consent words, date form, names, lists, free disk) that fails now on the real strings.
+- Every value of the case's record is a `want:` line, else only files are compared.
+- An input-making step records it: `order.py made <output> <source> <commit>`. The launcher or queue asks `order.py token <run>` before it starts the job.
+- What the run fell back to it writes at once (`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one.
 
-- **Kinds and parts**: page (data, function, look, motion, words), film, asset, pipeline, service, document, research, other; all with place (where it
-  runs, who signs in), speed, closed (who may see and do what), money (the sum, for what), test. `order.py check` lists what has no owner.
-- An empty part is `none: <why>`, told to the user in a line; never real data, never the tester. **The tester made none of it.** Look and function have
-  two owners. `invented` data only with `because ...`, and then it stands on the screen.
-- **first**: the minute of the first view (default: 45 minutes), told in the same reply with the address, and with the example each quality word is measured against. From the first minute the address
-  (`.lead/orders/<name>.html`) tells the truth: "not ready, next at ...".
-- **Side by side**: all parts start in one turn: look and motion on a mock-up, the tester on the list of controls. `later: X waits for Y: why`; "first it
-  must work" is no why. Agree the seams first (names, shared parts, data form).
-- The user's later words: `order.py say <name> "..."`. Every brief says `Order: <name>`. One session and nothing to open: no card.
+## 2. The order card: optional
 
-## 2. The head's first ten minutes (no group: the owner of the first part)
+Worth it when the user will open a page and two or more build it: a part nobody was asked for is found missing by the user. It holds back no first run.
 
-- **Pass marks.** Each quality word ("very good", "like <product>", "fast", "simple", "without faults"):
-  `- "<word>": <part> | against <the example by NAME: title, address> | <a command or a count> | <by whom, not the maker> | fails when <number>`.
-  "Very good look": the same screen beside the example, 5 readers who do not know which is which, fails under 4 of 5. "Fast": seconds on their device;
-  said of the delivery: a clock time. "Without faults": the list of all controls, fails at one open. The user named no example: write the best known one, tell
-  them which; "one I will choose" is an empty line. "12 of 12 tasks done" says nothing about "beautiful".
-- **Three sentences the user may say in the first minute.** The tester answers them. **Three ways it can stop late.** They go into the preflight.
-- `order.py check <name> full` is then complete.
+`order.py new <name> <kind> "<their words, unchanged>" first=HH:MM data="P1 | <which real items, where, their words that allow it>" look=P2 test=P4 ...`
 
-## 3. Show
+- `order.py check <name>` lists the parts without an owner; an empty part is `none: <why>`. The tester made none of it. Real data only where the user's
+  words allow it; invented data says so on the screen.
+- Each quality word ("very good", "fast") gets a mark that can fail: against which named example, by which command or count, by whom.
+- The user's later words: `order.py say <name> "..."`.
+- `order.py proof <name>` is the tester's form; `order.py show <name>` says ready only with a proof of THIS build. Send the address with what does not work
+  yet, worst first. Not ready at the promised minute: tell the new one.
 
-`order.py proof <name>` gives the tester the form: build, how opened (their address, device, sign-in), controls n of m, real data seen, what works, what
-does not yet, the three answers, and what a fresh reader (a subagent with the user's words and the address, no brief) will complain about first, five
-things if there are five. What it looks like a `read` subagent says, not you.
+**The user names a fault**: it is a sample. Look for the same gap in the other parts in that turn, tell the user which, then the cause.
 
-`order.py show <name>` is ready only with a full card and a proof of THIS build by the tester. Then send the address with "not yet" and the complaints
-in one message, worst first; cure what can be cured now. Not ready at the promised minute: tell the new one (`show <name> next=HH:MM`). A green gate does not
-replace it: it says it works, not that it is what they asked.
-
-**The user names a fault**: it is a sample. In that turn: which part should have found it, which OTHER open cards have the same gap; open the work for all of
-them, tell the user which. Then the cause: a part without an owner, a word without a mark, no proof.
-
-## 4. Before a run over ten minutes
-
-`order.py preflight <run>` writes a form (source, inputs, start command, the real use's command, what differs and why, switches wanted, the command that
-prints the effective ones, commit, kept stages, late checks) and refuses: a switch, a value of the record (`want: HEIGHT=170`, with an `effective:` command that prints HEIGHT from the input) or a commit that is not the wanted one; a stage kept from another
-commit; an input made from another file or from nobody knows what; a start that is not the real one without a reason; a check of the last steps (words of consent, date form,
-names, lists, free disk) that fails now on the real strings. An input-making step records it: `order.py made <output> <source> <commit>`. What the run fell back to it writes at once
-(`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one. A queue
-script asks `order.py token <run>` before it starts the job. No check of a late step can run dry: `late: none: <why>`, and tell the user the risk.
-
-## 5. Before you ask the user
+## 3. Before you ask the user
 
 - Words they must type or say went through the check that reads them; a link was opened the way they will.
 - A key, account or setting: first how their existing product does it; often a signed-in page needs none.

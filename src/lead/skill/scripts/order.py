@@ -9,6 +9,8 @@
                                 "not ready, next at ..."; exit 1 while it is not ready
   done NAME | off "<why>"       the order is closed | this batch has no result that a user opens
   made OUTPUT SOURCE [COMMIT]   a step records what its output was made from (OUTPUT.source), and by which commit
+  smoke RUN                     the small trial before the start, on the run's own computer: first readings, a second start of the same input,
+                                the riskiest late step on a clone; writes the record without which preflight refuses
   preflight RUN | token RUN     proves .lead/runs/RUN.run (form: `preflight RUN` without a file writes it) | exit 0 while that proof holds
   fell RUN "<wanted> -> <used>: <why>" | end RUN   the run writes down each fall back at once | its last step: switches, commit, and
                                 every fall back since the proof; exit 1 when there is one
@@ -21,6 +23,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -205,7 +208,13 @@ effective: <a command that prints the switches as the program itself resolves th
 commit: <sha> in <checkout the run uses, or none: why>
 kept: <a file kept from an earlier run instead of made anew; one line each, or none>
 late: <a command that runs one check of the last steps on the real strings, exit 0 = good; one line each, or none: why>
+on: <here, or the ssh name of the computer this run uses; the smoke lines run there>
+smoke first: <a command: this run's first readings, with the real inputs, in minutes>
+smoke again: <a command: a second start of the same input, or none: why>
+smoke risky: <a command: the riskiest late step on a clone, never on the real output, or none: why>
 """
+SMOKE = ("first", "again", "risky")
+SMOKE_HOURS = 12
 
 
 def sha(path):
@@ -254,6 +263,72 @@ def version_gaps(s):
     return bad
 
 
+def smoke_key(run):
+    """What a smoke record holds for: every line but the reasons and the dry late checks, and the content of the files named."""
+    lines = [x.strip() for x in text(run).splitlines() if x.strip() and not re.match(r"(differs|late):", x)]
+    files = [x.split(":", 1)[1].strip() for x in lines if re.match(r"(source|input|kept):", x)]
+    return hashlib.sha256("\n".join(lines + [sha(f) for f in files if os.path.isfile(f)]).encode()).hexdigest()
+
+
+def smoke_lines(run):
+    """The computer, the three commands, and what is missing in them."""
+    s = text(run)
+    get = lambda k: (re.findall(r"^%s:[ \t]*(.+)$" % k, s, re.M) or [""])[0].strip()
+    on, cmds, bad = get("on"), {k: get("smoke " + k) for k in SMOKE}, []
+    if not re.fullmatch(r"\w[\w.@-]*", on):
+        bad.append("on: here, or the ssh name of the computer the run uses")
+    for k, c in cmds.items():
+        if not c or c.startswith("<") or re.fullmatch(r"none:?\s*", c) or k == "first" and c.startswith("none"):
+            bad.append(f"smoke {k}: a command is needed" + ("" if k == "first" else ", or none: <why>"))
+    return on, cmds, bad
+
+
+def smoke(run, record):
+    for f in (record, record + ".log"):
+        if os.path.exists(f):
+            os.remove(f)
+    on, cmds, bad = smoke_lines(run)
+    bad += version_gaps(text(run))
+    if bad:
+        return bad
+    key, most = smoke_key(run), float(os.environ.get("LEAD_SMOKE_MIN", "5"))
+    with open(record + ".log", "w", encoding="utf-8") as log:
+        for k, c in cmds.items():                              # all three also after a miss: one round shows every stop
+            if c.startswith("none"):
+                continue
+            log.write(f"== {k} on {on}: {c}\n")
+            log.flush()
+            p = subprocess.Popen(["bash", "-c", c] if on == "here" else ["ssh", "-o", "BatchMode=yes", on, c], stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=log, start_new_session=True)
+            try:
+                rc = p.wait(most * 60)
+                if rc:
+                    bad.append(f"smoke {k} failed, exit {rc}: {c}")
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+                bad.append(f"smoke {k} took over {most:g} minutes: a smaller piece of it" + ("" if on == "here" else f"; it may still run on {on}"))
+    if smoke_key(run) != key:
+        bad.append("the smoke changed an input or the form: let it work on a clone")
+    bad += version_gaps(text(run))
+    if not bad:
+        write(record, json.dumps({"at": dt.datetime.now().timestamp(), "key": key}))
+    return bad
+
+
+def smoke_gaps(run, record):
+    bad, t, name = smoke_lines(run)[2], json.loads(text(record) or "{}"), os.path.basename(run)[:-4]
+    if bad:
+        return bad
+    if not t:
+        return [f"no smoke record: order.py smoke {name}"]
+    if t["key"] != smoke_key(run):
+        return [f"the smoke was of other inputs, switches or commands: order.py smoke {name}"]
+    if dt.datetime.now().timestamp() - t["at"] > SMOKE_HOURS * 3600:
+        return [f"the smoke is over {SMOKE_HOURS} hours old: order.py smoke {name}"]
+    return []
+
+
 def preflight(run):
     s, get = text(run), lambda k: [x.strip() for x in re.findall(r"^%s:[ \t]*(.+)$" % k, text(run), re.M)]
     bad, seen = [], {"run": hashlib.sha256(s.encode()).hexdigest()}
@@ -296,6 +371,7 @@ def preflight(run):
     def dry(cmd):
         rc, _, tail = run_shell(cmd)
         return f"late check failed: {cmd}: {tail}" if rc else None
+    bad += smoke_gaps(run, run[:-4] + ".smoke")
     with ThreadPoolExecutor(4) as ex:
         bad += [x for x in ex.map(dry, [x for x in late if not x.startswith("none")]) if x]
     return bad, seen
@@ -329,7 +405,7 @@ def main(argv):
         fell = [x.split(" ", 1)[1] for x in text(log).splitlines() if int(x.split()[0]) >= int(t["at"])]
         print("\n".join(re.findall(r"^(?:want|commit|kept):.*", s, re.M)))
         print("\n".join("FELL BACK " + x for x in fell) or "fell back: nothing recorded"); return 1 if fell else 0
-    if cmd in ("preflight", "token"):
+    if cmd in ("preflight", "token", "smoke"):
         run, ok = (os.path.join(sd, "runs", name + x) for x in (".run", ".ok"))
         if cmd == "token":
             t = json.loads(text(ok) or "{}")
@@ -340,12 +416,20 @@ def main(argv):
             print(f"{name}: " + ("changed since the proof: " + ", ".join(old) if old else "proof holds")); return 1 if old else 0
         if not os.path.exists(run):
             write(run, RUN_FORM); print(f"fill in {run}, then run this again"); return 2
+        if cmd == "smoke":
+            record = run[:-4] + ".smoke"
+            bad = smoke(run, record)
+            print("SMOKE FAILED\n" + "\n".join("- " + x for x in bad) if bad else f"{name}: smoke good, now order.py preflight {name}")
+            if os.path.exists(record + ".log"):
+                print(f"log: {record}.log")
+            return 1 if bad else 0
         bad, seen = preflight(run)
         if os.path.exists(ok):
             os.remove(ok)
         if bad:
             print("NO START\n" + "\n".join("- " + x for x in bad)); return 1
-        write(ok, json.dumps({"at": dt.datetime.now().timestamp(), "seen": seen})); print(f"{name}: may start, {len(seen) - 2} inputs, late checks good"); return 0
+        write(ok, json.dumps({"at": dt.datetime.now().timestamp(), "seen": seen})); print(f"{name}: may start, {len(seen) - 2} inputs, late checks good")
+        print("\n".join(f"NOT TRIED, tell the user: smoke {k}: {c}" for k, c in smoke_lines(run)[1].items() if c.startswith("none")) or "smoke: all three tried"); return 0
     path = os.path.join(od, name + ".md")
     c, p = text(path), text(os.path.join(od, name + ".proof.md"))
     if cmd == "new":
