@@ -90,9 +90,12 @@ for f in "${files[@]}"; do
   [[ "$now" -gt "$old" ]] && sed -n "$((old + 1)),${now}p" "$f" | cut -c1-260 | sed "s/^/${f%.md}: /"
   [[ -n "$peek" ]] || echo "$now" > "$seen"
 done
-for f in to/*.md; do                                       # lines nobody has read: the reader is idle, a message wakes it
+for f in to/*.md; do                                       # lines nobody has read: named once; a finished worker (box:NAME in .lead/idle-ignore) never
   [[ -e "$f" && $# -eq 0 ]] || continue
   m="$(basename "$f" .md)"; n="$(wc -l < "$f" | tr -d ' ')"; o="$(cat "to/.read_$m" 2>/dev/null || echo 0)"
-  [[ "$n" -gt "$o" && -n "$(find "$f" -mmin +30)" ]] && echo "! $m has not read $((n - o)) line(s) for 30 minutes: idle? wake it with one message"
+  [[ "$n" -gt "$o" && "$n" -gt "$(cat "to/.told_$m" 2>/dev/null || echo 0)" && -n "$(find "$f" -mmin +30)" ]] || continue
+  cat ../idle-ignore 2>/dev/null | tr -s '[:space:]' '\n' | grep -qxF -- "box:$m" && continue
+  echo "! $m has not read $((n - o)) line(s) for 30 minutes: idle? wake it with one message; finished? box:$m into .lead/idle-ignore"
+  [[ -n "$peek" ]] || echo "$n" > "to/.told_$m"
 done
 exit 0

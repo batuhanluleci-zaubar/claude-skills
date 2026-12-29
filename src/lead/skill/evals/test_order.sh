@@ -45,7 +45,8 @@ check "what does not work yet comes along" "not yet: export button" "$out"; chec
 # 76: inputs of two pictures, a date in the wrong form, a start that is not the real one
 cd "$T"; echo photo > a.png; echo crop > b.png; echo hem > places.json; echo skin > skin.json
 "${O[@]}" made places.json b.png; "${O[@]}" made skin.json a.png; mkdir -p "$LEAD_DIR/runs"
-run() { printf 'source: a.png\ninput: a.png\ninput: %s\nstart: %s\nreal: make a.png --say yes\nlate: %s\n%s\nwant: none: test\ncommit: none: test\nkept: none\n' "$1" "$2" "$3" "${4:-}" > "$LEAD_DIR/runs/R.run"; "${O[@]}" preflight R; }
+SM=$'on: here\nsmoke first: true\nsmoke again: true\nsmoke risky: true\n'
+run() { printf 'source: a.png\ninput: a.png\ninput: %s\nstart: %s\nreal: make a.png --say yes\nlate: %s\n%s\nwant: none: test\ncommit: none: test\nkept: none\n%s' "$1" "$2" "$3" "${4:-}" "$SM" > "$LEAD_DIR/runs/R.run"; "${O[@]}" smoke R >/dev/null; "${O[@]}" preflight R; }
 late='[[ "2026-12-24" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]'
 out=$(run places.json "make a.png --say yes" "$late"); code "an input of another picture: no start (scenario 76)" 1 $?; check "it names the picture" "places.json was made from another file: b.png, not a.png" "$out"
 out=$(run skin.json "make a.png --say yes" '[[ "24 Dec 2026" =~ ^[0-9]{4}- ]] || { echo wants 2026-12-24; false; }'); check "a date in the wrong form is red at minute 0 (scenario 76)" "late check failed: .*wants 2026-12-24" "$out"
@@ -58,7 +59,7 @@ echo x > new.json; check "an input nobody recorded is no input" "nobody recorded
 # 85: the wrong version, a dropped switch, a silent fall back
 mkdir co; git -C co init -q; echo 1 > co/f; git -C co add f; git -C co -c user.name=t -c user.email=t@t commit -qm 1; c=$(git -C co rev-parse --short HEAD)
 printf 'SKIN=4k\nHAIR=grown\n' > sw.txt; echo mesh > mesh.obj
-ver() { printf 'source: a.png\ninput: a.png\nstart: make a.png\nreal: make a.png\nlate: true\nwant: SKIN=4k\nwant: HAIR=%s\neffective: cat sw.txt\ncommit: %s in co\nkept: %s\n%s\n' "$1" "$2" "$3" "${4:-}" > "$LEAD_DIR/runs/V.run"; "${O[@]}" preflight V; }
+ver() { printf 'source: a.png\ninput: a.png\nstart: make a.png\nreal: make a.png\nlate: true\nwant: SKIN=4k\nwant: HAIR=%s\neffective: cat sw.txt\ncommit: %s in co\nkept: %s\n%s\n%s' "$1" "$2" "$3" "${4:-}" "$SM" > "$LEAD_DIR/runs/V.run"; "${O[@]}" smoke V >/dev/null; "${O[@]}" preflight V; }
 out=$(ver strands "$c" none); code "a switch that did not arrive: no start (scenario 85)" 1 $?; check "both values are named" "switch HAIR: wanted strands, effective grown" "$out"
 check "another commit: no start (scenario 85)" "commit: wanted 1234567, co stands at" "$(ver grown 1234567 none)"
 "${O[@]}" made mesh.obj a.png 7654321; check "a stage kept from another commit (scenario 85)" "kept mesh.obj was made by commit 7654321" "$(ver grown "$c" mesh.obj)"
@@ -68,6 +69,28 @@ out=$("${O[@]}" end V); code "a run as wanted ends clean" 0 $?; check "its end s
 "${O[@]}" fell V "strands -> cap: no strands file"; out=$("${O[@]}" end V); code "a fall back is no clean end (scenario 85)" 1 $?; check "the end prints it" "FELL BACK [0-9:]{5} strands -> cap" "$out"
 echo 'SKIN=1k' > sw.txt; check "a switch changed since the proof ends the token" "switch SKIN: wanted 4k, effective 1k" "$("${O[@]}" token V)"
 printf 'SKIN=4k\nHAIR=grown\n' > sw.txt; echo 2 > co/f; check "an edit in the checkout ends it too" "co has uncommitted changes" "$("${O[@]}" token V)"
+
+# 28: the smoke before Start is a command: without its record there is no start (2026-12-29: three stops, each to be seen in minutes)
+git -C co checkout -q f; echo start > in.txt
+smk() { printf 'source: in.txt\ninput: in.txt\nstart: go\nreal: go\nlate: true\nwant: none: test\ncommit: %s in co\nkept: none\n%s\non: %s\nsmoke first: %s\nsmoke again: %s\nsmoke risky: %s\n' "$c" "${5:-}" "$1" "$2" "$3" "$4" > "$LEAD_DIR/runs/S.run"; }
+smk here "echo read" "echo twice" "echo late"; out=$("${O[@]}" preflight S); code "no smoke record: no start (scenario 28)" 1 $?; check "it says which command makes it" "no smoke record: order.py smoke S" "$out"
+"${O[@]}" smoke S >/dev/null; code "the three pass" 0 $?; check "each left its trace" "== first on here: echo read read == again on here: echo twice twice == risky on here: echo late late" "$(tr '\n' ' ' < "$LEAD_DIR/runs/S.smoke.log")"
+"${O[@]}" preflight S >/dev/null; code "with the record it may start (scenario 28)" 0 $?
+smk here "echo read" "echo twice" "echo late" "differs: x because y"; "${O[@]}" preflight S >/dev/null; code "a reason written later costs no new smoke" 0 $?
+echo changed > in.txt; check "a changed input wants a new smoke" "the smoke was of other inputs" "$("${O[@]}" preflight S)"
+"${O[@]}" smoke S >/dev/null; python3 -c 'import json,sys; p=sys.argv[1]; t=json.load(open(p)); t["at"]-=13*3600; json.dump(t,open(p,"w"))' "$LEAD_DIR/runs/S.smoke"
+check "an old smoke is none" "over 12 hours old" "$("${O[@]}" preflight S)"
+"${O[@]}" smoke S >/dev/null; smk here false "echo twice" "exit 3"; out=$("${O[@]}" smoke S); code "a failing smoke fails" 1 $?
+check "one round names every stop" "smoke first failed, exit 1: false .*smoke risky failed, exit 3" "$(tr '\n' ' ' <<<"$out")"; [[ ! -e "$LEAD_DIR/runs/S.smoke" ]] && ok "and the old record is gone" || bad "a failed smoke left the old record"
+smk here "none: no time" "none:" "none: no late step"; out=$("${O[@]}" smoke S); check "the first readings are never none" "smoke first: a command is needed" "$out"; check "a none needs its why" "smoke again: a command is needed, or none" "$out"
+nocheck "with a why it may be none" "smoke risky" "$out"
+smk here "echo x >> in.txt" true true; check "a smoke that changes the input is refused" "changed an input or the form: let it work on a clone" "$("${O[@]}" smoke S)"
+smk here true true "sleep 20 & sleep 20"; a=$(date +%s); out=$(LEAD_SMOKE_MIN=0.01 "${O[@]}" smoke S); check "a smoke that never ends is stopped" "smoke risky took over 0.01 minutes" "$out"; [[ $(($(date +%s) - a)) -lt 10 ]] && ok "at once" || bad "it waited for the children"
+echo 3 > co/f; smk here true true true; check "a smoke on other code than the commit is none" "co has uncommitted changes" "$("${O[@]}" smoke S)"; git -C co checkout -q f
+mkdir bin; printf '#!/bin/bash\necho "ssh to $3 runs: $4"\n' > bin/ssh; chmod +x bin/ssh; smk mini "echo read" "none: one start only" "echo late"; PATH="$T/bin:$PATH" "${O[@]}" smoke S >/dev/null
+check "what was not tried is told at the start" "NOT TRIED, tell the user: smoke again: none: one start only" "$("${O[@]}" preflight S)"
+check "it runs on the computer the run uses" "ssh to mini runs: echo read" "$(cat "$LEAD_DIR/runs/S.smoke.log")"
+smk "-oProxyCommand=x" true true true; check "an option is no computer" "on: here, or the ssh name" "$("${O[@]}" smoke S)"
 
 # 78: lists, colleagues, claims
 B="$S/box.sh"; bash "$B" add G "cure the hem | 3 of 3"; bash "$B" add G "cut sleeves | 0.7 cm"
@@ -80,7 +103,9 @@ bash "$B" add ANY "read the log"; check "an empty group list falls back on ANY (
 bash "$B" next G A "log read" >/dev/null; check "a piece of ANY is closed there" "^- \[x A [0-9:]+\] read the log" "$(cat "$LEAD_DIR/lists/ANY.md")"
 bash "$B" to A B "your hem file moved to out/"; out=$(bash "$B" put A "going on"); check "a colleague's line comes with the next put (scenario 78)" "B \| your hem file moved" "$out"
 nocheck "and only once" "hem file" "$(bash "$B" put A "still")"; bash "$B" to C LEAD "yes to X"; touch -t 200001010000 "$LEAD_DIR/inbox/to/C.md"
-check "a line nobody reads is named to the lead" "! C has not read 1 line" "$(bash "$B")"
+check "a line nobody reads is named to the lead" "! C has not read 1 line" "$(bash "$B" peek; bash "$B")"
+nocheck "once, not at every look" "has not read" "$(bash "$B")"; bash "$B" to C LEAD "one more"; touch -t 200001010000 "$LEAD_DIR/inbox/to/C.md"; check "a further line is named again" "! C has not read 2 line" "$(bash "$B" peek)"
+echo "C box:D" > "$LEAD_DIR/idle-ignore"; check "another's name in the ignore list changes nothing" "! C has not read" "$(bash "$B" peek)"; echo "tree-1 box:C" > "$LEAD_DIR/idle-ignore"; nocheck "a finished worker is never named" "has not read" "$(bash "$B")"
 K="$S/claim.sh"; bash "$K" run editor -- sleep 2 & sleep 0.5; out=$(bash "$K" run editor -- echo two); code "the second is refused (scenario 78)" 75 $?; check "and told who holds it" "held by .*sleep 2" "$out"
 wait; check "it is free when the job ends" "^free$" "$(bash "$K" run editor -- echo free)"
 bash "$K" run gone -- sleep 30 & p=$!; sleep 0.4; pkill -P $p sleep; kill -9 $p 2>/dev/null; wait 2>/dev/null; check "a dead holder holds nothing" "^mine$" "$(bash "$K" run gone -- echo mine)"
