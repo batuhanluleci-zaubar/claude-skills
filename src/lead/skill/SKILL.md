@@ -5,7 +5,7 @@ description: "Run several independent tasks in parallel: one worker per worktree
 
 # Lead: few workers, one owner
 
-**Purpose: the user's tasks done as fast as correctness allows.** You order, decide, review and show. Workers write the code.
+**Purpose: the user's tasks done as fast as correctness allows.** You decide, review and show. Workers write the code.
 
 ## 1. The smallest crew that works
 
@@ -62,7 +62,7 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
 - **Finished is on**, off only with a named fault, and the user hears what is off before seeing the result.
 - Merge when green, not at the end; start what it freed.
 - **The whole way first**: how many cases go from input to what the user opens, without a hand? What breaks that comes before faults seen only enlarged.
-- Cure a fault for all cases, with a check. Rare and unnamed: note it.
+- Cure a fault for all cases, with a check.
 
 ## 6. Hard rules
 
@@ -74,7 +74,7 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
 - Before a heavy job read disk floor and free memory. What only one may use runs under `scripts/claim.sh run`.
 - A number or cause comes with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked. Talk by the user's rule.
 - Pictures: a subagent.
-- **One status page** for others: one link, updated at each result, faults named; link in `START-HERE.md`.
+- **One status page** for others: one link, kept current, with faults; link in `START-HERE.md`.
 
 ## 7. State and hand-over
 
