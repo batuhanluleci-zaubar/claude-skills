@@ -69,7 +69,7 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
 - The repo's rules and the user's words win over this page. The default branch, money, accounts, licences: a standing permission or a yes in chat. Never relay a yes the
   user did not give.
 - Never two writers on the same files. No destructive git in a checkout another session uses.
-- Machines, worktrees, splits and disk are yours. Ask only for what is reserved, once.
+- Machines, worktrees, splits and disk are yours. Ask only for what is reserved, once: a leave given holds.
 - **The user sleeps or says "stay on the loop"**: `references/unattended.md`. You decide. A turn they did not begin: no tool that opens a card (`references/surfaces.md`).
 - Before a heavy job read disk floor and free memory. What only one may use runs under `scripts/claim.sh run`.
 - A number or cause comes with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked. Talk by the user's rule.
