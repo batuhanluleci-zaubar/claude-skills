@@ -1,11 +1,11 @@
 ---
 name: lead
-description: "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task. · v2026-12-31 01:18"
+description: "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task. · v2026-12-31 14:30"
 ---
 
 # Lead: few workers, one owner
 
-**Purpose: the user's tasks done as fast as correctness allows.** You order, decide, review and show. Workers write the code.
+**Purpose: the user's tasks done as fast as correctness allows.** You decide, review and show. Workers write the code.
 
 ## 1. The smallest crew that works
 
@@ -18,7 +18,7 @@ description: "Run several independent tasks in parallel: one worker per worktree
 | more than 4 pieces | the rest waits on a list; more workers when the user wants them, or one at a time once four run and none waits for a machine, a test or a merge |
 
 **Independent** = no shared file, machine, name, signature or format. Shared by two pieces: into both briefs before the start, or both to one worker.
-Four is a start value. Shorten first what everybody waits for.
+Shorten first what everybody waits for.
 
 ## 2. Start
 
@@ -26,7 +26,7 @@ Four is a start value. Shorten first what everybody waits for.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md` and the machines (`references/machines.md`). `scripts/preflight.sh`: worktrees, disk, memory.
 3. The user will open the result and two or more build it: a card first, so every part has an owner (`references/order.md`).
 4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it, the next piece. No check command: write that first.
-5. Start ready pieces in one turn, up to 1's number (`references/surfaces.md`). Model and effort stand in every start call, else it runs on yours. Reading
+5. Start ready pieces in one turn (`references/surfaces.md`). Model and effort stand in every start call, else it runs on yours. Reading
    haiku/low, documents sonnet/low, code with a check command sonnet/high, coupled or design work opus/medium.
 6. Worker table into `START-HERE.md`: name, session, model, branch, base, piece, next.
 
@@ -59,10 +59,10 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
 
 - **A command decides.** One fresh reader, once, only for a risky diff, a new measure or pictures: with brief and diff, without the maker's story.
 - A report is a claim: a subagent reads a large diff against the recorded base; you read its verdict and the gate's log. No maker judges its own work.
-- **Finished is on.** What passed its check is on; off only with a named fault, and the user hears what is off before seeing the result.
+- **Finished is on**, off only with a named fault, and the user hears what is off before seeing the result.
 - Merge when green, not at the end; start what it freed.
 - **The whole way first**: how many cases go from input to what the user opens, without a hand? What breaks that comes before faults seen only enlarged.
-- Cure a fault for all cases, with a check. Rare and unnamed: note it.
+- Cure a fault for all cases, with a check.
 
 ## 6. Hard rules
 
@@ -74,6 +74,7 @@ A part broken or left out: cause, one aimed try, pause (`references/broken.md`).
 - Before a heavy job read disk floor and free memory. What only one may use runs under `scripts/claim.sh run`.
 - A number or cause comes with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked. Talk by the user's rule.
 - Pictures: a subagent.
+- **One status page** for others: one link, kept current, with faults; link in `START-HERE.md`.
 
 ## 7. State and hand-over
 
