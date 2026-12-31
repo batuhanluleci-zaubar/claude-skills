@@ -28,8 +28,8 @@ Shorten first what everybody waits for.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md` and the machines (`references/machines.md`). `scripts/preflight.sh`: worktrees, disk, memory.
 3. What may be refused or needs the user (push, start, upload, sign-in): ask it all now, while they are there. Two or more build one result: a card (`references/order.md`).
 4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it, the next piece. No check command: write that first.
-5. Start ready pieces in one turn (`references/surfaces.md`). Model and effort stand in every start call, else it runs on yours. Reading
-   haiku/low, documents sonnet/low, code with a check command sonnet/high, coupled or design work opus/medium.
+5. Start ready pieces in one turn (`references/surfaces.md`). Model and effort stand in every start call, else it runs on yours. Opus 5.6
+   by its full id: medium; high for hard code, design and a second try. A smaller model only where the project allows it.
 6. Worker table into `START-HERE.md`: name, session, model, branch, base, piece, next.
 
 ## 3. While they work
