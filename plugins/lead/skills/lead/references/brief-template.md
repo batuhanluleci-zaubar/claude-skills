@@ -24,13 +24,14 @@ your own background command ending on done line, fault or deadline: nothing else
 
 Do dependent steps yourself. Subagents of a narrow type for side-by-side work, bulk reading and noisy output. Every step rereads the whole
 conversation: long output into a file, read the lines needed; several commands per call.
-Report into the box: `<box.sh path> put <NAME> "<true now, with its number> | <next step> | needs: nothing / yes to X"`, at most 250 characters, at a result, a
-block or a fault, and once `ON IT` at the start. What it prints is for you.
+Events: the minute you are done, blocked, free or see a fault, `<box.sh path> put <NAME> "<true now, with its number> | <next step> | needs: nothing / yes to X"`, at most 250 characters, and
+once `ON IT` at the start: the lead wakes on it. What it prints is for you. Then go on: of your two pieces one waits, the other runs. No turn ends
+without a background command that wakes you within 15 minutes.
 A decision you take alone: take your default, say so, write down what it costs if wrong, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
-`SendMessage` only if it cannot wait for the lead's next look. Never end a turn on a question or on an announcement without the action. Never ask the user.
+`SendMessage` only if it cannot wait for the lead's next look. Never end a turn on a question or an announcement. Never ask the user.
 
 At a piece's end: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`: it says
-`FULL`, or the next piece needs other files: `put` "done, fresh session", stop. A fresh one continues from the page. Else `<box.sh path> next
+`FULL`, or the next piece needs other files: `put` "done, FREE: fresh session"; the one stop allowed. Else `<box.sh path> next
 <GROUP> <NAME> "<what is finished>"`.
 Final report, at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
 the file that shows them; what is off and why; ideas that failed, with their number.
