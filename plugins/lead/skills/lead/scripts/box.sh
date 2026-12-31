@@ -13,7 +13,7 @@
 #   box.sh next GROUP NAME ["<what is finished>"]   takes the first free piece (the group's list, then ANY's) and prints it; with the
 #                                   text it first closes the piece NAME took last and reports it (without: that piece waits and stays NAME's)
 #   box.sh wait NAME [MIN]          in the background before a turn ends on somebody's word: returns with the first line for NAME, or after
-#                                   MIN minutes (default 20, at most 25: the app closes an idle session after 30): then the default counts
+#                                   MIN minutes (default 15, at most 25: the app closes an idle session after 30): then the default counts
 # <box> is $LEAD_BOX, else $LEAD_DIR/inbox, else .lead/inbox of the main checkout.
 set -u; self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 if [[ -n "${LEAD_BOX:-}" ]]; then box="$LEAD_BOX"
@@ -35,7 +35,7 @@ if [[ "${1:-}" == to ]]; then
 fi
 if [[ "${1:-}" == mine ]]; then named "${2:?box.sh mine NAME}"; mine "$2"; exit 0; fi
 if [[ "${1:-}" == wait ]]; then
-  named "${2:?box.sh wait NAME [MIN]}"; min="${3:-20}"; [[ "$min" =~ ^[0-9]+$ && "$min" -le 25 ]] || min=25; end=$(($(date +%s) + min * 60))
+  named "${2:?box.sh wait NAME [MIN]}"; min="${3:-15}"; [[ "$min" =~ ^[0-9]+$ && "$min" -le 25 ]] || min=25; end=$(($(date +%s) + min * 60))
   while :; do out="$(mine "$2")"; [[ -n "$out" ]] && { echo "$out"; exit 0; }; [[ $(date +%s) -lt $end ]] || break; sleep "${BOX_POLL:-15}"; done
   echo "no answer in $min minutes: do your own default now, else box.sh next. Money, deleting, privacy, a merge, a lock and what is reserved stay open: leave them, do other work"; exit 0
 fi
@@ -62,7 +62,7 @@ if [[ "${1:-}" == add || "${1:-}" == next ]]; then
   done
   rm -rf "$lock"
   if [[ -n "$got" ]]; then echo "yours: $got"
-  else echo "no free piece: take the step your last result asks for (box.sh add $group, then next); only if there is none, stop your jobs and end the turn"; fi
+  else echo "no free piece: take the step your last result asks for (box.sh add $group, then next); if there is none, box.sh put $me \"FREE\": the lead wakes and gives you one"; fi
   [[ -n "${4:-}" ]] && { LEAD_BOX="$PWD" "$self" put "$me" "$4"; exit $?; }
   mine "$me"; exit 0
 fi

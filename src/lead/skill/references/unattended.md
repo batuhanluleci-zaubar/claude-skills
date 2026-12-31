@@ -1,6 +1,6 @@
 # Unattended: the user sleeps or is away, you go on
 
-Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomously") until the hour they named, or until they are back. Never make them repeat these rules.
+Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomously") until the hour they named, or until they are back.
 
 ## What is yours without asking
 
@@ -22,8 +22,8 @@ thing waits on ONE list for the morning, with your advice; the work goes round i
 ## The loop
 
 - **No question to the user, and no tool that opens a card.** Two ways are open: take the one that can be undone, write why, go on. A choice of looks: three blind readers.
-- One timed wake is always set (20 to 30 minutes) with a prompt that says the goal, the end and what to look at; events wake you between. Before new sessions: end it, start them, set it again.
-- Each wake: does a run stand still? What came back? What is free? Then the next step towards the goal. Nothing to do: end the turn silently.
+- `listen.py` always runs; its deadline is the timed wake. End a `/loop` wake before new sessions start.
+- Each wake: does a run stand still? What came back? What is free? Then the next step towards the goal. Nobody idle: end the turn silently.
 - Something stops: the nearest way round it now, its cure as a piece, a critic on it when the kind is new.
-- The user's language, few words, answer first: a finished result with what is missing in it, what stopped, what was decided and spent. Not each message that arrives.
+- The user's language, few words, answer first: a finished result with what is missing in it, what stopped, what was decided and spent. 
 - The end of the hour named: state true in `START-HERE.md`, jobs saved, one short report: finished, not finished, spent, deleted, what waits for them.
