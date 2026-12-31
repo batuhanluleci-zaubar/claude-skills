@@ -25,6 +25,9 @@ for f in CLAUDE.md .claude/lead-profile.md; do
   [[ -e "$main_checkout/$f" ]] && echo "found: $f"
 done
 
+page="$main_checkout/.lead/START-HERE.md"
+if [[ -e "$page" ]] && (( $(wc -c < "$page") > 8192 )); then echo "TOO LONG: START-HERE.md is $(( $(wc -c < "$page") / 1024 )) KB of 8: rewrite it now, old text into the archive"; fi
+
 echo "== main checkout state"
 if [[ -e "$common/MERGE_HEAD" ]]; then echo "MERGE IN PROGRESS in the main checkout: do not touch it"; fi
 if [[ -e "$common/rebase-merge" || -e "$common/rebase-apply" ]]; then echo "REBASE IN PROGRESS in the main checkout"; fi

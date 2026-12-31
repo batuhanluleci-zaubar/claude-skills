@@ -2,7 +2,7 @@
 """The lead's listener: run it in the background, always. It ends, and so wakes the lead, at the first of:
 
   a new box line (box.sh put: a worker's event)    a worker whose turn has ended and who took no step for QUIET minutes
-  a DEADLINE without either
+  a worker whose last call read more than LEAD_FULL tokens    a DEADLINE without any of them
 
   listen.py [QUIET] [DEADLINE]     minutes, default 16 and 20: a worker's own waking command comes within 15.
                                    Start it again FIRST at every wake, then act. A second one ends at once.
@@ -11,7 +11,7 @@ The lines it prints count as read. Each silence is told once, until that worker 
 """
 import fcntl, json, os, re, subprocess, sys, time
 from pathlib import Path
-from idle import WINDOW_MIN, git, last_step
+from idle import FULL, WINDOW_MIN, context, git, last_step
 
 BOX = Path(__file__).with_name("box.sh")
 
@@ -50,6 +50,12 @@ def silent(lead, quiet, told):
             continue
         step = last_step(folder, now)
         age = (now - step) / 60
+        size = context(folder) if step and age <= WINDOW_MIN else 0
+        if size <= FULL:
+            told.pop(name + " full", None)
+        elif not told.get(name + " full"):
+            told[name + " full"] = 1
+            out.append(f"! FULL {size // 1000}k {name}: it ends this step, pushes, writes its page; a fresh worker goes on")
         if step and quiet <= age <= WINDOW_MIN and told.get(name) != step and ended(folder):
             told[name] = step
             out.append(f"! SILENT {int(age)}m {name}: its turn has ended and nothing woke it: a piece now, or close it")

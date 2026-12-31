@@ -64,6 +64,7 @@ nocheck "a filled list: no line" "! LIST 0" "$(idle_)"
 # 28: the listener ends, and so wakes the lead, at an event, at a worker who ended its turn without one, at its deadline
 listen_() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX LISTEN_POLL=0.1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" "$@"); }
 turn() { python3 -c 'import sys,time; print("{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"%s\"},\"timestamp\":\"%s.000Z\"}" % (sys.argv[1], time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-1800))))' "$1" > "$L2/m.jsonl"; }
+out=$(listen_ 99 0); check "a session over the limit wakes the lead (scenario 88)" "^! FULL 266k busy" "$out"; nocheck "and is told once" "FULL" "$(listen_ 99 0)"
 L2="$I/cfg/projects/$(cd "$I/lazy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; turn tool_use
 check "a worker with a tool running is not silent (scenario 28)" "^no event and nobody silent" "$(listen_ 8 0)"; turn end_turn
 out=$(listen_ 8 0); check "one who ended its turn without an event is" "^! SILENT (29|30|31)m lazy" "$out"; check "and the lead is told to listen again" "^NOW: start listen.py again" "$out"
