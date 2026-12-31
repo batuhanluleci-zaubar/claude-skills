@@ -34,14 +34,14 @@ Four is a start value. Shorten first what everybody waits for.
 
 - **A worker does dependent steps itself.** Subagents of a narrow type (all tools: four times as large at the start) are for side-by-side
   work, bulk reading and noisy output.
-- **One piece, one session.** Every step rereads the whole conversation. Piece done, a worker writes its page and stops; a fresh one takes the next;
-  it goes on only on the same files without a `FULL`, or when no fresh one can start. Lead: run `LEAD_FULL=150000 scripts/idle.py`; a flagged worker
-  whose piece is done gets `FULL` (`box.sh to NAME LEAD "FULL"`). You too: hand over at the user's next turn.
-- **A worker writes at a result, a block or a fault**, one line into the box (`references/groups.md`). No status rounds or "received".
-- **Every wake**: that `idle.py` and `scripts/box.sh` in one call; act on the `!` lines; nothing there: end the turn. A finished worker or
-  a critic: its worktree's name into `.lead/idle-ignore`. No pieces left: ignore `! LIST`, `! EMPTY`. No polling; a watcher ends on
-  result, fault or deadline. One timed wake: 30 min.
-- **Nobody waits in a line**: after 5 minutes a job moves to a free machine, or its worker takes its second piece.
+- **You always listen**: `scripts/listen.py` in the background ends, and so wakes you, at a worker's event, at one who fell silent, or after 20 minutes. Every
+  wake: start it again FIRST; whoever is idle gets a piece that minute. The user never has to ask whether somebody has finished.
+- **Workers throw events and never stand still**: done, blocked, free, a fault: one box line that minute (`references/groups.md`), then the second piece.
+  Nobody waits for a yes: own default, go on. No turn ends without a background command that wakes the worker within 15 minutes.
+- **One piece, one session**. Piece done: page, event, next piece. After a `FULL` (`LEAD_FULL=150000
+  scripts/idle.py`, then `box.sh to NAME LEAD "FULL"`) a fresh one takes it. You too: hand over at the user's next turn.
+- A closed worker or critic: its worktree's name into `.lead/idle-ignore`. No status rounds.
+- **Nobody waits in a line**: after 5 minutes a job moves to a free machine.
 - **Stuck**: the first miss goes back with its line or output. The second miss: a fresh worker (opus if it was sonnet, effort high) with brief, diff and what failed. The third: another way, or park it.
 - **Two finished branches awaiting review or merge** come before a new worker.
 - **Critics are your advisers** (`references/critics.md`): on a long goal with four or more workers, a fault that comes back, or the user's word: rounds, a side

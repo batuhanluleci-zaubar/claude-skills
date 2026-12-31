@@ -61,6 +61,16 @@ nocheck "two workers are never too many (scenario 88)" "! MANY" "$(idle_)"; for 
 check "a third of six standing still is (scenario 88)" "^! MANY 5 of 6 stand still" "$(idle_)"
 nocheck "a filled list: no line" "! LIST 0" "$(idle_)"
 
+# 28: the listener ends, and so wakes the lead, at an event, at a worker who ended its turn without one, at its deadline
+listen_() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX LISTEN_POLL=0.1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" "$@"); }
+turn() { python3 -c 'import sys,time; print("{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"%s\"},\"timestamp\":\"%s.000Z\"}" % (sys.argv[1], time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-1800))))' "$1" > "$L2/m.jsonl"; }
+L2="$I/cfg/projects/$(cd "$I/lazy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; turn tool_use
+check "a worker with a tool running is not silent (scenario 28)" "^no event and nobody silent" "$(listen_ 8 0)"; turn end_turn
+out=$(listen_ 8 0); check "one who ended its turn without an event is" "^! SILENT (29|30|31)m lazy" "$out"; check "and the lead is told to listen again" "^NOW: start listen.py again" "$out"
+nocheck "a silence is told once" "SILENT" "$(listen_ 8 0)"
+(sleep 0.5; cd "$I/repo" && env -u LEAD_DIR bash "$B" put HEM "DONE | hem fits") & out=$(listen_ 8 1); check "an event wakes the lead" "^HEM: .*DONE \| hem fits" "$out"
+nocheck "and is read with it" "HEM" "$(cd "$I/repo" && env -u LEAD_DIR bash "$B" peek)"
+
 # drift: a file outside the brief, a file two branches change
 D="$T/drift"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
 g init -b main; echo x > "$D/a.py"; g add a.py; g commit -m a; base=$(git -C "$D" rev-parse HEAD)

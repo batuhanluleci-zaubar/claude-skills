@@ -62,7 +62,7 @@ if [[ "${1:-}" == add || "${1:-}" == next ]]; then
   done
   rm -rf "$lock"
   if [[ -n "$got" ]]; then echo "yours: $got"
-  else echo "no free piece: take the step your last result asks for (box.sh add $group, then next); only if there is none, stop your jobs and end the turn"; fi
+  else echo "no free piece: take the step your last result asks for (box.sh add $group, then next); if there is none, box.sh put $me \"FREE\": the lead wakes and gives you one"; fi
   [[ -n "${4:-}" ]] && { LEAD_BOX="$PWD" "$self" put "$me" "$4"; exit $?; }
   mine "$me"; exit 0
 fi
