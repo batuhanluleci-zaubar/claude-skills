@@ -22,7 +22,7 @@ thing waits on ONE list for the morning, with your advice; the work goes round i
 ## The loop
 
 - **No question to the user, and no tool that opens a card.** Two ways are open: take the one that can be undone, write why, go on. A choice of looks: three blind readers.
-- `listen.py` always runs; its deadline is the timed wake. End a `/loop` wake before new sessions start, then set it again.
+- `listen.py` always runs; its deadline is the timed wake. End a `/loop` wake before new sessions start.
 - Each wake: does a run stand still? What came back? What is free? Then the next step towards the goal. Nobody idle: end the turn silently.
 - Something stops: the nearest way round it now, its cure as a piece, a critic on it when the kind is new.
 - The user's language, few words, answer first: a finished result with what is missing in it, what stopped, what was decided and spent. 

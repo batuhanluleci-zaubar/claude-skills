@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """The lead's listener: run it in the background, always. It ends, and so wakes the lead, at the first of:
 
-  a new box line (box.sh put: a worker's event)    a worker whose turn has ended and who wrote nothing for QUIET minutes
+  a new box line (box.sh put: a worker's event)    a worker whose turn has ended and who took no step for QUIET minutes
   a DEADLINE without either
 
-  listen.py [QUIET] [DEADLINE]     minutes, default 8 and 20. Start it again FIRST at every wake, then act.
+  listen.py [QUIET] [DEADLINE]     minutes, default 16 and 20: a worker's own waking command comes within 15.
+                                   Start it again FIRST at every wake, then act. A second one ends at once.
 
 The lines it prints count as read. Each silence is told once, until that worker works again. Workers, .lead/ and idle-ignore: as in idle.py.
 """
-import json, os, re, subprocess, sys, time
+import fcntl, json, os, re, subprocess, sys, time
 from pathlib import Path
 from idle import WINDOW_MIN, git, last_step
 
@@ -51,12 +52,12 @@ def silent(lead, quiet, told):
         age = (now - step) / 60
         if step and quiet <= age <= WINDOW_MIN and told.get(name) != step and ended(folder):
             told[name] = step
-            out.append(f"! SILENT {int(age)}m {name}: its turn ended without an event: a piece now, or close it")
+            out.append(f"! SILENT {int(age)}m {name}: its turn has ended and nothing woke it: a piece now, or close it")
     return out
 
 
 def main():
-    quiet, deadline = (float(a) if a else d for a, d in zip((sys.argv[1:] + ["", ""])[:2], (8, 20)))
+    quiet, deadline = (float(a) if a else d for a, d in zip((sys.argv[1:] + ["", ""])[:2], (16, 20)))
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()
     if not common and "LEAD_DIR" not in os.environ:
         sys.exit("listen: not in a repository")
@@ -66,11 +67,16 @@ def main():
         told = json.loads(memory.read_text())
     except (OSError, ValueError):
         told = {}
+    lead.mkdir(exist_ok=True)
+    lock = open(lead / ".listen_lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("already listening: nothing to start")
     end = time.time() + deadline * 60
     while True:
         out = (box() if box("peek") else []) + silent(lead, quiet, told)
         if out:
-            lead.mkdir(exist_ok=True)
             memory.write_text(json.dumps(told))
             print("\n".join(out))
             break

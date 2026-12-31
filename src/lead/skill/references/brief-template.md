@@ -31,7 +31,7 @@ A decision you take alone: take your default, say so, write down what it costs i
 `SendMessage` only if it cannot wait for the lead's next look. Never end a turn on a question or an announcement. Never ask the user.
 
 At a piece's end: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`: it says
-`FULL`, or the next piece needs other files: `put` "done, FREE: fresh session"; only then stop. Else `<box.sh path> next
+`FULL`, or the next piece needs other files: `put` "done, FREE: fresh session"; the one stop allowed. Else `<box.sh path> next
 <GROUP> <NAME> "<what is finished>"`.
 Final report, at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
 the file that shows them; what is off and why; ideas that failed, with their number.

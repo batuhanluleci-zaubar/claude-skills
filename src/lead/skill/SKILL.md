@@ -40,7 +40,7 @@ Four is a start value. Shorten first what everybody waits for.
   Nobody waits for a yes: own default, go on. No turn ends without a background command that wakes the worker within 15 minutes.
 - **One piece, one session**. Piece done: page, event, next piece. After a `FULL` (`LEAD_FULL=150000
   scripts/idle.py`, then `box.sh to NAME LEAD "FULL"`) a fresh one takes it. You too: hand over at the user's next turn.
-- A closed worker or critic: its worktree's name into `.lead/idle-ignore`. No status rounds.
+- No work left: close the crew, names into `.lead/idle-ignore`, listener off. No status rounds.
 - **Nobody waits in a line**: after 5 minutes a job moves to a free machine.
 - **Stuck**: the first miss goes back with its line or output. The second miss: a fresh worker (opus if it was sonnet, effort high) with brief, diff and what failed. The third: another way, or park it.
 - **Two finished branches awaiting review or merge** come before a new worker.

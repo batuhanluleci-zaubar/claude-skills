@@ -69,6 +69,7 @@ check "a worker with a tool running is not silent (scenario 28)" "^no event and 
 out=$(listen_ 8 0); check "one who ended its turn without an event is" "^! SILENT (29|30|31)m lazy" "$out"; check "and the lead is told to listen again" "^NOW: start listen.py again" "$out"
 nocheck "a silence is told once" "SILENT" "$(listen_ 8 0)"
 (sleep 0.5; cd "$I/repo" && env -u LEAD_DIR bash "$B" put HEM "DONE | hem fits") & out=$(listen_ 8 1); check "an event wakes the lead" "^HEM: .*DONE \| hem fits" "$out"
+(listen_ 99 0.02 >/dev/null) & sleep 0.6; check "a second listener ends at once" "^already listening" "$(listen_ 99 0.02 2>&1)"; wait $!
 nocheck "and is read with it" "HEM" "$(cd "$I/repo" && env -u LEAD_DIR bash "$B" peek)"
 
 # drift: a file outside the brief, a file two branches change
