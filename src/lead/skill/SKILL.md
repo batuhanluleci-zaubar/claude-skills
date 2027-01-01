@@ -71,7 +71,7 @@ worker owns the change and pushes it first; the other leaves it alone, goes on e
 - Machines, worktrees, splits and disk are yours. Ask once, only for what is reserved: a leave given holds.
 - **The user is away**: `references/unattended.md`. In a turn they did not begin: no tool that opens a card (`references/surfaces.md`).
 - What only one may use runs under `scripts/claim.sh run`. Before a heavy job read free memory and disk.
-- A number or cause comes with the file that shows it, else "not known yet". Tell failures, corrections and risks unasked, at the pace the user's rule sets.
+- A number or cause comes with the file that shows it, else "not known yet". Tell failures and risks unasked, at the pace the user's rule sets.
 - Pictures: a subagent looks. One status page for others: the project's.
 
 ## 7. State and hand-over

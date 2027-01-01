@@ -1,7 +1,5 @@
 # Machines, capacity, disk
 
-The lead decides. Never ask the user which machine or how many workers.
-
 ## Pick the machine per worker
 
 - Read the list at set-up, before the first brief: the profile's `Machines`, the user's memory, the start targets, `~/.ssh/config`, Remote
