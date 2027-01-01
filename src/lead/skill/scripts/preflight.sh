@@ -6,7 +6,7 @@ set -uo pipefail
 hosts="${LEAD_HOSTS:-}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --hosts) hosts="${2:-}"; shift 2 ;;
+    --hosts) [[ -n "${2:-}" ]] || { echo "usage: preflight.sh [--hosts h1,h2]"; exit 2; }; hosts="$2"; shift 2 ;;
     *) echo "usage: preflight.sh [--hosts h1,h2]"; exit 2 ;;
   esac
 done
@@ -15,6 +15,8 @@ repo="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "not inside a git 
 common="$(git rev-parse --git-common-dir)"
 main_checkout="$(cd "$common/.." 2>/dev/null && pwd)"
 default_branch="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##')"
+for b in main master "$(git -C "$main_checkout" branch --show-current)"; do
+  [[ -z "$default_branch" ]] && git rev-parse --verify --quiet "refs/heads/$b" >/dev/null && default_branch="$b"; done
 default_branch="${default_branch:-main}"
 
 echo "== repo"
@@ -34,8 +36,9 @@ fi
 echo "== main checkout state"
 if [[ -e "$common/MERGE_HEAD" ]]; then echo "MERGE IN PROGRESS in the main checkout: do not touch it"; fi
 if [[ -e "$common/rebase-merge" || -e "$common/rebase-apply" ]]; then echo "REBASE IN PROGRESS in the main checkout"; fi
-dirty="$(git -C "$main_checkout" status --porcelain 2>/dev/null)"
-if [[ -n "$dirty" ]]; then
+if ! dirty="$(git -C "$main_checkout" status --porcelain 2>&1)"; then
+  echo "NOT READABLE: $dirty"
+elif [[ -n "$dirty" ]]; then
   echo "uncommitted changes (maybe another lead's; leave them):"
   printf '%s\n' "$dirty" | head -20
 else

@@ -86,4 +86,33 @@ wait; check "it is free when the job ends" "^free$" "$(bash "$K" run editor -- e
 bash "$K" run gone -- sleep 30 & p=$!; sleep 0.4; pkill -P $p sleep; kill -9 $p 2>/dev/null; wait 2>/dev/null; check "a dead holder holds nothing" "^mine$" "$(bash "$K" run gone -- echo mine)"
 bash "$K" hold host until=23:59 "lead: press"; bash "$K" run host -- true >/dev/null; code "a machine held before a press takes no job" 75 $?; bash "$K" free host; check "given back" "^$" "$(bash "$K")"
 out=$(bash "$S/look.sh" local); check "one look: load, memory, disks" "^local: load .* of [0-9]+ \| memory .*free.*\| free: " "$out"; check "the look is a diary line" " LOOK local \| load" "$(cat "$LEAD_DIR/diary.md")"
+# 1 January: faults found by attack; every line fails on the scripts of 31 December
+K="$S/claim.sh"; bash "$K" run ed -- sleep 5 & p=$!; sleep 0.5; c=$(pgrep -P $p); kill -9 $p; bash "$K" run ed -- true >/dev/null; r=$?
+[[ $r == 75 ]] || ! kill -0 ${c:-$p} 2>/dev/null && ok "a killed holder never leaves its job running without the claim" || bad "two jobs hold one thing"; [[ -n "$c" ]] && kill $c; wait 2>/dev/null
+mkdir "$T/slow"; printf '#!/bin/sh\nsleep 1\nexec /bin/%s "$@"\n' mv > "$T/slow/mv"; printf '#!/bin/sh\nsleep 1\nexec /bin/%s "$@"\n' rm > "$T/slow/rm"; chmod +x "$T"/slow/*
+mkdir -p "$LEAD_DIR/claims/rc"; echo "$(hostname -s) 999999 0" > "$LEAD_DIR/claims/rc/by"; (PATH="$T/slow:$PATH" bash "$K" run rc -- sh -c "echo B; sleep 1" > "$T/rb") & sleep 0.3
+bash "$K" run rc -- sh -c "echo A; sleep 2.5" > "$T/ra"; wait; code "two who find a dead claim: one gets it" 1 "$(cat "$T/ra" "$T/rb" | grep -cE '^[AB]$')"
+mkdir "$LEAD_DIR/claims/half"; touch -t 202001010000 "$LEAD_DIR/claims/half"; check "a claim without a holder's name is dead after a minute" "^got$" "$(bash "$K" run half -- echo got)"
+sleep 20 & q=$!; mkdir "$LEAD_DIR/claims/re"; echo "$(hostname -s) $q 0 Mon_Jan_1_00:00:00_2001" > "$LEAD_DIR/claims/re/by"; check "a pid given to another process holds nothing" "^got$" "$(bash "$K" run re -- echo got)"; kill $q
+bash "$K" hold host3 until=24:00 x >/dev/null 2>&1; code "a time that is none is no hold" 2 $?
+check "wait=08 is eight minutes" "^ran$" "$(bash "$K" run w8 wait=08 -- echo ran 2>&1)"
+pf() { printf 'source: a.png\ninput: a.png\nlate: true\ncommit: none: t\n%b' "$1" > "$LEAD_DIR/runs/Z.run"; "${O[@]}" preflight Z; }; W4='want: none: t\nkept: none\n'
+check "swapped values are a difference" "without a reason: [48]" "$(pf "${W4}start: m --w 4 --h 8\nreal: m --w 8 --h 4\n")"
+check "a number inside the reason is no leave" "without a reason: 17$" "$(pf "${W4}start: m --height 17 --test\nreal: m --height 170\ndiffers: --test because it saves 170 credits\n")"
+check "a misspelt line is not passed over" "line not understood: inputs: places.json" "$(pf "${W4}start: m\nreal: m\ninputs: places.json\n")"
+check "a second commit line is not passed over" "commit stands 2 times" "$(pf "${W4}start: m\nreal: m\ncommit: 1234567 in /nowhere\n")"
+echo z > nonehair.obj; check "a kept file called none... is checked" "nonehair.obj: nobody recorded" "$(pf 'want: none: t\nkept: nonehair.obj\nstart: m\nreal: m\n')"
+echo SKIN=4k > sw.txt; G='want: SKIN=4k\nkept: none\nstart: m\nreal: m\n'; pf "${G}effective: cat sw.txt; cat >/dev/null\n" >/dev/null
+check "a token does not eat the queue" "^2$" "$(printf 'Z\nZ\n' | while read -r r; do "${O[@]}" token "$r"; done | grep -c holds)"
+(mkdir -p far; cd far; env -u LEAD_DIR GIT_CEILING_DIRECTORIES="$T" "${O[@]}" fell Z "strands -> cap" >/dev/null); code "a fall back that reaches no run is said" 2 $?
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do "${O[@]}" fell Z "s$i -> x" & done; wait; code "steps side by side lose no fall back" 12 "$(grep -c . "$LEAD_DIR/runs/Z.fell")"
+"${O[@]}" fell Z $'a -> b: Traceback\nKeyError'; check "an error text of two lines is told" "FELL BACK .*Traceback KeyError" "$("${O[@]}" end Z 2>&1)"
+rm "$LEAD_DIR/runs/Z.fell"; echo SKIN=1k > sw.txt; check "the end reads the switches, not the form" "NOT AS PROVEN switch SKIN: wanted 4k, effective 1k" "$("${O[@]}" end Z)"
+sed -i.bak 's/^build: .*/build: /' "$C"; check "without a build command nobody knows the build" "no build: .command" "$("${O[@]}" show site)"
+mkdir pg; git -C pg init -q -b master; git -C pg -c user.name=t -c user.email=t@t commit -q --allow-empty -m 1; git -C pg switch -qc feat; git -C pg -c user.name=t -c user.email=t@t commit -q --allow-empty -m 2; git -C pg switch -q master
+(cd pg; exec bash "$S/preflight.sh" --hosts >/dev/null 2>&1) & p=$!; sleep 1; kill -9 $p 2>/dev/null && bad "--hosts without a name never ends" || ok "--hosts without a name ends"; wait 2>/dev/null
+check "a repository on master shows its open branches" "^feat " "$(cd pg && bash "$S/preflight.sh")"
+echo junk > pg/.git/index; check "a state that cannot be read is not clean" "^NOT READABLE" "$(cd pg && bash "$S/preflight.sh")"
+mkdir up; printf '#!/bin/sh\n[ "$LC_ALL" = C ] && echo "load averages: 4.68 1.00 1.00" || echo "load averages: 4,68 1,00 1,00"\n' > up/uptime; chmod +x up/uptime
+check "a comma in the load is no thousand" "load 4\.68 of" "$(PATH="$PWD/up:$PATH" LC_ALL=tr_TR.UTF-8 bash "$S/look.sh" local)"
 echo "$n checks"; [[ $fail == 0 ]] && echo "all order tests passed"; exit $fail

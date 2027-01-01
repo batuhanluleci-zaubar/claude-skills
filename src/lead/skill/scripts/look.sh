@@ -7,7 +7,7 @@ if [[ -n "${LEAD_DIR:-}" ]]; then d="$LEAD_DIR"; else
   g="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || { echo "look: not in a repository; set LEAD_DIR"; exit 2; }; d="$(dirname "$g")/.lead"; fi
 mkdir -p "$d"; [[ $# -gt 0 ]] && printf '%s\n' "$@" > "$d/machines.txt"
 [[ -s "$d/machines.txt" ]] || { echo "look.sh HOST[:win] ..."; exit 2; }
-unix='n=$(sysctl -n hw.ncpu 2>/dev/null || nproc); l=$(uptime | sed "s/.*load averages*: *//" | tr -d "," | cut -d" " -f1)
+unix='export LC_ALL=C; n=$(sysctl -n hw.ncpu 2>/dev/null || nproc); l=$(uptime | sed "s/.*load averages*: *//" | tr -d "," | cut -d" " -f1)
 if command -v memory_pressure >/dev/null; then m="$(memory_pressure -Q 2>/dev/null | sed -n "s/.*percentage: //p") free, swap $(sysctl -n vm.swapusage | sed "s/.*used = \([^ ]*\).*/\1/")"
 else m="$(awk "/MemAvailable/{a=\$2}/MemTotal/{t=\$2}END{printf \"%d%% free\", 100*a/t}" /proc/meminfo)"; fi
 v=$(df -Pk / /Volumes/* 2>/dev/null | awk "NR>1 && \$2>20000000 && !s[\$1]++ {k=\$6; for(i=7;i<=NF;i++) k=k\" \"\$i; printf \"%s %d GB, \", k, \$4/1048576}")
