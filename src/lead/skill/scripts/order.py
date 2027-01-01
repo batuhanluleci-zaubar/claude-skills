@@ -24,6 +24,7 @@ import shlex
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 
 COMMON = " place speed closed money test"
 ROLES = {"page": "data function look motion words" + COMMON, "film": "data content look motion sound words format" + COMMON,
@@ -166,6 +167,8 @@ def proof_gaps(c, p):
     cmd = re.search(r"`([^`]+)`", field(part(c, "View"), "build"))
     if not build:
         out.append("the proof names no build")
+    elif not cmd:
+        out.append("the card's View has no build: `command`, so nobody knows whether the proof is of this build")
     elif cmd:
         now_ = subprocess.run(["bash", "-c", cmd.group(1)], capture_output=True, text=True, timeout=30).stdout.strip()
         if now_ != build:
@@ -218,7 +221,7 @@ def sha(path):
 
 def run_shell(cmd):
     try:
-        p = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=60)
+        p = subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         return p.returncode, p.stdout, (p.stdout + p.stderr).strip()[-160:]
     except subprocess.TimeoutExpired:
         return 1, "", "over 60 s"
@@ -257,11 +260,14 @@ def version_gaps(s):
 def preflight(run):
     s, get = text(run), lambda k: [x.strip() for x in re.findall(r"^%s:[ \t]*(.+)$" % k, text(run), re.M)]
     bad, seen = [], {"run": hashlib.sha256(s.encode()).hexdigest()}
+    keys = re.findall(r"^(\w+): ", RUN_FORM, re.M)
+    bad += [f"line not understood: {x}" for x in s.splitlines() if x.strip() and x.split(":")[0] not in keys]
+    bad += [f"{k} stands {len(get(k))} times, only one is read" for k in ("source", "start", "real", "effective", "commit") if len(get(k)) > 1]
     src = (get("source") or [""])[0]
     if not os.path.isfile(src):
         return [f"source {src or '(none)'} is no file"], seen
     want = seen[src] = sha(src)
-    kept = [k for k in get("kept") if not k.startswith("none")]
+    kept = [k for k in get("kept") if not re.match(r"none(:|\s*$)", k)]
     inputs = get("input") + kept
     for i in inputs:
         if not os.path.isfile(i):
@@ -288,7 +294,9 @@ def preflight(run):
     if not a or not b:
         bad.append("start and real: both commands are needed")
     reasons = [x for x in get("differs") if re.search(r"\bbecause\b.+", x)]
-    bad += [f"start differs from the real use without a reason: {t}" for t in sorted(set(a) ^ set(b)) if not any(t in r for r in reasons)]
+    other = {t for op, i, j, k, n in SequenceMatcher(None, a, b, False).get_opcodes() if op != "equal" for t in a[i:j] + b[k:n]}
+    parts = [f" {re.split(r'.because.', r)[0]} " for r in reasons]
+    bad += [f"start differs from the real use without a reason: {t}" for t in sorted(other) if not any(f" {t} " in r for r in parts)]
     late = get("late")
     if not late or any(re.fullmatch(r"none:?\s*", x) for x in late):
         bad.append("no late check named, and no reason")
@@ -320,15 +328,20 @@ def main(argv):
     if cmd in ("fell", "end"):
         s, log = text(os.path.join(sd, "runs", name + ".run")), os.path.join(sd, "runs", name + ".fell")
         if cmd == "fell":
+            if not s:
+                print(f"NOT WRITTEN: no run {name} in {sd}/runs (another folder? set LEAD_DIR)"); return 2
             if not more:
                 print("fell RUN \"<wanted> -> <used>: <why>\""); return 2
-            write(log, text(log) + f"{dt.datetime.now().timestamp():.0f} {dt.datetime.now():%H:%M} {' '.join(more)}\n"); return 0
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(f"{dt.datetime.now().timestamp():.0f} {dt.datetime.now():%H:%M} {' '.join(' '.join(more).split())}\n")
+            return 0
         t = json.loads(text(os.path.join(sd, "runs", name + ".ok")) or "{}")
         if not t:
             print(f"{name}: it ran without a proof (order.py preflight {name}): nobody knows its switches"); return 1
         fell = [x.split(" ", 1)[1] for x in text(log).splitlines() if int(x.split()[0]) >= int(t["at"])]
         print("\n".join(re.findall(r"^(?:want|commit|kept):.*", s, re.M)))
-        print("\n".join("FELL BACK " + x for x in fell) or "fell back: nothing recorded"); return 1 if fell else 0
+        bad = (["the form was changed after the proof"] if hashlib.sha256(s.encode()).hexdigest() != t["seen"]["run"] else []) + version_gaps(s)
+        print("\n".join(["FELL BACK " + x for x in fell] + ["NOT AS PROVEN " + x for x in bad]) or "fell back: nothing recorded"); return 1 if fell or bad else 0
     if cmd in ("preflight", "token"):
         run, ok = (os.path.join(sd, "runs", name + x) for x in (".run", ".ok"))
         if cmd == "token":

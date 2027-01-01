@@ -5,6 +5,33 @@
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/version-status.sh" }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\"" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/crew_guard.py\" ] || exit 0; d=$(cat); case \"$d\" in *worktree*remove*|*remote*|*push*) printf '%s' \"$d\" | python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/crew_guard.py\";; esac", "timeout": 10 }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/crew_guard.py\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/crew_guard.py\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\"", "timeout": 20 }
+        ]
       }
     ]
   }

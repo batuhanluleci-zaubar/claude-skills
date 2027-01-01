@@ -29,7 +29,8 @@ apply. Without a profile, derive these from `CLAUDE.md`, CI config and build fil
 ## Capacity
 - Max building workers at once: <n> (why: cores, RAM, per-worktree disk <GB>, licences)
 - Global locks: <one app window, one device, one simulator, a port>
-- Disk floor: below <GB> free, delete regenerable output first: <paths>; never: <paths>
+- Disk: may be deleted when a job lacks room: <regenerable paths>; never: <paths>; reserve: <GB, or none>
+- Models: <one model for all, or none>
 - Shared quotas: <CI, paid APIs>
 
 ## Hot spots (always conflict)

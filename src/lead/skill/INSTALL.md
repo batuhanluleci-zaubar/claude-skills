@@ -41,8 +41,7 @@ or a merged pull request with a plugin version bump), so `publish.sh` does both:
 merge. The manual fallback is the single-file build from zaubar-xr-engine's `tools/claude-home/pack-skill.sh --inline lead` (a zip upload
 kept only `SKILL.md` on 2026-11-22).
 
-On claude.ai the skill has no shell or git: it plans, writes briefs and reviews pasted reports
-(`references/surfaces.md`, "claude.ai").
+On claude.ai the skill has no shell or git: it plans, writes briefs and reviews pasted reports.
 
 ## Route C: a repo's cloud sessions
 

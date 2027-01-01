@@ -13,7 +13,7 @@ url="https://raw.githubusercontent.com/batuhanluleci-zaubar/claude-skills/main/p
     [[ -n "$latest" ]] && printf '%s\n' "$latest" >"$cache"
   fi
   python3 - "$root" "$cache" <<'PY' 2>/dev/null
-import json, re, sys
+import json, os, re, shutil, sys
 root, cache = sys.argv[1], sys.argv[2]
 installed = json.load(open(f"{root}/.claude-plugin/plugin.json")).get("version", "")
 try:
@@ -34,7 +34,11 @@ def mark(m):
     return f'{m.group(1)}{status}"'
 new = re.sub(r'^(description: ".*? · v[0-9-]+ [0-9:]+)(?: · [^"]*)?"$', mark, text, count=1, flags=re.M)
 if new != text:
-    open(skill, "w").write(new)
+    tmp = f"{skill}.{os.getpid()}"
+    with open(tmp, "w") as f:
+        f.write(new)
+    shutil.copymode(skill, tmp)
+    os.replace(tmp, skill)
 PY
 ) >/dev/null 2>&1 &
 exit 0

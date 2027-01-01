@@ -1,8 +1,8 @@
 {
   "name": "lead",
-  "description": "Run several independent tasks in parallel: one worker per worktree, a check for each, review, merge. Not for a single task.",
+  "description": "Leads several independent tasks in parallel: one worker per worktree, each with a brief and a check, then review and merge. Use for parallel workers, a crew, a swarm of agents, a list of separate tasks, or a crew that goes on unattended. Not for a single task or steps that need each other.",
   "author": {
     "name": "Zaubar"
   },
-  "version": "2026.1231.143038"
+  "version": "2027.101.194539"
 }

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Prints what a lead must know before starting a wave: git state, worktrees, branches, disk, cores, memory, API budget.
+# --page writes an empty state page, .lead/START-HERE.md, if there is none.
 # --hosts h1,h2 (or LEAD_HOSTS) adds load, cores, memory and free disk of each SSH host, read in one call per host.
 set -uo pipefail
 
-hosts="${LEAD_HOSTS:-}"
+hosts="${LEAD_HOSTS:-}"; page=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --hosts) hosts="${2:-}"; shift 2 ;;
-    *) echo "usage: preflight.sh [--hosts h1,h2]"; exit 2 ;;
+    --hosts) [[ -n "${2:-}" ]] || { echo "usage: preflight.sh [--hosts h1,h2]"; exit 2; }; hosts="$2"; shift 2 ;;
+    --page) page=1; shift ;;
+    *) echo "usage: preflight.sh [--page] [--hosts h1,h2]"; exit 2 ;;
   esac
 done
 
@@ -15,6 +17,8 @@ repo="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "not inside a git 
 common="$(git rev-parse --git-common-dir)"
 main_checkout="$(cd "$common/.." 2>/dev/null && pwd)"
 default_branch="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##')"
+for b in main master "$(git -C "$main_checkout" branch --show-current)"; do
+  [[ -z "$default_branch" ]] && git rev-parse --verify --quiet "refs/heads/$b" >/dev/null && default_branch="$b"; done
 default_branch="${default_branch:-main}"
 
 echo "== repo"
@@ -25,11 +29,28 @@ for f in CLAUDE.md .claude/lead-profile.md; do
   [[ -e "$main_checkout/$f" ]] && echo "found: $f"
 done
 
+state="${LEAD_DIR:-$main_checkout/.lead}/START-HERE.md"
+if [[ -n "$page" && ! -e "$state" ]] && mkdir -p "$(dirname "$state")"; then
+  printf '# State, true now\n'  > "$state"
+  for h in "The user's goals, word for word, in their order" "First deed of the next lead" "Workers: name, session, model, branch, base, piece, next" "What one piece makes and another uses: maker, user, exact form" \
+    "What runs where: log, since when" "Limits" "Standing orders, word for word" "Decided for the user, with its evidence" "Off, and why"; do printf '\n## %s\nnone\n' "$h" >> "$state"; done
+  echo "written: $state"
+fi
+# our own folder is no uncommitted change: a merge waits for a clean checkout. In this clone only, never in a commit
+if [[ -n "$page" && -z "${LEAD_DIR:-}" ]] && ! git -C "$main_checkout" check-ignore -q .lead/x && [[ -z "$(git -C "$main_checkout" ls-files .lead | head -1)" ]]; then
+  mkdir -p "$common/info" && printf '\n/.lead/\n' >> "$common/info/exclude"
+fi
+if [[ -e "$state" ]]; then
+  size="$(wc -c < "$state" | tr -d ' ')"; echo "state page: $state, $size bytes"
+  [[ "$size" -gt 8192 ]] && echo "! over 8 KB: a log, not a page. Archive it and write it new, each number once"
+fi
+
 echo "== main checkout state"
 if [[ -e "$common/MERGE_HEAD" ]]; then echo "MERGE IN PROGRESS in the main checkout: do not touch it"; fi
 if [[ -e "$common/rebase-merge" || -e "$common/rebase-apply" ]]; then echo "REBASE IN PROGRESS in the main checkout"; fi
-dirty="$(git -C "$main_checkout" status --porcelain 2>/dev/null)"
-if [[ -n "$dirty" ]]; then
+if ! dirty="$(git -C "$main_checkout" status --porcelain 2>&1)"; then
+  echo "NOT READABLE: $dirty"
+elif [[ -n "$dirty" ]]; then
   echo "uncommitted changes (maybe another lead's; leave them):"
   printf '%s\n' "$dirty" | head -20
 else
