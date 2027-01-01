@@ -4,8 +4,9 @@
   a box line with BLOCKED, FREE, FAULT or "needs: yes ..." (box.sh put)    any other box line, 5 minutes after it (LISTEN_BATCH): they come together
   a worker whose turn has ended and who took no step for QUIET minutes, unless its last put said until=HH:MM and that is still to come (`! SILENT`);
       one that started a background job which has not reported its end is given 45 minutes
-  a worker stopped by the usage limit (`! LIMIT`)
-  a worker without a step for 20 minutes (LISTEN_HUNG) although its turn is open: a card, a dead command, an outage (`! HUNG`)
+  a worker stopped by the usage limit (`! LIMIT`) or by another error of the API (`! ERROR`)
+  a worker without a step for 20 minutes (LISTEN_HUNG) although its turn is open: a card, a dead command, an outage (`! HUNG`), or its
+      session is no longer among the running ones (`! GONE`)
   the DEADLINE. Every wake also names, once, each session that grew by LEAD_FULL tokens, the lead's own too (`! FULL`), and each file that two live worktrees changed (`! OVERLAP`).
   listen.py off      all workers are closed: the plugin's Stop hook (lead_guard.py) no longer asks this session for a listener.
 
@@ -30,7 +31,7 @@ def box(*a):
 
 def ended(folder):
     """The session's last word closed its turn: no tool is running, nobody has written to it since. "" open, else "ended", "job" (its own job has not
-    reported its end) or "limit: <what the app said>"."""
+    reported its end), "limit: <what the app said>" or "error: <the same>"."""
     path = session_log(folder)
     return closed(path) if path else ""
 
@@ -49,16 +50,37 @@ def closed(path):
             said = d.get("message") or {}
             if d["type"] == "user" or said.get("stop_reason") in (None, "tool_use", "pause_turn"):
                 return ""
-            if d.get("error") == "rate_limit":
-                return "limit: " + " ".join(str(c.get("text", "")) for c in said.get("content") or [] if isinstance(c, dict))[:90]
-            return "job" if jobs(rows) else "ended"       # another API error ends it with stop_sequence
+            if d.get("error"):
+                return ("limit: " if d["error"] == "rate_limit" else f"error: {d['error']} ") + " ".join(str(c.get("text", "")) for c in said.get("content") or [] if isinstance(c, dict))[:90]
+            return "job" if jobs(path) else "ended"
     return ""
 
 
-def jobs(rows):
-    """Background commands and agents this session started and whose end it has not been told."""
-    mine = {i for r in rows if '"type":"user"' in r.replace(" ", "") for i in re.findall(r"(?:running in background with ID: |moved to the background \(ID: |internal metadata.{0,200}?agentId: )([\w-]+)", r)}
-    return mine - set(re.findall(r"<task-id>([\w-]+)</task-id>", "\n".join(rows)))
+STARTED = re.compile(r"(?:running in background with ID: |moved to the background \(ID: |Monitor started \(task |internal metadata.{0,200}?agentId: |resumedAgentId\\*\":\\*\")([\w-]+)")
+STIRS = (b"background with ID: ", b"the background (ID: ", b"Monitor started (task ", b"agentId: ", b"resumedAgentId", b"stopped task: ", b"<task-notification>")
+
+
+def jobs(path):
+    """Background commands, agents and monitors this session started and whose end it has not been told. In order, and far back: of 6,898 jobs one in three
+    ended over 400 KB after its start; TaskStop sends no notice; a stopped agent can be resumed; a notice without a status is a monitor's event."""
+    mine = set()
+    with open(path, "rb") as f:
+        f.seek(max(0, os.path.getsize(path) - 100_000_000))
+        for row in f:
+            if not any(s in row for s in STIRS):
+                continue
+            try:
+                kind, text = json.loads(row).get("type"), row.decode("utf8", "replace")
+            except ValueError:
+                continue
+            if kind == "user":
+                mine.update(STARTED.findall(text))
+                mine.difference_update(re.findall(r"stopped task: ([\w-]+)", text))
+            if kind in ("user", "queue-operation", "attachment"):
+                for note in re.findall(r"<task-notification>.*?(?:</task-notification>|$)", text):
+                    if "<status>" in note or "[Monitor expired" in note:
+                        mine.difference_update(re.findall(r"<task-id>([\w-]+)</task-id>", note))
+    return mine
 
 
 def box_state(lead):
@@ -120,6 +142,17 @@ def full_lead(told):
     return []
 
 
+def gone(ids):
+    """Those of the session ids that run no more. Nothing when `claude agents` does not answer or does not list the lead itself: then it cannot see these sessions."""
+    me = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    try:
+        out = subprocess.run(["claude", "agents", "--json"], capture_output=True, stdin=subprocess.DEVNULL, timeout=10).stdout
+        runs = {s.get("sessionId") for s in json.loads(out)}
+    except (OSError, ValueError, AttributeError, TypeError, subprocess.SubprocessError):
+        return set()
+    return set(ids) - runs if me in runs else set()
+
+
 def silent(lead, quiet, told):
     out, hung, now = [], [], time.time()
     for tree, name in workers(lead):
@@ -130,17 +163,22 @@ def silent(lead, quiet, told):
             continue
         how = ended(folder)
         if how.startswith("limit"):
-            out.append(f"! LIMIT {name}: {how[7:] or 'the usage limit'}: it is no idle worker: do not close it, start nothing new; wake it after the reset")
+            out.append(f"! LIMIT {name}: {how[7:] or 'the usage limit'}: it is no idle worker: do not close it, start nothing new; wake it after the reset, or on another model if only this one is used up")
+        elif how.startswith("error"):
+            out.append(f"! ERROR {name}: {how[7:].strip()}: its turn stopped there and nothing wakes it: one message to go on; the same again: a fresh session")
         elif waits(lead, name, now):
             continue
         elif how and age >= (max(quiet, 45) if how == "job" else quiet):
             out.append(f"! SILENT {int(age)}m {name}: " + ("its background job has not reported back: does it still run?" if how == "job" else
                        "its turn has ended and nothing woke it: a real piece now, or close it"))
         elif not how and age >= HUNG and session_log(folder):
-            hung.append(f"{int(age)}m {name}")
+            hung.append((f"{int(age)}m {name}", Path(session_log(folder)).stem))
         else:
             continue
         told[tree] = step
+    dead = gone([i for _, i in hung if re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", i)]) if hung else ()
+    out += [f"! GONE {h}: its session ended in the middle of a turn: look at its worktree, then a fresh session goes on there" for h, i in hung if i in dead]
+    hung = [h for h, i in hung if i not in dead]
     if len(hung) > 2:
         out.append(f"! HUNG {len(hung)} at once ({', '.join(hung)}): an outage, the limit or this machine, not the workers: find that first")
     else:
@@ -196,7 +234,7 @@ def overlaps(lead, told):
             shared.setdefault(f, {}).update({a: 1, b: 1})
     known = told.setdefault("shared", {})
     fresh = sorted((f for f in shared if set(shared[f]) - set(known.get(f, ()))), key=lambda f: (-len(shared[f]), f))
-    known.update((f, sorted(shared[f])) for f in fresh)
+    told["shared"] = {f: sorted({*shared[f], *known.get(f, ())}) for f in shared}      # a file no longer shared is forgotten: shared again, it is told again
     out = [f"! OVERLAP {f}: {' + '.join(shared[f])}: one owner pushes first, the others merge it" for f in fresh[:6]]
     return out + ([f"! OVERLAP and {len(fresh) - 6} more files: " + ", ".join(fresh[6:16])] if len(fresh) > 6 else [])
 
@@ -261,11 +299,18 @@ def main():
             new = box("peek", *heads)
         if now - looked >= 60 or now >= end:      # silence is counted in minutes
             quiet_ones, looked = silent(lead, quiet, told), now
+            if me:
+                try:
+                    os.utime(owner)      # crew_guard.py: an owner untouched for an hour leads no more
+                except OSError:      # `off` came just now: the next round ends
+                    pass
         first = (first or now) if new else None
         if quiet_ones or now >= end or new and (any(map(URGENT.search, new)) or now - first >= batch):
             seen = full_lead(told) + full(lead, told) + overlaps(lead, told)      # before the box: reading it marks its lines as read
             if other:
                 seen.append(f"! LEAD the listener was session {had}'s and is yours now: after a restart that is right; two leads: one of you stops, nothing guards that one any more")
+            if new:      # box.sh marks them read: a listener killed right then leaves them for the next one
+                unsaid.write_text("\n".join(new + quiet_ones + seen + [""]), encoding="utf8")
             out = (box(*heads) if new else []) + quiet_ones
             unsaid.write_text("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes: which goal in START-HERE.md has not moved?"]) + seen
                                         + ["NOW: start listen.py again in the background, then act on these lines", ""]), encoding="utf8")

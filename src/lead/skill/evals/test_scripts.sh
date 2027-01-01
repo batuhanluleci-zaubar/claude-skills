@@ -122,6 +122,10 @@ nocheck "a silence is told once" "SILENT" "$(listen_ 8 0)"
 nocheck "and is read with it" "HEM" "$(cd "$I/repo" && env -u LEAD_DIR bash "$B" peek)"
 # 1 January 2027: an output nobody takes, a word it does not know, a wait that costs next to nothing
 put_ PIPE repo "DONE | piped"; listen_ 99 0 2>/dev/null | true; out=$(listen_ 99 0); check "listen.py | true loses no event" "PIPE: .*DONE \| piped" "$out"; nocheck "and it is told once" "piped" "$(listen_ 99 0)"
+mkdir "$T/slow"; printf '#!/bin/sh\n/bin/bash "$@"\n[ "$2" = peek ] || sleep 9\n' > "$T/slow/bash"; chmod +x "$T/slow/bash"; put_ KILL repo "DONE | before the kill"
+(cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX PATH="$T/slow:$PATH" LISTEN_BATCH=0 CLAUDE_CONFIG_DIR="$I/cfg" python3 -c 'import subprocess,sys
+try: subprocess.run([sys.executable, sys.argv[1], "99", "0"], timeout=3)
+except subprocess.TimeoutExpired: pass' "$S/listen.py"); check "a listener killed after the box marked its lines loses none" "KILL: .*before the kill" "$(listen_ 99 0)"
 for w in "off ." "x" "16 soon"; do out=$(listen_ $w 2>&1); check "listen.py $w is not understood" "^listen: not understood: $w" "$out"; nocheck "and no traceback" "Traceback" "$out"; done
 mkdir "$T/bin"; printf '#!/bin/sh\necho x >> "%s"\nexec /bin/bash "$@"\n' "$T/calls" > "$T/bin/bash"; chmod +x "$T/bin/bash"; PATH="$T/bin:$PATH" listen_ 99 0.04 >/dev/null
 out=$(wc -l < "$T/calls" | tr -d ' '); [[ $out -le 2 ]] && ok "the box is read when it changed, not at every poll" || bad "$out box.sh runs in an idle wait"
@@ -166,9 +170,19 @@ tree wait; row wait m 60 tool_use; put_ WAIT wait "render | until=$(later)"; noc
 says() { python3 -c 'import json,sys,time; s=time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time()-60*int(sys.argv[1]))); [print(json.dumps({**json.loads(r), "timestamp": s}, separators=(",", ":"))) for r in sys.argv[2:]]' "$2" "${@:3}" > "$I/cfg/projects/$(cd "$I/$1" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')/m.jsonl"; }
 tree lim; row lim m 3 end_turn; says lim 3 '{"type":"assistant","error":"rate_limit","message":{"stop_reason":"stop_sequence","content":[{"type":"text","text":"limit, resets 10pm"}]}}'; out=$(listen_ 8 0)
 check "a worker stopped by the usage limit is told so, at once" "^! LIMIT lim: limit, resets 10pm: .*do not close it" "$out"; nocheck "not as an idle one" "SILENT.* lim" "$out"; nocheck "and once" "LIMIT" "$(listen_ 8 0)"
-start='{"type":"user","message":{"content":[{"type":"tool_result","content":"Command running in background with ID: bxy12. Output"}]}}'; done_='{"type":"queue-operation","content":"<task-notification>\n<task-id>bxy12</task-id>"}'; end_='{"type":"assistant","message":{"stop_reason":"end_turn"}}'
+says_() { rm -f "$I/repo/.lead/.listen_told.json"; says "$1" 33 "${@:2}"; }
+tree err; row err m 3 end_turn; says err 3 '{"type":"assistant","error":"server_error","message":{"stop_reason":"stop_sequence","content":[{"type":"text","text":"API Error: 529 overloaded"}]}}'; out=$(listen_ 8 0)
+check "another error of the API is told at once by its name" "^! ERROR err: server_error API Error: 529 overloaded: " "$out"; nocheck "and not as the limit" "LIMIT err" "$out"
+start='{"type":"user","message":{"content":[{"type":"tool_result","content":"Command running in background with ID: bxy12. Output"}]}}'; done_='{"type":"queue-operation","content":"<task-notification>\n<task-id>bxy12</task-id>\n<status>completed</status>"}'; end_='{"type":"assistant","message":{"stop_reason":"end_turn"}}'
 tree jb; row jb m 30 end_turn; says jb 30 "$start" "$end_"; nocheck "one that waits for its own job is not silent at 30 minutes" "SILENT.* jb" "$(listen_ 16 0)"
 says jb 50 "$start" "$end_"; check "at 50 the job is asked for" "^! SILENT (49|50|51)m jb: its background job" "$(listen_ 16 0)"; says jb 31 "$start" "$done_" "$end_"; check "once the job has ended it counts" "^! SILENT (30|31|32)m jb: its turn has ended" "$(listen_ 16 0)"
+# as real transcripts have them: a start far back, a monitor's event, an agent resumed after its end; TaskStop, which sends no notice
+far="{\"type\":\"attachment\",\"x\":\"$(head -c 500000 /dev/zero | tr '\0' x)\"}"; says_ jb "$start" "$far" "$end_"; nocheck "a job started 500 KB ago still counts" "SILENT.* jb" "$(listen_ 16 0)"
+mon='{"type":"user","message":{"content":[{"type":"tool_result","content":"Monitor started (task mon12, expires in 30m unless"}]}}'; note() { echo '{"type":"queue-operation","content":"<task-notification>\n<task-id>'"$1"'</task-id>\n'"$2"'\n</task-notification>"}'; }
+says_ jb "$mon" "$(note mon12 '<event>half</event>')" "$end_"; nocheck "a monitor that told one event still watches" "SILENT.* jb" "$(listen_ 16 0)"
+says_ jb "$mon" "$(note mon12 '<event>[Monitor expired after 30m]</event>')" "$end_"; check "an expired one does not" "^! SILENT 3.m jb: its turn has ended" "$(listen_ 16 0)"
+says_ jb "${start/Command running in background with ID: bxy12/internal metadata agentId: a77}" "$(note a77 '<status>completed</status>')" '{"type":"user","message":{"content":[{"type":"tool_result","content":"{\"resumedAgentId\":\"a77\"}"}]}}' "$end_"; nocheck "a resumed agent runs again" "SILENT.* jb" "$(listen_ 16 0)"
+says_ jb "$start" '{"type":"user","message":{"content":[{"type":"tool_result","content":"{\"message\":\"Successfully stopped task: bxy12 (sleep)\"}"}]}}' "$end_"; check "a job the worker stopped is over" "^! SILENT 3.m jb: its turn has ended" "$(listen_ 16 0)"
 tree past; row past m 50 end_turn; nocheck "an ended turn is never HUNG, also with a long QUIET" "HUNG.* past" "$(listen_ 60 0)"
 }
 
@@ -176,6 +190,10 @@ outage() { crew
 # measured 21 December to 1 January: an open turn without a step for 12 minutes never went on by itself before 45
 by_default() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX -u LISTEN_HUNG CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" 99 0); }
 tree late; row late m 25 tool_use; tree calm; row calm m 15 tool_use; out=$(by_default); check "twenty minutes are enough" "^! HUNG (24|25|26)m late" "$out"; nocheck "fifteen are not" "m calm" "$out"
+# a session that died in mid-turn is none of the running ones; a list without the lead itself proves nothing
+U=0a1b2c3d-0000-4000-8000-00000000000; mkdir "$T/cl"; list_() { printf '#!/bin/sh\necho %s\n' "'$1'" > "$T/cl/claude"; chmod +x "$T/cl/claude"; rm -f "$I/repo/.lead/.listen_told.json"; (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX -u LISTEN_HUNG CLAUDE_CODE_SESSION_ID=${U}9 PATH="$T/cl:$PATH" CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" 99 0); }
+tree dd; row dd ${U}1 30 tool_use; out=$(list_ "[{\"sessionId\":\"${U}9\"}]"); check "a dead session is told as gone" "^! GONE (29|30|31)m dd: " "$out"; nocheck "not as hung" "HUNG.* dd" "$out"
+check "one that runs is hung" "^! HUNG .*m dd: no step" "$(list_ "[{\"sessionId\":\"${U}9\"},{\"sessionId\":\"${U}1\"}]")"; out=$(list_ "[{\"sessionId\":\"x\"}]"); check "a list without the lead proves nothing" "^! HUNG .*m dd" "$out"; check "nor does no answer" "^! HUNG .*m dd" "$(list_ "no json")"; rm "$I/cfg/projects/"*-dd/*.jsonl
 for w in o1 o2 o3; do tree $w; row $w m 30 tool_use; done; out=$(by_default); check "three at once are an outage, in one line" "^! HUNG 3 at once .*o1.*: an outage" "$out"; nocheck "not one line each" "m o1: " "$out"
 }
 
@@ -187,6 +205,8 @@ check "two workers in one file are named, one of them not committed yet" "^! OVE
 mkdir "$T/bin"; printf '#!/bin/sh\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$T/calls" "$(command -v git)" > "$T/bin/git"; chmod +x "$T/bin/git"; PATH="$T/bin:$PATH" listen_ 99 0 >/dev/null
 nocheck "a second wake asks nothing about the same commits" "merge-base|log -z|diff -z" "$(cat "$T/calls")"; check "but looks at every worktree" "ov2 status" "$(cat "$T/calls")"
 echo 3 > "$I/ov3/same.py"; git -C "$I/ov3" add .; ci ov3; check "a commit after that is seen" "^! OVERLAP same\.py: ov1 \+ ov2 \+ ov3: " "$(listen_ 99 0)"
+for w in ov1 ov2 ov3; do echo one > "$I/$w/same.py"; done; for w in ov2 ov3; do git -C "$I/$w" rm -qf --cached same.py 2>/dev/null; rm "$I/$w/same.py"; ci $w; done; listen_ 99 0 >/dev/null; echo 4 > "$I/ov2/same.py"
+check "a file shared, settled and shared again is told again" "^! OVERLAP same\.py: ov1 \+ ov2: " "$(listen_ 99 0)"
 }
 
 merged() { crew
@@ -230,6 +250,9 @@ asked() { python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool
 echo S1 > "$I/repo/.lead/.listen_owner"
 for c in "git worktree remove --force $I/ov1" "cd $I/ov1 && git worktree remove -f ." "git remote add x https://x.y/z" "git push --all origin" "A=1 git -C $I/ov1 push --mirror" "git push https://x.y/z main"; do check "refused while a crew runs: $c" "^exit 2$" "$(asked "$c")"; done
 for c in "git worktree remove $I/ov1" "cd $T/elsewhere && git remote add origin ../y" "git push -u origin feature/a" "echo 'git push --all'" "git commit -m 'remote: git push --all'" "git push 'unclosed" "ls"; do check "let through: $c" "^exit 0$" "$(asked "$c")"; done
+for c in $'# send it\ngit push --all origin' $'git push \\\n --all origin' $'cat > n <<EOF\nx\nEOF\ngit push --all'; do check "refused behind a comment, a line break, a text: ${c//$'\n'/ / }" "^exit 2$" "$(asked "$c")"; done
+for c in 'cd "$T" && git init -q . && git remote add origin https://x.y/z' 'git -C "$T/r" remote add origin ../y' $'cat > notes.md <<\'EOF\'\ngit push --all origin\nEOF'; do check "let through, a place nobody knows or a text: ${c//$'\n'/ / }" "^exit 0$" "$(asked "$c")"; done
+touch -t 202601010000 "$I/repo/.lead/.listen_owner"; check "a lead gone without off refuses nothing" "^exit 0$" "$(asked "git push --all origin")"; own 99 0 >/dev/null; check "one that listens again does" "^exit 2$" "$(asked "git push --all origin")"
 rm "$I/repo/.lead/.listen_owner"; check "without a crew everything passes" "^exit 0$" "$(asked "git push --all origin")"
 }
 

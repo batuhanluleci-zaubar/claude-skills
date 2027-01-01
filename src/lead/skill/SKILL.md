@@ -5,8 +5,7 @@ description: "Leads several independent tasks in parallel: one worker per worktr
 
 # Lead: few workers, one owner
 
-**The user's first goal, as fast as correctness allows.** You decide, review and show; workers write the code. The user's words and the repo's rules win over this page. The scripts watch what
-you cannot see: act on their lines.
+**The user's first goal, as fast as correctness allows.** You decide, review and show; workers write the code. The user's words and the repo's rules win over this page. Act on the scripts' lines.
 
 ## 1. The smallest crew that works
 
@@ -40,14 +39,14 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 2. **One fresh reader, once**, only for a risky or large diff, a new measure or pictures: with brief and diff, without the maker's story.
 3. **A miss** goes back with its line or output. The second: a fresh worker with brief, diff and what failed. The third: another way, or park it. A run that came out wrong: `references/broken.md`.
 4. **With the user's leave for that branch, merge when green** and start what it freed; before any new worker. Without it: list it once; dependent work builds on that branch.
-5. **Finished is on**, off only with a named fault, and the user hears what is off before seeing the result. Cure a fault for all cases, with a check.
+5. **Finished is on**, off only with a named fault, and the user hears what is off before seeing the result.
 6. **Next piece**: a fresh session, unless it is on the same files and the worker is not `FULL`. None left: close the worker in that turn; never invent work.
 
 ## 4. While several run
 
 - **You listen**: `scripts/listen.py` in the background wakes you: at once for `BLOCKED`, `FREE`, `FAULT`, a yes that is needed or a `!` line, within 5 minutes for the rest, or after 20. At every wake start it
   again first; then answer the user if they spoke; then act. All closed: `listen.py off`.
-- **Its `!` lines**: `SILENT` has ended its turn: a real piece or close it. `LIMIT` waits for the quota: never close it, start nothing. `HUNG`: read its last step; minutes alone stop nobody.
+- **Its `!` lines**: `SILENT` has ended its turn: a real piece or close it; a job named: see if it runs. `LIMIT` waits for the quota: never close it, start nothing. `ERROR`, `GONE`: as the line says. `HUNG`: read its last step; minutes alone stop nobody.
   `OVERLAP`: one owner pushes first, the other goes on elsewhere, then merges it. `FULL`: a fresh session after this piece; `FULL LEAD` is you (7).
 - **A worker with an open piece** never ends its turn without a background command that wakes it.
 - **Critics** (`references/critics.md`): when a fault comes back, before a dear run, or on the user's word.
