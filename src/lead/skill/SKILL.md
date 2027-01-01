@@ -26,9 +26,9 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 
 1. `.lead/START-HERE.md` in the main checkout is where the last lead stopped. Check a line's source (git, process, log) before you act on it.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), with more machines `references/machines.md`. `scripts/preflight.sh --page`
-   also writes an empty state page if there is none.
+   also writes an empty state page and the workers' preface.
 3. The user's goals into `START-HERE.md` in THEIR order, each a line `- [ ] <their words> | <what proves it>`. A later goal starts only when the first has all the workers it can use, and never takes a machine from it.
-4. Copy the block of `references/brief-template.md` for each piece and fill every line, every rule it must keep too. No check command: write that first. A product the
+4. For each piece only the block of `references/brief-template.md`, every line filled, its rules too. No check command: write that first. A product the
    user will open: `references/order.md`.
 5. Start ready pieces in one turn (`references/surfaces.md`), model and effort in every call. The user's or the repo's model rule wins; else reading haiku/low, documents sonnet/low, code with a
    check command opus/low, coupled or design work opus/medium.

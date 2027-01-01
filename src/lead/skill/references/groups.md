@@ -5,7 +5,7 @@
 | Command | What it does |
 | --- | --- |
 | `put NAME "<true now, with its number> \| <next step> \| needs: nothing / yes to X"` | the report, at most 250 characters; prints changed rules and NAME's unread lines |
-| `to NAME ME "<line>"` | to a colleague, or your answer to a worker: it reads it at its next tool call (a hook), at the latest at its next `put` or turn's end |
+| `to NAME ME "<line>"` | to a colleague, or your answer to a worker: it reads it at its next tool call (a hook), else at its next `put`; to `LEAD`: a question wakes the lead |
 | `news "<rule, and its file>"` | a rule for everybody, once, never a message to each |
 | `add GROUP "<piece> \| <mark>"` / `next GROUP NAME "<what is finished>"` | the list of free pieces: closes the piece NAME took last and takes the next in one step. A fresh session under the same NAME first calls `next GROUP NAME "<what the old one finished>"` |
 | `wait NAME` | only for something reserved or a fact a colleague holds, and only with no other piece: the answer, or after 15 minutes "do your default" |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The lead is the session that last ran listen.py (.lead/.listen_owner), until `listen.py off`.
-Its Stop: the turn does not end while a worker is open and nobody listens, nor while a goal of START-HERE.md is open (`- [ ]`) and nobody works.
+Its Stop: the turn does not end while a worker is open and nobody listens, nor, once, while a goal of START-HERE.md is open (`- [ ]`) and nobody works.
 Its SessionStart `compact`: START-HERE.md comes back word for word.
 A worker's Stop: lines of the box it has not read are handed over before the turn ends; what it waits for goes into .lead/states/<session>.json for listen.py.
 A worker's Notification: a permission card is noted there. One reminder per turn, silent on any error."""
@@ -8,20 +8,30 @@ import json, os, subprocess, sys, time
 from pathlib import Path
 
 
-def worker(d, lead):
-    from idle import git, inbox
-    name = inbox(lead) / f".name_{os.path.basename(git('rev-parse', '--show-toplevel').strip())}"
+def registered():
+    """(box, name, session) as the worker's last `box.sh put` noted them in the git folder of its worktree; None elsewhere."""
+    from idle import git
+    try:
+        return (Path(git("rev-parse", "--path-format=absolute", "--git-dir").strip()) / "lead-box").read_text().split("\n")[:3]
+    except OSError:
+        return None
+
+
+def worker(d, lead, mine):
+    from idle import git
+    if not os.path.isfile(os.path.join(git("rev-parse", "--show-toplevel").strip(), ".git")) or mine and mine[2] not in ("", d["session_id"]):
+        return ""      # the user's own session: in the main checkout, or a guest in a worker's worktree
     state = {"at": time.time()}
     if d["hook_event_name"] == "Notification":
         state["card"] = str(d.get("message") or "a permission")[:120]
     elif d["hook_event_name"] == "Stop":
-        if name.exists() and not d.get("stop_hook_active"):
+        if mine and not d.get("stop_hook_active"):
             box = Path(os.environ["CLAUDE_PLUGIN_ROOT"]) / "skills/lead/scripts/box.sh"
-            unread = subprocess.run(["bash", str(box), "mine", name.read_text().strip()], capture_output=True, encoding="utf8", errors="replace").stdout
+            unread = subprocess.run(["bash", str(box), "mine", mine[1]], env={**os.environ, "LEAD_BOX": mine[0], "LEAD_HOOK": "1"}, capture_output=True, encoding="utf8", errors="replace").stdout
             if unread:
                 return "Lines from the box came before you ended (the lead or a colleague, never the user's yes):\n" + unread
         if "background_tasks" in d or "session_crons" in d:
-            state["waits"] = "job" if d.get("background_tasks") else "timer" if d.get("session_crons") else ""
+            state["waits"] = "timer" if d.get("session_crons") else "job" if d.get("background_tasks") else ""
     else:
         return ""
     (lead / "states").mkdir(exist_ok=True)
@@ -40,8 +50,11 @@ def main():
     os.environ["CLAUDE_CODE_SESSION_ID"] = d["session_id"]
     place = projects().parent / "lead-dir" / d["session_id"]   # written by listen.py when LEAD_DIR was given to its command
     lead = Path(place.read_text() if place.exists() else os.environ.get("LEAD_DIR") or Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent / ".lead")
+    mine = registered()
+    if mine and not place.exists():
+        lead = Path(mine[0]).parent
     if (lead / ".listen_owner").read_text().strip() != d["session_id"]:
-        return worker(d, lead)
+        return worker(d, lead, mine)
     if d["hook_event_name"] == "SessionStart":
         page = lead / "START-HERE.md"
         text = page.read_text() if page.exists() else "(it is missing: write it now)"
@@ -60,9 +73,12 @@ def main():
             return ""
     if live:
         return f"Nobody listens and {len(live)} worker(s) are open ({', '.join(live[:6])}): start listen.py in the background now; all closed: listen.py off"
-    if left := [] if d.get("background_tasks") or d.get("session_crons") else goals(lead):
+    held = lead / ".goals_held"
+    left = [] if d.get("background_tasks") or d.get("session_crons") else goals(lead)
+    if left and not (held.exists() and held.read_text() == "\n".join(left)):      # once, until a listener ran again: the user may be talking of something else
+        held.write_text("\n".join(left))
         return (f"Nobody works and {len(left)} goal(s) of START-HERE.md are open ({'; '.join(g[:120] for g in left[:4])}): start the next piece of the first one now. "
-                "Proven: `- [x]` with its proof. It waits for the user: `- [!]` with what for")
+                "Proven: `- [x]` with its proof. It waits for the user: `- [!]` with what for. The user stopped it: `- [-]`; their word counts, not this line")
     return ""
 
 

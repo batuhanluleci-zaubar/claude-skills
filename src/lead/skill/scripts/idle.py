@@ -25,11 +25,15 @@ def inbox(lead):
 
 
 def goals(lead):
-    """The goals of START-HERE.md still open: its lines `- [ ] <goal> | <proof>`. `- [x]` is proven, `- [!]` waits for what the line names."""
+    """The goals of START-HERE.md still open: lines `- [ ] <goal> | <proof>` under the heading that names goals (without one: on the whole page).
+    `- [x]` is proven, `- [!]` waits for what the line names, `- [-]` the user stopped."""
     try:
-        return re.findall(r"^\s*[-*] \[ \] *(\S.*)", (lead / "START-HERE.md").read_text(encoding="utf8", errors="replace"), re.M)
+        page = (lead / "START-HERE.md").read_text(encoding="utf8", errors="replace")
     except OSError:
         return []
+    parts = re.split(r"^(#+ .*)$", re.sub(r"^```.*?^```", "", page, flags=re.M | re.S), flags=re.M)
+    named = [text for head, text in zip(parts[1::2], parts[2::2]) if re.search(r"\bgoals?\b", head, re.I)]
+    return re.findall(r"^\s*(?:[-*+]|\d+\.)\s+\[ \] *(\S.*)", "\n".join(named or parts), re.M)
 
 
 def projects():

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints what a lead must know before starting a wave: git state, worktrees, branches, disk, cores, memory, API budget.
-# --page writes an empty state page, .lead/START-HERE.md, if there is none.
+# --page writes, if there is none, an empty state page, .lead/START-HERE.md, and the workers' preface, .lead/PREFACE.md, with the paths of this machine.
 # --hosts h1,h2 (or LEAD_HOSTS) adds load, cores, memory and free disk of each SSH host, read in one call per host.
 set -uo pipefail
 
@@ -35,6 +35,17 @@ if [[ -n "$page" && ! -e "$state" ]] && mkdir -p "$(dirname "$state")"; then
   for h in "The user's goals, in their order, each: - [ ] their words | what proves it" "First deed of the next lead" "Workers: name, session, model, branch, base, piece, next" "What one piece makes and another uses: maker, user, exact form" \
     "What runs where: log, since when" "Limits" "Standing orders, word for word" "Decided for the user, with its evidence" "Off, and why"; do printf '\n## %s\nnone\n' "$h" >> "$state"; done
   echo "written: $state"
+fi
+preface="$(dirname "$state")/PREFACE.md"; skill="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -n "$page" && ! -e "$preface" ]]; then
+  { [[ -n "$(git -C "$main_checkout" remote)" ]] || echo "This repository has no remote: leave out every fetch and push; \"pushed\" means committed."
+    SKILL="$skill" REPO="$main_checkout" awk '/^```text/ { on = 1; next } /^```/ && on { exit } on {
+      n = split("box.sh claim.sh order.py", tool, " "); for (i = 1; i <= n; i++) put("<" tool[i] " path>", ENVIRON["SKILL"] "/scripts/" tool[i])
+      put("<path>", ENVIRON["REPO"]); put("<repo>", ENVIRON["REPO"]); print }
+      function put(a, b,   at, done) { done = ""; while (at = index($0, a)) { done = done substr($0, 1, at - 1) b; $0 = substr($0, at + length(a)) } $0 = done $0 }' "$skill/references/brief-template.md"
+  } > "$preface"; echo "written: $preface"
+elif [[ -n "$page" ]] && ! grep -qF "$skill/scripts/box.sh" "$preface"; then      # the plugin was updated: its folder has another name now
+  S="$skill" python3 -c 'import os, re, sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(re.sub(r"[^\s`]*/scripts/(box\.sh|claim\.sh|order\.py)", lambda m: os.environ["S"] + "/scripts/" + m[1], s))' "$preface"
 fi
 # our own folder is no uncommitted change: a merge waits for a clean checkout. In this clone only, never in a commit
 if [[ -n "$page" && -z "${LEAD_DIR:-}" ]] && ! git -C "$main_checkout" check-ignore -q .lead/x && [[ -z "$(git -C "$main_checkout" ls-files .lead | head -1)" ]]; then
