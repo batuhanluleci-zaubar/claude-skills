@@ -11,7 +11,7 @@ try:
         sys.exit(0)
     os.chdir(d["cwd"])
     sys.path.insert(0, str(Path(os.environ["CLAUDE_PLUGIN_ROOT"]) / "skills/lead/scripts"))
-    from idle import WINDOW_MIN, git, last_step, log_folder, projects, workers
+    from idle import WINDOW_MIN, git, last_step, log_folder, projects, reported, workers
     os.environ["CLAUDE_CODE_SESSION_ID"] = d["session_id"]
     place = projects().parent / "lead-dir" / d["session_id"]   # written by listen.py when LEAD_DIR was given to its command
     lead = Path(place.read_text() if place.exists() else os.environ.get("LEAD_DIR") or Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent / ".lead")
@@ -27,7 +27,7 @@ try:
     if d.get("stop_hook_active") or any("listen.py" in t.get("command", "") for t in d.get("background_tasks", [])):
         sys.exit(0)
     now = time.time()
-    live = [n for t, n in workers(lead) if now - last_step(log_folder(t), now) < WINDOW_MIN * 60]
+    live = [n for t, n in workers(lead) if now - last_step(log_folder(t), now) < WINDOW_MIN * 60 and not reported(log_folder(t))]
     with open(lead / ".listen_lock", "a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

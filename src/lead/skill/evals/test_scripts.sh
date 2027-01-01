@@ -259,6 +259,14 @@ touch -t 202601010000 "$I/repo/.lead/.listen_owner"; check "a lead gone without 
 rm "$I/repo/.lead/.listen_owner"; check "without a crew everything passes" "^exit 0$" "$(asked "git push --all origin")"
 }
 
+# 1 January 2027, seen live: three workers that were subagents of the lead, and the listener saw none
+subs() { crew; A=agent-0a1b2c; tree $A; D="$I/cfg/projects/-lead/S1/subagents"; mkdir -p "$D"; row_() { python3 -c 'import json,sys,time; s=time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time()-60*int(sys.argv[1]))); print(json.dumps({"type":"assistant","timestamp":s,"message":{"stop_reason":sys.argv[2]}}, separators=(",", ":")))' "$1" "$2" > "$D/$A.jsonl"; }
+row_ 50 tool_use; check "a subagent in its own worktree is seen when it hangs" "^! HUNG (49|50|51)m $A" "$(listen_ 16 0)"
+row_ 30 end_turn; check "and when it ended and the lead was not told" "^! SILENT (29|30|31)m $A" "$(listen_ 16 0)"
+echo '{"finished":true}' > "$D/$A.meta.json"; rm "$I/repo/.lead/.listen_told.json"; nocheck "not once the app has reported it" "$A" "$(listen_ 16 0)"
+(cd "$I/$A" && env -u LEAD_DIR -u LEAD_BOX bash "$B" next G HEM "DONE hem" >/dev/null); check "next notes the worker's worktree" "^HEM$" "$(cat "$I/repo/.lead/inbox/.name_$A")"; [[ -e "$I/repo/.lead/inbox/.name_repo" ]] && bad "next makes the main checkout a worker" || ok "next leaves the main checkout alone"
+}
+
 gate() { crew; Y="$S/gate.py"; cd "$I/repo" || return; local was; was=$(git rev-parse HEAD)
 pick() { git switch -q -c "$1" "$was"; echo "$3" > "$2"; git add -- "$2"; ci repo; git switch -q -; }
 pick ga a.txt one; pick gb b.txt two; pick gc a.txt three; g_() { env -u LEAD_DIR python3 "$Y" "$@" 2>&1; echo "exit $?"; }
@@ -300,5 +308,5 @@ gone=; for f in $(grep -ohE '`(references/|scripts/)?[a-z_-]+\.(md|py|sh)[ `]' "
 
 order() { local out; out=$(bash "$here/evals/test_order.sh" 2>&1); local rc=$?; grep -A4 '^FAIL' <<<"$out"; [[ $rc == 0 ]] && ok "test_order.sh: $(grep -E '^[0-9]+ checks' <<<"$out")" || bad "test_order.sh: $(tail -1 <<<"$out")"; }
 
-for p in lines locks lists still listens wakes silent hangs outage overlap merged hook guarded gate drift loads order; do part $p; done
+for p in lines locks lists still listens wakes silent hangs outage overlap merged hook guarded subs gate drift loads order; do part $p; done
 finish "all script tests passed"

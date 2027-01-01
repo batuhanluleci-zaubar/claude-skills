@@ -13,11 +13,11 @@
   listen.py [QUIET] [DEADLINE] [HEAD ...]     with groups: only the heads' lines wake it. Minutes, default 16 and 20: a worker's own waking command comes within 15.
                                    Start it again FIRST at every wake, then act. A second one ends at once.
 
-The lines it prints count as read; when nobody took the output (a closed pipe), the next start tells them. Each silence is told once, until that worker works again. Workers, .lead/ and idle-ignore: as in idle.py.
+A worker that is a subagent is seen as well; its end the app tells by itself. The lines it prints count as read; when nobody took the output (a closed pipe), the next start tells them. Each silence is told once, until that worker works again. Workers, .lead/ and idle-ignore: as in idle.py.
 """
 import fcntl, json, os, re, subprocess, sys, time
 from pathlib import Path
-from idle import FULL, WINDOW_MIN, by_state, context, git, inbox, last_step, log_folder, projects, session_log, tokens, workers
+from idle import FULL, WINDOW_MIN, by_state, context, git, inbox, last_step, log_folder, projects, reported, session_log, tokens, workers
 
 HUNG = float(os.environ.get("LISTEN_HUNG", "20"))
 BOX = Path(__file__).with_name("box.sh")
@@ -162,6 +162,8 @@ def silent(lead, quiet, told):
         if not step or age > WINDOW_MIN or told.get(tree) == step:
             continue
         how = ended(folder)
+        if how and reported(folder):
+            continue
         if how.startswith("limit"):
             out.append(f"! LIMIT {name}: {how[7:] or 'the usage limit'}: it is no idle worker: do not close it; set a timer at its reset now, nothing else wakes it; until then only the first goal, or another model if only this one is used up")
         elif how.startswith("error"):

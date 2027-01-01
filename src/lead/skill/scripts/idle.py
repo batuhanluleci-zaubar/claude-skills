@@ -5,10 +5,11 @@
 
 `! FULL`: its last call read LEAD_FULL tokens (150000) more than its first one: a loaded setup alone can start at 100000; `! MANY`: a third of six or more stand still, the crew is too large.
 Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers.
-A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: the
+A worker's last step is the newest transcript of its worktree, its subagents' included; a worker that is itself a subagent (worktree agent-<id>) has
+its transcript with the session that started it. Closed sessions: the
 worktree's whole name, or a pattern (hair*), per line in .lead/idle-ignore, # starts a remark. Over 12 hours old counts as closed. Read only.
 """
-import calendar, fnmatch, os, re, subprocess, sys, time
+import calendar, fnmatch, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 WINDOW_MIN = 720
@@ -28,7 +29,27 @@ def projects():
 
 
 def log_folder(tree):
-    return projects() / re.sub(r"[^A-Za-z0-9]", "-", tree)
+    """Where the transcripts of this worktree lie; for a subagent in a worktree of its own its one transcript, a file."""
+    folder, name = projects() / re.sub(r"[^A-Za-z0-9]", "-", tree), os.path.basename(tree)
+    return folder if folder.exists() or not re.fullmatch(r"agent-[0-9a-f]+", name) else Path(subagents().get(name, folder))
+
+
+def subagents():
+    """{agent-<id>: transcript}, looked up again after a minute: thousands of files, 0.2 s."""
+    if time.time() - subagents.at > 60:
+        subagents.at, subagents.all = time.time(), {p.stem: str(p) for p in projects().glob("*/*/subagents/agent-*.jsonl")}
+    return subagents.all
+
+
+subagents.at = 0
+
+
+def reported(log):
+    """A subagent that has ended: the app told the lead itself."""
+    try:
+        return bool(json.loads(Path(log).with_suffix(".meta.json").read_text()).get("finished"))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
 
 
 def workers(lead):
@@ -76,6 +97,8 @@ def stamp(path):
 
 def session_log(folder):
     """The transcript with the newest step; the file's own time decides only between equals."""
+    if os.path.isfile(folder):
+        return str(folder)
     logs = [os.path.join(folder, n) for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.endswith(".jsonl")]
     best = (0, 0, None)
     for changed, path in sorted(((os.path.getmtime(p), p) for p in logs), reverse=True):
@@ -87,7 +110,7 @@ def session_log(folder):
 
 def last_step(folder, now):
     """Seconds since 1970 of the newest step. The file's own time is not enough: an app restart touches every transcript."""
-    newest = 0
+    newest = stamp(str(folder)) if os.path.isfile(folder) else 0
     for base, _, names in os.walk(folder):
         for n in names:
             path = os.path.join(base, n)
@@ -138,7 +161,7 @@ def main():
         size, grown = context(folder)
         if grown > FULL:
             full.append((size, name))
-        if age >= limit:
+        if age >= limit and not reported(folder):
             still.append((age, name))
     for age, name in sorted(still, reverse=True):
         print(f"! IDLE {age}m {name}: a real piece, or close it (first its live jobs and `git status`)")

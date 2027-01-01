@@ -32,7 +32,7 @@ Each fault goes back once, with its line, or is parked with its reason. Its chec
 Only with the user's permission (profile, `CLAUDE.md`, memory, chat yes); else list once what is ready.
 
 1. The main checkout is clean and has no `MERGE_HEAD`. Another's state there: wait or merge in an integration worktree; never commit, abort or reset it.
-2. `git pull --ff-only`. The branch is behind: its worker merges the default branch in, tests, pushes.
+2. `git pull --ff-only` if there is a remote. The branch is behind: its worker merges the default branch in, tests, pushes.
 3. `git merge --no-ff <branch>`. A conflict: `--abort` at once, the worker resolves it.
 4. Push if allowed; write the merge into the worker table; start what it freed.
 5. Where a device exists, the default branch moves only on a build of the whole tree that ran on it.

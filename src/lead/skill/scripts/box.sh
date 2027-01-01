@@ -6,7 +6,7 @@
 #   box.sh peek ...                 the same, nothing is marked read
 #   box.sh put NAME "<line>"        write a line, the time in front (refused over 250 characters: details go in a document);
 #                                   the same line goes into the diary <box>/../diary.md, and the rules changed since NAME's last line are printed
-#                                   "until=HH:MM" in it: the worker waits for a job until then, listen.py does not call it silent
+#                                   it begins with START, DONE, BLOCKED, FREE or FAULT. "until=HH:MM" in it: the worker waits for a job until then, listen.py does not call it silent
 #   box.sh news "<rule, one line>"  a rule for everybody changed: each worker sees it at its next put, nobody sends a message
 #   box.sh to NAME ME "<line>"      a line for a colleague (or the lead's answer): NAME reads it at its next put
 #   box.sh mine NAME                NAME's unread lines, for a turn in which it writes none
@@ -70,8 +70,8 @@ if [[ "${1:-}" == add || "${1:-}" == next ]]; then
   done
   rm -rf "$lock"
   if [[ -n "$got" ]]; then echo "yours: $got"
-  else echo "no free piece: take the step your last result asks for, if it serves a goal that may run now (box.sh add $group, then next); else box.sh put $me \"FREE\" and stop: never invent work"; fi
-  [[ -n "${4:-}" ]] && { LEAD_BOX="$PWD" "$self" put "$me" "$4"; exit $?; }
+  else echo "no free piece: box.sh put $me \"FREE\" and stop; never invent work. Only a step your last result itself asks for, on a goal that may run now, goes on: box.sh add $group, then next"; fi
+  [[ -n "${4:-}" ]] && { b="$PWD"; cd "${top:-/}" && LEAD_BOX="$b" bash "$self" put "$me" "$4"; exit $?; }      # from its own worktree: put notes whose it is
   mine "$me"; exit 0
 fi
 if [[ "${1:-}" == put ]]; then

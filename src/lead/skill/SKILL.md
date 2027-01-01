@@ -79,4 +79,4 @@ Write it before compaction, at a piece's end, before another account goes on (`r
 ## Changing this skill
 
 A rule comes in only when agents failed without it in real runs and no more with it; a script's line or a hook comes before prose. Plain judgement stays out: small finished branches are reviewed as well
-without this page (`evals/replay.py`, 2027-01). `bash evals/test_scripts.sh` passes; a fresh reader answers `evals/scenarios.md`.
+without this page (`evals/replay.py`, 2027-01). In the source repository `bash evals/test_scripts.sh` passes; a fresh reader answers `evals/scenarios.md`.

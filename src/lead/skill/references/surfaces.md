@@ -16,7 +16,7 @@
 
 ## Tools that can open a card
 
-A card holds the turn until clicked; no timer or message gets in (2026-12-25: 3 h 27 min at a `set_session_model`). So only in a turn the user began:
+A card holds the turn until clicked; no timer or message gets in (once 3 h 27 min). So only in a turn the user began:
 `set_session_fast_mode`, `AskUserQuestion`, `request_access`, `request_directory`, `change_directory`,
 `archive_session`, `clear_session`, `delete_session`, `stop_session` of a session not yours, `start_session` as `offer`, `set_setting`, `set_remote_control`,
 `set_session_connector_enabled`, `set_auto_merge`, `clean_up_worktrees`, `move_to_cloud`, `request_keep_awake`, `request_full_control`, `delete_artifact`. Else write it on the list for the user.

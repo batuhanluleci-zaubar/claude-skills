@@ -3,7 +3,7 @@
 One file per batch, `<briefs dir>/TASKS-<YYYY-MM-DD>.md`, committed before workers start. A worker needs its block and the preface, never this
 chat. Point to files; no secrets or personal data. Outcome, not steps; name known traps.
 
-## Preface, first in every brief
+## Preface, first in every brief (no remote: without fetch and push)
 
 ```text
 Repo: <path>. Read CLAUDE.md, then the document that owns your topic. Load first: <skill from the profile's skill map>. Lead: <its ListAgents name>.
@@ -25,7 +25,7 @@ Heavy jobs: <the project's launcher or queue>; without room for what they write,
 your own background command ending on done line, fault or deadline: nothing else wakes you.
 
 Do dependent steps yourself; subagents for bulk reading and noisy output. Long output into a file, read the lines needed; several commands per call.
-Events: the minute it happens, `<box.sh path> put <NAME> "DONE|BLOCKED|FREE|FAULT <true now, with its number> | <next step> | needs: nothing / yes to X"`, at
+Events: the minute it happens, `<box.sh path> put <NAME> "START|DONE|BLOCKED|FREE|FAULT <true now, with its number> | <next step> | needs: nothing / yes to X"`, at
 most 250 characters. Then go on. While a piece is open no turn ends without a background
 command that wakes you within 15 minutes, or (a subagent always) at the end of the one job you wait for: then `put` it with `until=HH:MM`.
 What neither brief nor repo settles: `put` it before the first edit with your default and its cost if wrong, go on with that, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
