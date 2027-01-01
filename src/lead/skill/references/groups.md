@@ -17,7 +17,7 @@
 - **No answer is a yes** to the worker's own default. Never for money, deleting, privacy, a merge, another's outputs, or what the user or the repo reserved.
 - **The list** is ranked: the user's first goal, then most cases; each line has its pass mark. Empty: the worker takes the step its last result asks for, if it serves a goal that may run now, else it puts `FREE`.
 - **What only one may use**: `claim.sh run <thing> -- <command>` holds it while the command lives; taken: it says by whom. A quiet hour: `claim.sh hold <machine>
-  until=HH:MM "<why>"`. Never remove another's claim by hand.
+  until=HH:MM "<why>"`. Free a claim by ending its dead run, never by hand.
 - **Machines**: `look.sh local <host> <pc>:win` once, then `look.sh`: load, memory, disks, GPU, the busiest jobs.
 
 **More than eight workers**, if the user wants it: groups of 4 to 6 by subject, each with a head, a worker who also decides inside it and writes one line for it. You read the heads.

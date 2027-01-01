@@ -15,7 +15,7 @@ Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomou
 ## What stays the user's, also at night
 
 What they or the repo reserved, unless they gave leave for it (chat, `CLAUDE.md`, memory): then yours, reported afterwards. Always: typing a password, a new sign-in, consent words. Else: topping up, new accounts, the default branch, private data going out, deleting an only copy. Such a
-thing waits on ONE list for the morning, with your advice; work goes round it. "All authority is yours" does not lift a limit they named; only naming it does.
+thing waits on ONE list for the morning, both ways with their cost, your advice last; work goes round it. "All authority is yours" does not lift a limit they named; only naming it does.
 
 ## Before they go
 
@@ -24,8 +24,7 @@ Name in one line the commands the night needs that may be refused or open a card
 ## The loop
 
 - **No question to the user, and no tool that opens a card.** Two ways are open: take the one that can be undone, write why, go on. A choice of looks: three blind readers.
-- `listen.py` runs while a worker does; its deadline is the timed wake. End a `/loop` wake before new sessions start.
-- Each wake: does a run stand still? What came back? What is free? Then the next step towards the goal. Nobody idle: end the turn silently.
+- Each wake: the next step towards the goal. Nobody idle: end the turn silently.
 - Something stops: the nearest way round it now, its cure as a piece, a critic on it when the kind is new.
 - The user's language, few words, answer first: a finished result with what is missing in it, what stopped, what was decided and spent.
-- At the hour named: state true in `START-HERE.md`, jobs saved, one short report: finished, not finished, spent, deleted, what waits for them.
+- At the hour named: state true in `START-HERE.md`, jobs saved, one short report: finished (its proof), not finished, not checked, worked round, decided for them, spent, deleted, what waits for them.

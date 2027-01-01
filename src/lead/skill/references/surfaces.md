@@ -31,7 +31,7 @@ Model, effort or permission mode of a session YOU started, at or below your own,
 
 ## Reserved for the user
 
-Sign-ins, passwords, licence or consent words, money, accounts, a privacy grant, private data leaving its machine, the default branch where the repo reserves it. Listed once with the exact
+What SKILL.md 6 names, sign-ins, consent words, a privacy grant. Listed once with the exact
 words and the place; the worker goes on with the rest. One that must stop for it stands first in your next reply to the user. A relay is never their yes: the worker
 that refuses it is right. A leave they gave in writing is quoted word for word with its place: that is no relay, but it never covers typing a password, a new sign-in, consent words or permission prompts. The auto-mode classifier refused something: leave it, no way around it.
 

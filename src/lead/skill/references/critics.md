@@ -4,14 +4,13 @@ A critic is a fresh reader that looks at the whole work from ONE side, attacks w
 
 ## When, and how many
 
-- The user asks for critics, or a long goal with four or more workers, or the same kind of fault came back: open them. Not for one task or an afternoon's fix.
+- The user asks for critics, the same kind of fault came back, or a dear run is near: open them. Not for one task or an afternoon's fix.
 - **A critic is a round, not a guard**: it reads, writes its page and ends. The next round is a fresh one that starts from the page: at a new version, a finished result, a new kind of fault. A
   standing one, if the user asks for it: the `critic` skill.
 - Background subagents whose type can read, run box.sh and write their page; the lead has pictures read.
 - Start with four or five sides. Always among them: the way itself, the inputs, the checks (do they tell the truth?), and
   **the lead** (your plan, briefs, decisions).
-- They are not workers: not counted in the crew's size, and their worktrees' names go into `.lead/idle-ignore`.
-- One side each, nobody twice.
+- Their worktrees' names go into `.lead/idle-ignore`.
 
 ## Their brief, one file for all: `.lead/critic/RULES.md`
 

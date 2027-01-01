@@ -14,6 +14,7 @@
 # Usage: drift.py tasks.json [--repo PATH] [--json]
 # Single branch: drift.py --repo PATH --base SHA --branch NAME --paths src/net docs/net.md
 # CHECK CHANGED names old tests, fixtures and gates a branch edited or deleted: read that diff first; it does not change the exit code.
+# EMPTY = nothing differs from the base: not done, whatever the report says (exit 1 when one branch is asked for).
 # Exit 0 = clean, 1 = drift or overlap found, 2 = input or git error.
 
 import json
@@ -116,12 +117,13 @@ def main(argv):
     except (ValueError, RuntimeError, OSError, IndexError) as error:
         print(f"drift: {error}", file=sys.stderr)
         return 2
-    found = bool(report["outside"] or report["overlaps"] or report["hot_spots"])
+    empty = [i for i, n in report["counts"].items() if not n]
+    found = bool(report["outside"] or report["overlaps"] or report["hot_spots"] or empty and len(report["counts"]) == 1)
     if as_json:
         print(json.dumps(report, indent=2))
     else:
         for task_id, count in report["counts"].items():
-            print(f"{task_id}: {count} files changed")
+            print(f"{task_id}: {count} files changed" if count else f"EMPTY {task_id}: nothing differs from its base: not done")
         for task_id, files in report["checks"].items():
             if files:
                 print(f"CHECK CHANGED {task_id}: " + ", ".join(files[:10]) + ": read that diff first")

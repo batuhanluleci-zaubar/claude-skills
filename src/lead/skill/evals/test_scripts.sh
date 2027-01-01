@@ -144,6 +144,14 @@ own 99 1 & sleep 0.8; own off; sleep 0.5; kill -0 $! 2>/dev/null && { bad "off l
 mkdir -p "$T/nofc"; echo 'raise ImportError("no fcntl")' > "$T/nofc/fcntl.py"; out=$(echo '{}' | PYTHONPATH="$T/nofc" python3 -c 'import sys; sys.path.insert(0, sys.argv[2]); exec(open(sys.argv[1]).read())' "$G" "$T/nofc" 2>&1; echo "exit $?"); check "without fcntl (Windows) the hook is silent" "^exit 0$" "$out"
 J="$(dirname "$G")/hooks.json"; out=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["Stop"][0]["hooks"][0]["command"])' "$J"); CLAUDE_PLUGIN_ROOT="$T/gone" bash -c "$out" </dev/null >/dev/null 2>&1; [[ $? == 0 ]] && ok "a plugin folder that is gone blocks nobody" || bad "a missing hook file blocks every session"
 
+# the crew's guard: no checkout of another is dropped, nothing is sent out whole; it reads the command, it never runs it
+git init -q "$T/elsewhere"; gcmd=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["PreToolUse"][0]["hooks"][0]["command"])' "$(dirname "$G")/hooks.json")
+crew() { python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":sys.argv[2]}}))' "$I/repo" "$1" | env -u LEAD_DIR CLAUDE_PLUGIN_ROOT="$(cd "$(dirname "$G")/.." && pwd)" sh -c "$gcmd" 2>&1; echo "exit $?"; }
+echo S1 > "$I/repo/.lead/.listen_owner"
+for c in "git worktree remove --force $I/ov1" "cd $I/ov1 && git worktree remove -f ." "git remote add x https://x.y/z" "git push --all origin" "A=1 git -C $I/ov1 push --mirror" "git push https://x.y/z main"; do check "refused while a crew runs: $c" "^exit 2$" "$(crew "$c")"; done
+for c in "git worktree remove $I/ov1" "cd $T/elsewhere && git remote add origin ../y" "git push -u origin feature/a" "echo 'git push --all'" "git commit -m 'remote: git push --all'" "git push 'unclosed" "ls"; do check "let through: $c" "^exit 0$" "$(crew "$c")"; done
+rm "$I/repo/.lead/.listen_owner"; check "without a crew everything passes" "^exit 0$" "$(crew "git push --all origin")"
+
 # drift: a file outside the brief, a file two branches change
 D="$T/drift"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
 g init -b main; echo x > "$D/a.py"; g add a.py; g commit -m a; base=$(git -C "$D" rev-parse HEAD)
@@ -155,6 +163,7 @@ one() { python3 "$S/drift.py" --repo "$D" --base "$base" "$@" 2>&1; }
 g switch -c ren "$base"; g mv a.py b.py; g commit -m r; check "a file moved away counts at its old path" "OUTSIDE BRIEF ren: a\.py" "$(one --branch ren --paths b.py)"
 g switch -c uml "$base"; mkdir -p "$D/net"; echo x > "$D/net/grün.py"; g add .; g commit -m u; check "a path with an umlaut is inside its folder" "^clean" "$(one --branch uml --paths net)"
 g switch -c t0 "$base"; mkdir -p "$D/tests"; echo 1 > "$D/tests/test_a.py"; g add .; g commit -m t; tb=$(git -C "$D" rev-parse HEAD); nocheck "a new test is no changed check" "CHECK CHANGED" "$(one --branch t0 --paths tests)"
+g branch nothing; out=$(python3 "$S/drift.py" --repo "$D" --base "$tb" --branch nothing --paths tests 2>&1; echo "exit $?"); check "a branch without a change is not done" "^EMPTY nothing: " "$out"; check "and does not pass" "^exit 1$" "$out"
 g switch -c t1; echo 2 > "$D/tests/test_a.py"; g add .; g commit -m t; check "an old test that was edited is named" "^CHECK CHANGED t1: M tests/test_a\.py" "$(python3 "$S/drift.py" --repo "$D" --base "$tb" --branch t1 --paths tests 2>&1)"
 g switch -c t2 "$tb"; mkdir -p "$D/src"; for f in tests/grün.json src/a.spec.ts src/AppTests.swift walk_gate.py; do echo 1 > "$D/$f"; done; g add .; g commit -m t; tb=$(git -C "$D" rev-parse HEAD); g switch -c t3; for f in tests/grün.json src/a.spec.ts src/AppTests.swift walk_gate.py; do echo 2 > "$D/$f"; done; g commit -am t
 check "non-ASCII names, specs, Swift tests and gates are named too" "M src/AppTests\.swift, M src/a\.spec\.ts, M tests/grün\.json, M walk_gate\.py" "$(python3 "$S/drift.py" --repo "$D" --base "$tb" --branch t3 --paths . 2>&1)"

@@ -17,7 +17,6 @@
 Over Remote Control; the main lead cannot start sessions there.
 
 - **Streams, not tasks**: a backlog of goals with gate, order, slots and merge rule (`brief-template.md`, "A machine with its own lead").
-- **A permission prompt, a privacy grant or consent words** are answered by that machine's user in that session, never by a lead.
 - **Merges** only where the main lead's brief grants it, else "reviewed and gated".
 
 ## Capacity
@@ -35,7 +34,7 @@ Order, cheapest loss first; measure with `df` after each step, not with `du`:
    workers;
 2. scratch folders of sessions with no open file and nothing written for half a day (a git worktree inside one stays until it is clean
    and pushed); worktrees with a clean tree, everything pushed, their session ended and no process using them
-   (`git status --porcelain`, `git rev-list --count origin/<branch>..HEAD`, then `git worktree remove`, `git worktree prune`);
+   (`git status --porcelain --ignored`: look into what it lists, it goes too; `git rev-list --count origin/<branch>..HEAD`, then `git worktree remove`, `git worktree prune`);
 3. outputs of finished runs whose numbers and logs are in the docs: keep JSON, logs and the recipe, leave a `DELETED.txt` that says how
    to make them again;
 4. builds the release store marked pruned; regenerable `out/` the profile names;
@@ -43,8 +42,8 @@ Order, cheapest loss first; measure with `df` after each step, not with `du`:
 
 Traps: `cp -c` copies share their blocks, so deleting one frees nothing; a disk image's free space may be that of the disk
 it lies on; a "duplicate" may hold the few files that exist only there. Never: another lead's or the user's own data, anything under a
-hold, sources, uncommitted or unpushed work, a live job's output, the main checkout's state. In doubt, keep it. If there is not enough
-without those, say which volume, how many GB are missing and whose data fills it.
+hold, sources, uncommitted or unpushed work, a live job's output, the main checkout's state. In doubt, keep it. Short by more: in that same
+turn tell the user the GB missing and whose data, and ask for the one yes.
 
 ## Open programs and RAM
 
