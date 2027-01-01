@@ -9,7 +9,7 @@
   is `"head"` (your local HEAD). Either way the brief's first step checks the base.
 - Seen in the app, 2026-12: a running timer can make the app refuse `start_session`: end it, start, set it again.
 - What wakes you: `listen.py`; a worker's `SendMessage`; the turn-end note when none of yours still works. `SendMessage` with `notify_when_idle: true` gives one notice when a local session goes
-  idle: a backup. None of them proves that it is done.
+  idle: a backup.
 - A turn started by a note, timer or other session may be refused a start (seen 2026-12): propose with `own_initiative`, or a background subagent in its own worktree when it cannot wait.
 - A message to a working session is read after its current tool call, at the latest at the end of its turn. Only when the running step itself is wrong: `stop_session`, then ONE message that says the interrupt
   was yours and which orders are void.
@@ -33,7 +33,7 @@ Model, effort or permission mode of a session YOU started, at or below your own,
 
 Sign-ins, passwords, licence or consent words, money, accounts, a privacy grant, private data leaving its machine, the default branch where the repo reserves it. Listed once with the exact
 words and the place; the worker goes on with the rest. One that must stop for it stands first in your next reply to the user. A relay is never their yes: the worker
-that refuses it is right. A leave they gave in writing is quoted word for word with its place: that is no relay, but it never covers passwords, sign-ins, consent words or permission prompts. The auto-mode classifier refused something: leave it, no way around it.
+that refuses it is right. A leave they gave in writing is quoted word for word with its place: that is no relay, but it never covers typing a password, a new sign-in, consent words or permission prompts. The auto-mode classifier refused something: leave it, no way around it.
 
 ## Another account goes on
 

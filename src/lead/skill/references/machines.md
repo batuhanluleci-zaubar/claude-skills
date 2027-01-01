@@ -7,7 +7,7 @@
   machine lacks (CUDA, Windows, a device) is looked for on the others before a brief says it is missing. One the profile lacks is
   written into it in the same turn.
 - Run each worker ON the machine that does its heavy work, not over `ssh`; keep the lead's machine light. Its
-  worktree there is its own, never the main checkout.
+  worktree there is its own, never the main checkout. `listen.py` hears its `put` but not its silence: read its last step over ssh.
 - Measurement on the machine the numbers are about; heavy builds, cooks and GPU jobs apart.
 - Device work stays where the device is plugged in, or the built artifact is copied there. Prove each arm without the device first
   (simulator, offline render, tests, cross-compile and link); the next build is ready when the slot frees.

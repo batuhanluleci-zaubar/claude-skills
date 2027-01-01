@@ -30,13 +30,11 @@ A critic whose worktree may not write there writes in its own folder and sends t
 ## How you deal with them
 
 - **Listen.** At a round's end read its page's first three findings.
-- **Weigh it, then act in the same turn**: does the proof hold, does it serve the goal, what does it cost? It makes sense: into the plan, and to its owner as an order, with the critic's proof. Two
-  critics found the same by different ways: do it now.
+- **Weigh it, then act in the same turn**: does the proof hold, does it serve the goal, what does it cost? It makes sense: into the plan, and to its owner as an order, with the critic's proof.
 - **Answer in one line under 'Lead' at the foot of the page**; the next round keeps those lines. It says: taken (who does it, for which version), later (when), or no (why, and any cheaper or free way). You were wrong: say so,
   correct the plan, the brief and what the user was told.
 - **You decide.** An adviser's word is not an order and not the user's yes: money, private data, reserved branches and the user's own rules stand over it. Unproven and dear: ask for the cheapest test
   first. Two critics disagree: a measurement decides, not the louder one.
 - **Before a freeze, a long run or a merge** read their open findings on it.
 - **Do not drown in them.** The building version's list closes at a set time; then only what stops a run or is broken goes in, the rest waits for the next one. Findings with no owner go on the list of pieces.
-- A cure is finished when a later round, or its check, says so.
 

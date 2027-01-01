@@ -11,7 +11,7 @@ The base is the commit in the worker table, never `HEAD~1`; after a merge of the
    faults with line and output, and lists what it could not judge. Only faults that break the brief or correctness, no style; none is a good answer. You read its verdict. Small and covered by the check: no second reading.
 4. **Pictures**: a subagent, two unlabelled, asked in both orders, faults as yes or no. The answers differ: no verdict.
 
-Each fault goes back once, with its line, or is parked with its reason. Its check proves a cure, not a new full reading. Misses: SKILL.md 3. Two readers disagree: a measurement decides.
+Each fault goes back once, with its line, or is parked with its reason. Its check proves a cure, not a new full reading. Misses: SKILL.md 3.
 
 ## The gate
 
@@ -25,7 +25,7 @@ Each fault goes back once, with its line, or is parked with its reason. Its chec
 
 - **A passed check opens the switching on**: name who makes it the default, and when. A commit that turns something on goes alone.
 - **Off needs a reason**: a named fault with its file. "Not looked at yet" is a reader to start now, not a reason.
-- Low risk (documents, tests, isolated) goes in on a green gate and is read the same day. Never security, data, reserved branches.
+- Low risk (documents, tests, isolated) goes in on a green gate, unread. Never security, data, reserved branches.
 
 ## Merge
 

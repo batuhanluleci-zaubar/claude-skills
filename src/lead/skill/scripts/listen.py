@@ -68,7 +68,14 @@ def full(lead, told):
         log, size = session_log(folder), context(folder)
         if size > FULL and told.get("full " + tree) != log:
             told["full " + tree] = log
-            out.append(f"! FULL {name} {size // 1000}k: tell it (box.sh to NAME LEAD FULL): at its piece's end it writes its page, a fresh session goes on")
+            inbox = Path(os.environ.get("LEAD_BOX") or lead / "inbox") / f".name_{name}"
+            line = f"! FULL {name} {size // 1000}k: "
+            if inbox.exists():
+                who = inbox.read_text().strip()
+                box("to", who, "LEAD", "FULL: at this piece's end write your page, put FREE and stop; a fresh session goes on")
+                out.append(line + f"{who} reads it at its next put; a fresh session takes its next piece")
+            else:
+                out.append(line + "it has no box name: tell it with one message to stop at its piece's end")
     return out
 
 

@@ -84,7 +84,8 @@ nocheck "a stated wait is no silence" "SILENT .* lazy" "$(listen_ 8 0)"
 put_ LAZY lazy "render came"; check "the next put ends it" "SILENT .* lazy" "$(listen_ 8 0)"
 rm -f "$I/repo/.lead/.listen_told.json"; L1="$I/cfg/projects/$(cd "$I/busy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"
 python3 -c 'import time; print("{\"timestamp\":\"%s.000Z\",\"message\":{\"usage\":{\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":160000}}}" % time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()))' > "$L1/m.jsonl"
-check "a full session is named at a wake" "^! FULL busy 160k" "$(listen_ 99 0)"; nocheck "and once" "FULL" "$(listen_ 99 0)"
+put_ BUSYNAME busy "half"; check "a full session is named at a wake" "^! FULL busy 160k" "$(listen_ 99 0)"; nocheck "and once" "FULL" "$(listen_ 99 0)"
+check "and is told itself, under its box name" "LEAD \| FULL" "$(put_ BUSYNAME busy "next step")"
 
 # the list again: an add beside a taker, a refused report, a piece put on top by hand
 export LEAD_BOX="$T/box2"; L="$T/lists"; for i in $(seq 60); do echo "- [ ] old$i | m"; done > "$L/R.md"

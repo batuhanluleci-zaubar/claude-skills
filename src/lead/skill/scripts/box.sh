@@ -65,7 +65,7 @@ if [[ "${1:-}" == add || "${1:-}" == next ]]; then
   done
   rm -rf "$lock"
   if [[ -n "$got" ]]; then echo "yours: $got"
-  else echo "no free piece: take the step your last result asks for, if it serves the first goal (box.sh add $group, then next); else box.sh put $me \"FREE\" and stop: never invent work"; fi
+  else echo "no free piece: take the step your last result asks for, if it serves a goal that may run now (box.sh add $group, then next); else box.sh put $me \"FREE\" and stop: never invent work"; fi
   [[ -n "${4:-}" ]] && { LEAD_BOX="$PWD" "$self" put "$me" "$4"; exit $?; }
   mine "$me"; exit 0
 fi
@@ -74,7 +74,7 @@ if [[ "${1:-}" == put ]]; then
   printf '%s | %s\n' "$(date +%H:%M)" "$line" >> "$name.md"
   printf '%s %s | %s\n' "$(date '+%m-%d %H:%M')" "$name" "$line" >> ../diary.md
   if [[ -n "$tree" ]]; then                                  # seconds since 1970 of the next HH:MM, at most 12 hours away
-    rm -f ".until_$tree"; [[ "$line" =~ until=([01][0-9]|2[0-3]):([0-5][0-9]) ]] && python3 -c 'import sys,time
+    echo "$name" > ".name_$tree"; rm -f ".until_$tree"; [[ "$line" =~ until=([01][0-9]|2[0-3]):([0-5][0-9]) ]] && python3 -c 'import sys,time
 n=time.time(); t=time.localtime(n); u=time.mktime((t[0],t[1],t[2],int(sys.argv[1]),int(sys.argv[2]),0,0,0,-1)); u+=86400*(u<=n)
 if u-n<=43200: print(u)' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" > ".until_$tree"
   fi

@@ -30,9 +30,9 @@ command that wakes you within 15 minutes, or at the end of the one job you wait 
 A decision you take alone: take your default, say so, write down what it costs if wrong, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
 `SendMessage` only if it cannot wait for the lead's next look. Never end a turn on a question or an announcement. Never ask the user.
 
-At a piece's end: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`. You have a piece left: go on. It says
-`FULL`, or the next one needs other files: `put` "FREE: done, fresh session" and stop. Else `<box.sh path> next <GROUP> <NAME> "<what is finished>"`;
-nothing there: `put` "FREE" and stop. Never invent work.
+At a piece's end: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`. It says `FULL`, or your next
+piece needs other files: `put` "FREE: done, fresh session" and stop. A piece left: go on. Else `<box.sh path> next <GROUP> <NAME> "<what is finished>"`; it has none:
+do what it prints. Never invent work.
 Final report, at most 15 lines: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED; branch and commit; each criterion met or not; the check's result; numbers with
 the file that shows them; what is off and why; ideas that failed, with their number.
 ```

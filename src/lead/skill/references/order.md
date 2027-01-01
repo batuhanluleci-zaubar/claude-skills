@@ -27,13 +27,12 @@ Optional: for a product the user will open, built by two or more. A part nobody 
 
 ## 3. Show
 
-`order.py proof <name>` gives the tester the form: build, how opened (their address, device, sign-in), controls n of m, real data seen, what works, what
+The card's `build:` holds the command that prints the build. `order.py proof <name>` gives the tester the form: build, how opened (their address, device, sign-in), controls n of m, real data seen, what works, what
 does not yet, the three answers, and what a fresh reader (a subagent with the user's words and the address, no brief) will complain about first, five
 things if there are five. What it looks like a `read` subagent says, not you.
 
 `order.py show <name>` is ready only with a full card and a proof of THIS build by the tester. Then send the address with "not yet" and the complaints,
-worst first, at the pace the user's rule sets; cure what can be cured now. Not ready at the promised minute: tell the new one (`show <name> next=HH:MM`). A green gate does not
-replace it: it says it works, not that it is what they asked.
+worst first, at the pace the user's rule sets; cure what can be cured now. Not ready at the promised minute: tell the new one (`show <name> next=HH:MM`).
 
 **The user names a fault**: it is a sample. In that turn: which part should have found it, which OTHER open cards have the same gap; open the work for all of
 them, tell the user which. Then the cause: a part without an owner, a word without a mark, no proof.
@@ -44,7 +43,7 @@ them, tell the user which. Then the cause: a part without an owner, a word witho
 prints the effective ones, commit, kept stages, late checks) and refuses: a switch, a value of the record (`want: HEIGHT=170`, with an `effective:` command that prints HEIGHT from the input) or a commit that is not the wanted one; a stage kept from another
 commit; an input made from another file or from nobody knows what; a start that is not the real one without a reason; a check of the last steps (words of consent, date form,
 names, lists, free disk) that fails now on the real strings. An input-making step records it: `order.py made <output> <source> <commit>`. What the run fell back to it writes at once
-(`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one. A queue
+(`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one. A file named only in a command is not checked: give it an `input:` line. A queue
 script asks `order.py token <run>` before it starts the job. No check of a late step can run dry: `late: none: <why>`, and tell the user the risk.
 
 ## 5. Before you ask the user

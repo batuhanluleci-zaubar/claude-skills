@@ -6,7 +6,6 @@ Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomou
 
 - Every decision about the work: order of pieces inside the user's order of goals, versions, cures, switches, which result is good enough, what is tried next.
 - Every yes about the work, except what stays the user's (below); tests, machines, moving our jobs; stopping one only when its result is already useless.
-- Sessions: workers, critics, assistants, as the work needs them.
 - **Buys the goal needs, from the balance that is already there**, when the user has given that for this work (in chat, `CLAUDE.md` or memory): the price read first, the smallest buy that answers the question, what
   must come out written before it, the sum kept in `START-HERE.md`. The same buy failed: not again with the same words.
 - **Room on the disks**, before a job lacks it and unasked, on every machine: enough for the jobs that wait.
@@ -15,7 +14,7 @@ Holds from the user's word ("stay on the loop", "I go to sleep", "work autonomou
 
 ## What stays the user's, also at night
 
-What they or the repo reserved, unless they gave leave for it (chat, `CLAUDE.md`, memory): then yours, reported afterwards. Else: topping up, passwords, new accounts, the default branch, private data going out, deleting an only copy. Such a
+What they or the repo reserved, unless they gave leave for it (chat, `CLAUDE.md`, memory): then yours, reported afterwards. Always: typing a password, a new sign-in, consent words. Else: topping up, new accounts, the default branch, private data going out, deleting an only copy. Such a
 thing waits on ONE list for the morning, with your advice; work goes round it. "All authority is yours" does not lift a limit they named; only naming it does.
 
 ## Before they go
