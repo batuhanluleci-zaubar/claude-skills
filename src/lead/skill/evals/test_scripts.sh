@@ -273,7 +273,35 @@ pick ga a.txt one; pick gb b.txt two; pick gc a.txt three; g_() { env -u LEAD_DI
 out=$(g_ --check "test -e a.txt && echo ran >> $T/ran" ga); check "a good branch is green, by its commit" "^GREEN, .*ga@$(git rev-parse --short=9 ga)" "$out"; check "with exit 0" "^exit 0$" "$out"
 check "the same files are not checked twice" "same files and check" "$(g_ --check "test -e a.txt && echo ran >> $T/ran" ga)"; check "one run" "^1$" "$(wc -l < "$T/ran" | tr -d ' ')"
 check "green alone, red together" "^RED exit 1" "$(g_ --check "! test -e a.txt || ! test -e b.txt" ga gb)"; check "a clash is named" "^CONFLICT at gc: a.txt" "$(g_ --check true ga gc)"
-check "a branch nobody has" "^gate: no such commit: nix" "$(g_ --check true nix)"; out="$(git rev-parse HEAD) $(git worktree list | grep -c gate-)"; check "no branch moved, no worktree left" "^$was 0$" "$out"; cd "$here"
+check "a branch nobody has" "^gate: no such commit: nix" "$(g_ --check true nix)"; out="$(git rev-parse HEAD) $(git worktree list | grep -c gate-)"; check "no branch moved, no worktree left" "^$was 0$" "$out"
+# a green that is none
+check "a pipe hides no failure" "^RED exit 1" "$(g_ --check "false | tail -5" ga)"; check "no case at all is seen" "^Ran 0 tests" "$(g_ --check "echo Ran 0 tests" ga)"
+for c in "cd $PWD && test ! -e a.txt" "cd '$(pwd -P)' && true" "git -C $I/busy status"; do check "another checkout is not the merged files: $c" "^gate: not checked: .*exit 2" "$(g_ --check "$c" ga | tr '\n' ' ')"; done
+mkdir -p "$I/repo/.venv"; echo 'exit 0' > "$I/repo/.venv/c.sh"; check "a tool that only lies there is used" "^GREEN" "$(g_ --check "sh $PWD/.venv/c.sh" ga)"
+echo 'exit 1' > "$I/repo/.venv/c.sh"; check "a changed script outside is asked again" "^RED" "$(g_ --check "sh $PWD/.venv/c.sh" ga)"
+V=1 g_ --check 'test "$V" = 1' ga >/dev/null; check "another environment too" "^RED" "$(V=2 g_ --check 'test "$V" = 1' ga)"
+g_ --check "test -e '$T/tool'" ga >/dev/null; touch "$T/tool"; check "a red is tried again" "^GREEN" "$(g_ --check "test -e '$T/tool'" ga)"
+pick gs t.sh 'exit 1'; git sparse-checkout set --no-cone none; check "a sparse checkout hides no test" "^RED" "$(g_ --check '[ ! -e t.sh ] || sh t.sh' gs)"; git sparse-checkout disable
+git init -q "$T/sub"; git -C "$T/sub" -c user.name=t -c user.email=t@t commit -q --allow-empty -m s; git switch -q -c gm "$was"; git -c protocol.file.allow=always submodule --quiet add "$T/sub" mod; ci repo; git switch -q -
+check "an empty submodule is named" "^GREEN but EMPTY submodules, not checked: mod" "$(g_ --check true gm)"
+# the repository's own settings and hooks
+nohook() { git -c core.hooksPath=/dev/null -c user.name=t -c user.email=t@t "$@"; }
+printf '#!/bin/sh\necho fired >> "%s"\nexit 1\n' "$T/fired" | tee .git/hooks/post-checkout .git/hooks/prepare-commit-msg > .git/hooks/post-merge; chmod +x .git/hooks/*; git config merge.ff only; git config merge.verifySignatures true
+nohook commit -q --allow-empty -m ahead; rm -f "$T/fired"
+check "merge.ff=only, signatures and hooks are no conflict" "^GREEN" "$(g_ --check 'echo hooks' ga)"; [[ -e "$T/fired" ]] && bad "no hook fires" || ok "no hook fires"; rm .git/hooks/{post-checkout,post-merge,prepare-commit-msg}; git config --unset merge.ff; git config --unset merge.verifySignatures
+pick gx "a ü.txt" 1; pick gy "a ü.txt" 2; check "a clash in a name with a space" "^CONFLICT at gy: a ü.txt \(" "$(g_ --check true gx gy)"
+# nothing stays behind
+left() { echo "$(git worktree list | grep -c gate-) $(pgrep -f "^sleep 7$1" | wc -l | tr -d ' ')"; }; up() { for _ in $(seq 100); do pgrep -f "^sleep 7$1" >/dev/null && break; sleep 0.1; done; }
+g_ --check "sleep 7$$1 & true" ga >/dev/null; check "what the check left running ends" "^0 0$" "$(left "$$1")"
+check "a check that hangs is red" "^RED no end after 0.01 minutes" "$(g_ --minutes 0.01 --check "sleep 7$$2" ga)"; check "and ends" "^0 0$" "$(left "$$2")"
+env -u LEAD_DIR python3 "$Y" --check "sleep 7$$3" ga >/dev/null 2>&1 & up "$$3"; kill -TERM $!; wait $! 2>/dev/null; check "a stopped gate takes tree and check along" "^0 0$" "$(left "$$3")"
+env -u LEAD_DIR python3 "$Y" --check "sleep 7$$4" ga >/dev/null 2>&1 & up "$$4"; kill -KILL $!; wait $! 2>/dev/null; pkill -f "^sleep 7$$4"; g_ --check true ga >/dev/null; check "the next one clears a killed one's tree" "^0 0$" "$(left "$$4")"
+g_ --check "pwd > '$T/where'; mkdir d; touch d/f; chmod 555 d" ga >/dev/null; where=$(cat "$T/where")
+if [[ "$where" == */gate-*/tree && ! -e "$where" ]]; then ok "a read-only folder goes too"; else bad "a read-only folder goes too"; fi
+for i in 1 2; do g_ --check "echo twice >> '$T/twice'; sleep 0.5" ga > "$T/two$i" & done; wait; check "two at once run it once" "^1$" "$(wc -l < "$T/twice" | tr -d ' ')"; check "both are green" "^2$" "$(cat "$T"/two? | grep -c '^GREEN')"
+# the merge follows the gate: the page names the gated commit, and a base that moved
+m=$(sed -n '/^## Merge/,/^## Clean/p' "$here/references/review-merge.md"); check "what is merged is the gated commit" "merge --no-ff <gated sha>" "$m"; check "a pull that brought something: gate again" "pull --ff-only.*gate again" "$m"
+cd "$here"
 }
 
 drift() {

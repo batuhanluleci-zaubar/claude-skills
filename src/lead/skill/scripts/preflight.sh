@@ -36,6 +36,10 @@ if [[ -n "$page" && ! -e "$state" ]] && mkdir -p "$(dirname "$state")"; then
     "What runs where: log, since when" "Limits" "Standing orders, word for word" "Decided for the user, with its evidence" "Off, and why"; do printf '\n## %s\nnone\n' "$h" >> "$state"; done
   echo "written: $state"
 fi
+# our own folder is no uncommitted change: a merge waits for a clean checkout. In this clone only, never in a commit
+if [[ -n "$page" && -z "${LEAD_DIR:-}" ]] && ! git -C "$main_checkout" check-ignore -q .lead/x && [[ -z "$(git -C "$main_checkout" ls-files .lead | head -1)" ]]; then
+  mkdir -p "$common/info" && printf '\n/.lead/\n' >> "$common/info/exclude"
+fi
 if [[ -e "$state" ]]; then
   size="$(wc -c < "$state" | tr -d ' ')"; echo "state page: $state, $size bytes"
   [[ "$size" -gt 8192 ]] && echo "! over 8 KB: a log, not a page. Archive it and write it new, each number once"
