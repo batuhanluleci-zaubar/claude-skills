@@ -121,6 +121,7 @@ nocheck "a silence is told once" "SILENT" "$(listen_ 8 0)"
 (listen_ 99 0.02 >/dev/null) & sleep 0.6; check "a second listener ends at once" "^already listening" "$(listen_ 99 0.02 2>&1)"; wait $!
 nocheck "and is read with it" "HEM" "$(cd "$I/repo" && env -u LEAD_DIR bash "$B" peek)"
 # 1 January 2027: an output nobody takes, a word it does not know, a wait that costs next to nothing
+put_ CLAIM repo "DONE | all green"; check "a DONE names the review page" "^DONE is a claim: /.*/references/review-merge.md" "$(listen_ 99 0)"; nocheck "no DONE, no page" "is a claim" "$(listen_ 99 0)"
 put_ PIPE repo "DONE | piped"; listen_ 99 0 2>/dev/null | true; out=$(listen_ 99 0); check "listen.py | true loses no event" "PIPE: .*DONE \| piped" "$out"; nocheck "and it is told once" "piped" "$(listen_ 99 0)"
 mkdir "$T/slow"; printf '#!/bin/sh\n/bin/bash "$@"\n[ "$2" = peek ] || sleep 9\n' > "$T/slow/bash"; chmod +x "$T/slow/bash"; put_ KILL repo "DONE | before the kill"
 (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX PATH="$T/slow:$PATH" LISTEN_BATCH=0 CLAUDE_CONFIG_DIR="$I/cfg" python3 -c 'import subprocess,sys
@@ -252,6 +253,8 @@ for c in "git worktree remove --force $I/ov1" "cd $I/ov1 && git worktree remove 
 for c in "git worktree remove $I/ov1" "cd $T/elsewhere && git remote add origin ../y" "git push -u origin feature/a" "echo 'git push --all'" "git commit -m 'remote: git push --all'" "git push 'unclosed" "ls"; do check "let through: $c" "^exit 0$" "$(asked "$c")"; done
 for c in $'# send it\ngit push --all origin' $'git push \\\n --all origin' $'cat > n <<EOF\nx\nEOF\ngit push --all'; do check "refused behind a comment, a line break, a text: ${c//$'\n'/ / }" "^exit 2$" "$(asked "$c")"; done
 for c in 'cd "$T" && git init -q . && git remote add origin https://x.y/z' 'git -C "$T/r" remote add origin ../y' $'cat > notes.md <<\'EOF\'\ngit push --all origin\nEOF'; do check "let through, a place nobody knows or a text: ${c//$'\n'/ / }" "^exit 0$" "$(asked "$c")"; done
+agent() { python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_name":"Agent","tool_input":json.loads(sys.argv[2])}))' "$I/repo" "$1" | env -u LEAD_DIR python3 "$(dirname "$G")/crew_guard.py" 2>/dev/null; echo "exit $?"; }
+check "an agent without a model is refused" "^exit 2$" "$(agent '{"prompt":"x"}')"; for a in '{"prompt":"x","model":"opus"}' '{"prompt":"x","subagent_type":"fork"}' '{"prompt":"x","subagent_type":"Explore"}'; do check "let through: $a" "^exit 0$" "$(agent "$a")"; done
 touch -t 202601010000 "$I/repo/.lead/.listen_owner"; check "a lead gone without off refuses nothing" "^exit 0$" "$(asked "git push --all origin")"; own 99 0 >/dev/null; check "one that listens again does" "^exit 2$" "$(asked "git push --all origin")"
 rm "$I/repo/.lead/.listen_owner"; check "without a crew everything passes" "^exit 0$" "$(asked "git push --all origin")"
 }

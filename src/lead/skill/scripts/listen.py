@@ -235,7 +235,7 @@ def overlaps(lead, told):
     known = told.setdefault("shared", {})
     fresh = sorted((f for f in shared if set(shared[f]) - set(known.get(f, ()))), key=lambda f: (-len(shared[f]), f))
     told["shared"] = {f: sorted({*shared[f], *known.get(f, ())}) for f in shared}      # a file no longer shared is forgotten: shared again, it is told again
-    out = [f"! OVERLAP {f}: {' + '.join(shared[f])}: one owner pushes first, the others merge it" for f in fresh[:6]]
+    out = [f"! OVERLAP {f}: {' + '.join(shared[f])}: one owner pushes first, the others go on elsewhere meanwhile, then merge it" for f in fresh[:6]]
     return out + ([f"! OVERLAP and {len(fresh) - 6} more files: " + ", ".join(fresh[6:16])] if len(fresh) > 6 else [])
 
 
@@ -312,6 +312,8 @@ def main():
             if new:      # box.sh marks them read: a listener killed right then leaves them for the next one
                 unsaid.write_text("\n".join(new + quiet_ones + seen + [""]), encoding="utf8")
             out = (box(*heads) if new else []) + quiet_ones
+            if any(re.search(r"\bDONE", l) for l in out):
+                seen.append(f"DONE is a claim: {Path(__file__).resolve().parent.parent / 'references/review-merge.md'} before you merge it")
             unsaid.write_text("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes: which goal in START-HERE.md has not moved?"]) + seen
                                         + ["NOW: start listen.py again in the background, then act on these lines", ""]), encoding="utf8")
             memory.write_text(json.dumps(told))

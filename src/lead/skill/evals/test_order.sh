@@ -133,6 +133,9 @@ rm "$LEAD_DIR/runs/Z.fell"; echo SKIN=1k > sw.txt; check "the end reads the swit
 preflights() { fresh
 mkdir pg; git -C pg init -q -b master; git -C pg -c user.name=t -c user.email=t@t commit -q --allow-empty -m 1; git -C pg switch -qc feat; git -C pg -c user.name=t -c user.email=t@t commit -q --allow-empty -m 2; git -C pg switch -q master
 (cd pg; exec bash "$S/preflight.sh" --hosts >/dev/null 2>&1) & p=$!; sleep 1; kill -9 $p 2>/dev/null && bad "--hosts without a name never ends" || ok "--hosts without a name ends"; wait 2>/dev/null
+(cd pg && env -u LEAD_DIR bash "$S/preflight.sh" >/dev/null); [[ -e pg/.lead ]] && bad "preflight writes unasked" || ok "without --page preflight writes nothing"
+(cd pg && env -u LEAD_DIR bash "$S/preflight.sh" --page >/dev/null); check "--page writes the headings of the state page" "^## Standing orders, word for word" "$(cat pg/.lead/START-HERE.md)"
+echo mine > pg/.lead/START-HERE.md; (cd pg && env -u LEAD_DIR bash "$S/preflight.sh" --page >/dev/null); check "and never over one that is there" "^mine$" "$(cat pg/.lead/START-HERE.md)"; rm -r pg/.lead
 check "a repository on master shows its open branches" "^feat " "$(cd pg && bash "$S/preflight.sh")"
 echo junk > pg/.git/index; check "a state that cannot be read is not clean" "^NOT READABLE" "$(cd pg && bash "$S/preflight.sh")"
 }

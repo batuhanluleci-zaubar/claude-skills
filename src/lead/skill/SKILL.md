@@ -5,7 +5,7 @@ description: "Leads several independent tasks in parallel: one worker per worktr
 
 # Lead: few workers, one owner
 
-**The user's first goal, as fast as correctness allows.** You decide, review and show; workers write the code. The user's words and the repo's rules win over this page. Act on the scripts' lines.
+**The user's first goal, as fast as correctness allows.** You decide, review and show; workers write the code. The user's words and the repo's rules win over this page.
 
 ## 1. The smallest crew that works
 
@@ -25,15 +25,18 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 ## 2. Start
 
 1. `.lead/START-HERE.md` in the main checkout is where the last lead stopped. Before you act on a line of it, check its source (git, process, log): the disk counts.
-2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), and `references/machines.md` if more than one machine. `scripts/preflight.sh`.
+2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), and `references/machines.md` if more than one machine. `scripts/preflight.sh --page`
+   also writes an empty state page if there is none.
 3. The user's goals into `START-HERE.md` in THEIR order. A later goal starts only when the first has all the workers it can use, and never takes a machine from it.
-4. A brief for each piece (`references/brief-template.md`): outcome, every rule it must keep, base commit, the command that proves it. No check command: write that first. A product the
+4. Copy the block of `references/brief-template.md` for each piece and fill every line, every rule it must keep too. No check command: write that first. A product the
    user will open: `references/order.md`.
 5. Start ready pieces in one turn (`references/surfaces.md`), model and effort in every call. The user's or the repo's model rule wins; else reading haiku/low, documents sonnet/low, code with a
    check command opus/low, coupled or design work opus/medium.
-6. Worker table into `START-HERE.md`: name, session, model, branch, base, piece, next.
+6. Worker table into `START-HERE.md`: name, session, model, branch, base, piece, next. Before the first `box.sh` line open `references/groups.md`.
 
-## 3. One piece, from report to merge (`references/review-merge.md`)
+## 3. One piece, from report to merge
+
+At the first report, and again after compaction, open `references/review-merge.md`; then:
 
 1. **A report is a claim.** The check command on the pushed commit, its log, then `scripts/drift.py`: `EMPTY` is not done, `CHECK CHANGED` you read yourself.
 2. **One fresh reader, once**, only for a risky or large diff, a new measure or pictures: with brief and diff, without the maker's story.
@@ -46,8 +49,7 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 
 - **You listen**: `scripts/listen.py` in the background wakes you: at once for `BLOCKED`, `FREE`, `FAULT`, a yes that is needed or a `!` line, within 5 minutes for the rest, or after 20. At every wake start it
   again first; then answer the user if they spoke; then act. All closed: `listen.py off`.
-- **Its `!` lines**: `SILENT` has ended its turn: a real piece or close it; a job named: see if it runs. `LIMIT` waits for the quota: never close it, start nothing. `ERROR`, `GONE`: as the line says. `HUNG`: read its last step; minutes alone stop nobody.
-  `OVERLAP`: one owner pushes first, the other goes on elsewhere, then merges it. `FULL`: a fresh session after this piece; `FULL LEAD` is you (7).
+- **Its `!` lines** say what to do: do it in that turn.
 - **A worker with an open piece** never ends its turn without a background command that wakes it.
 - **Critics** (`references/critics.md`): when a fault comes back, before a dear run, or on the user's word.
 
@@ -70,10 +72,11 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 
 ## 7. State and end
 
-`START-HERE.md`: one page under 8 KB, always true; rewrite, never append. The user's goals word for word, in their order, first deed, worker table, what runs where (log, since when), limits, standing orders word for word,
-what you decided for the user with its evidence, what is off and why. Write it before compaction, at a piece's end, before another account goes on (`references/surfaces.md`). After compaction read it again. Never two leads.
+`START-HERE.md`: one page under 8 KB, always true; rewrite, never append. Keep its headings; an empty one says "none". Goals and standing orders word for word.
+Write it before compaction, at a piece's end, before another account goes on (`references/surfaces.md`). After compaction read it again. Never two leads.
 **At the end** the user hears: finished with its proof, not finished, not checked, decided for them.
 
 ## Changing this skill
 
-A rule comes in only after an agent failed without it, better as a script's check: on plain judgement agents do as well without this page (blind test, 2027-01). `bash evals/test_scripts.sh` passes; a fresh reader answers `evals/scenarios.md`.
+A rule comes in only when agents failed without it in real runs and no more with it; a script's line or a hook comes before prose. Plain judgement stays out: small finished branches are reviewed as well
+without this page (`evals/replay.py`, 2027-01). `bash evals/test_scripts.sh` passes; a fresh reader answers `evals/scenarios.md`.
