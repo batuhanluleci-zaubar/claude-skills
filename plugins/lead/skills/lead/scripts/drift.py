@@ -2,7 +2,8 @@
 # Shows what running branches really touch: files outside each brief's paths, and files two branches both change.
 # The brief checks the plan; this checks the work, while the wave runs, before the conflict reaches a merge.
 #
-# Input (JSON file or stdin), one entry per running task, base = the base commit the ledger recorded at launch:
+# Input (JSON file or stdin), one entry per running task, base = the base commit the ledger recorded at launch,
+# or the default branch once it was merged into the branch (else its files count as the worker's):
 # {
 #   "hot_spots": ["package-lock.json", "db/migrations"],
 #   "tasks": [
@@ -12,9 +13,12 @@
 # }
 # Usage: drift.py tasks.json [--repo PATH] [--json]
 # Single branch: drift.py --repo PATH --base SHA --branch NAME --paths src/net docs/net.md
+# CHECK CHANGED names old tests, fixtures and gates a branch edited or deleted: read that diff first; it does not change the exit code.
+# EMPTY = nothing differs from the base: not done, whatever the report says (exit 1 when one branch is asked for).
 # Exit 0 = clean, 1 = drift or overlap found, 2 = input or git error.
 
 import json
+import re
 import subprocess
 import sys
 
@@ -30,20 +34,30 @@ def under(path, prefix):
 
 def changed_files(repo, base, branch):
     out = subprocess.run(
-        ["git", "-C", repo, "diff", "--name-only", f"{base}...{branch}"],
+        ["git", "-C", repo, "diff", "--name-only", "--no-renames", "-z", f"{base}...{branch}"],
         capture_output=True, text=True,
     )
     if out.returncode != 0:
         raise RuntimeError(f"git diff {base}...{branch}: {out.stderr.strip()}")
-    return [line for line in out.stdout.splitlines() if line]
+    return [line for line in out.stdout.split("\0") if line]
+
+
+CHECKS = re.compile(r"(^|/)(tests?|evals|__tests__|fixtures?|golden|\.github)/|(^|/)test_|[._](test|spec)\.|tests?\.(java|kt|swift|cs)$|(^|[/_-])gates?[._-]|conftest|threshold", re.I)
+
+
+def old_checks(repo, base, branch):
+    """Tests, fixtures, gates that were there before and were changed or deleted: a pass may come from that."""
+    out = subprocess.run(["git", "-C", repo, "diff", "--name-status", "--no-renames", "-z", "--diff-filter=MDT", f"{base}...{branch}"], capture_output=True, text=True).stdout.split("\0")
+    return [f"{how} {path}" for how, path in zip(out[::2], out[1::2]) if CHECKS.search(path)]
 
 
 def check(data, repo):
     hot_spots = data.get("hot_spots", [])
-    touched, report = {}, {"outside": {}, "overlaps": [], "hot_spots": []}
+    touched, report = {}, {"outside": {}, "overlaps": [], "hot_spots": [], "checks": {}}
     for task in data["tasks"]:
         files = changed_files(repo, task["base"], task["branch"])
         touched[task["id"]] = set(files)
+        report["checks"][task["id"]] = old_checks(repo, task["base"], task["branch"])
         declared = task.get("paths", [])
         outside = [f for f in files if declared and not any(under(f, p) for p in declared)]
         if outside:
@@ -93,20 +107,26 @@ def parse(argv):
 def main(argv):
     try:
         data, repo, as_json = parse(argv)
-        for t in data.get("tasks", []):
-            for key in ("id", "branch", "base"):
+        if not isinstance(data, dict) or not data.get("tasks"):
+            raise ValueError("no tasks given")
+        for t in data["tasks"]:
+            for key in ("id", "branch", "base", "paths"):
                 if key not in t:
                     raise ValueError(f"task {t.get('id', '?')} lacks {key}")
         report = check(data, repo)
-    except (ValueError, RuntimeError, OSError, json.JSONDecodeError) as error:
-        print(error, file=sys.stderr)
+    except (ValueError, RuntimeError, OSError, IndexError) as error:
+        print(f"drift: {error}", file=sys.stderr)
         return 2
-    found = bool(report["outside"] or report["overlaps"] or report["hot_spots"])
+    empty = [i for i, n in report["counts"].items() if not n]
+    found = bool(report["outside"] or report["overlaps"] or report["hot_spots"] or empty and len(report["counts"]) == 1)
     if as_json:
         print(json.dumps(report, indent=2))
     else:
         for task_id, count in report["counts"].items():
-            print(f"{task_id}: {count} files changed")
+            print(f"{task_id}: {count} files changed" if count else f"EMPTY {task_id}: nothing differs from its base: not done")
+        for task_id, files in report["checks"].items():
+            if files:
+                print(f"CHECK CHANGED {task_id}: " + ", ".join(files[:10]) + ": read that diff first")
         for task_id, files in report["outside"].items():
             print(f"OUTSIDE BRIEF {task_id}: " + ", ".join(files[:10]) + (" ..." if len(files) > 10 else ""))
         for o in report["overlaps"]:

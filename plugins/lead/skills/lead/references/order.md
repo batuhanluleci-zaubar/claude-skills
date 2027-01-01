@@ -1,6 +1,6 @@
 # The order card, the first view, the proof before a long run
 
-A part nobody was asked for is found missing by the user: their words become a card first, in the turn they say them.
+Optional: for a product the user will open, built by two or more. A part nobody was asked for is found missing by the user; the card gives every part an owner.
 
 ## 1. The start card (you)
 
@@ -12,29 +12,27 @@ A part nobody was asked for is found missing by the user: their words become a c
   two owners. `invented` data only with `because ...`, and then it stands on the screen.
 - **first**: the minute of the first view (default: 45 minutes), told in the same reply with the address, and with the example each quality word is measured against. From the first minute the address
   (`.lead/orders/<name>.html`) tells the truth: "not ready, next at ...".
-- **Side by side**: all parts start in one turn: look and motion on a mock-up, the tester on the list of controls. `later: X waits for Y: why`; "first it
-  must work" is no why. Agree the seams first (names, shared parts, data form).
-- The user's later words: `order.py say <name> "..."`. Every brief says `Order: <name>`. One session and nothing to open: no card.
+- Agree the seams first (names, shared parts, data form).
+- The user's later words: `order.py say <name> "..."`. Every brief says `Order: <name>`.
 
-## 2. The head's first ten minutes (no group: the owner of the first part)
+## 2. Pass marks (the owner of the first part)
 
 - **Pass marks.** Each quality word ("very good", "like <product>", "fast", "simple", "without faults"):
   `- "<word>": <part> | against <the example by NAME: title, address> | <a command or a count> | <by whom, not the maker> | fails when <number>`.
   "Very good look": the same screen beside the example, 5 readers who do not know which is which, fails under 4 of 5. "Fast": seconds on their device;
   said of the delivery: a clock time. "Without faults": the list of all controls, fails at one open. The user named no example: write the best known one, tell
-  them which; "one I will choose" is an empty line. "12 of 12 tasks done" says nothing about "beautiful".
+  them which; "one I will choose" is an empty line.
 - **Three sentences the user may say in the first minute.** The tester answers them. **Three ways it can stop late.** They go into the preflight.
 - `order.py check <name> full` is then complete.
 
 ## 3. Show
 
-`order.py proof <name>` gives the tester the form: build, how opened (their address, device, sign-in), controls n of m, real data seen, what works, what
+The card's `build:` holds the command that prints the build. `order.py proof <name>` gives the tester the form: build, how opened (their address, device, sign-in), controls n of m, real data seen, what works, what
 does not yet, the three answers, and what a fresh reader (a subagent with the user's words and the address, no brief) will complain about first, five
 things if there are five. What it looks like a `read` subagent says, not you.
 
-`order.py show <name>` is ready only with a full card and a proof of THIS build by the tester. Then send the address with "not yet" and the complaints
-in one message, worst first; cure what can be cured now. Not ready at the promised minute: tell the new one (`show <name> next=HH:MM`). A green gate does not
-replace it: it says it works, not that it is what they asked.
+`order.py show <name>` is ready only with a full card and a proof of THIS build by the tester. Then send the address with "not yet" and the complaints,
+worst first, at the pace the user's rule sets; cure what can be cured now. Not ready at the promised minute: tell the new one (`show <name> next=HH:MM`).
 
 **The user names a fault**: it is a sample. In that turn: which part should have found it, which OTHER open cards have the same gap; open the work for all of
 them, tell the user which. Then the cause: a part without an owner, a word without a mark, no proof.
@@ -45,7 +43,7 @@ them, tell the user which. Then the cause: a part without an owner, a word witho
 prints the effective ones, commit, kept stages, late checks) and refuses: a switch, a value of the record (`want: HEIGHT=170`, with an `effective:` command that prints HEIGHT from the input) or a commit that is not the wanted one; a stage kept from another
 commit; an input made from another file or from nobody knows what; a start that is not the real one without a reason; a check of the last steps (words of consent, date form,
 names, lists, free disk) that fails now on the real strings. An input-making step records it: `order.py made <output> <source> <commit>`. What the run fell back to it writes at once
-(`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one. A queue
+(`order.py fell`); its last step, `order.py end <run>`, prints it: such a result is not the wanted one. A file named only in a command is not checked: give it an `input:` line. A queue
 script asks `order.py token <run>` before it starts the job. No check of a late step can run dry: `late: none: <why>`, and tell the user the risk.
 
 ## 5. Before you ask the user
