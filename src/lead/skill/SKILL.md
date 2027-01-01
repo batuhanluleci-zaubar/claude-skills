@@ -25,12 +25,12 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 
 ## 2. Start
 
-1. `.lead/START-HERE.md` in the main checkout, if any, is where the last lead stopped. Before you act on a line of it, check its source (git, process, log): the disk counts.
+1. `.lead/START-HERE.md` in the main checkout is where the last lead stopped. Before you act on a line of it, check its source (git, process, log): the disk counts.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), and `references/machines.md` if more than one machine. `scripts/preflight.sh`.
 3. The user's goals into `START-HERE.md` in THEIR order. A later goal starts only when the first has all the workers it can use, and never takes a machine from it.
 4. A brief for each piece (`references/brief-template.md`): outcome, every rule it must keep, base commit, the command that proves it. No check command: write that first. A product the
    user will open: `references/order.md`.
-5. Start ready pieces in one turn (`references/surfaces.md`), model and effort in every call. The user's or the repo's model rule decides; without one: reading haiku/low, documents sonnet/low, code with a
+5. Start ready pieces in one turn (`references/surfaces.md`), model and effort in every call. The user's or the repo's model rule wins; else reading haiku/low, documents sonnet/low, code with a
    check command opus/low, coupled or design work opus/medium.
 6. Worker table into `START-HERE.md`: name, session, model, branch, base, piece, next.
 
