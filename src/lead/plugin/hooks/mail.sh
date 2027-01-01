@@ -6,10 +6,13 @@ while :; do
   while [ ! -e "$d/.git" ]; do d=${d%/*}; [ -n "$d" ] || exit 0; done
   [ -f "$d/.git" ] || exit 0                                     # a worker stands in a worktree; there .git is a file
   read -r _ g < "$d/.git"
-  case $g in */modules/*) d=${d%/*}; [ -n "$d" ] || exit 0;; /*) break;; *) g=$d/$g; break;; esac      # a submodule: its worktree lies above
+  case $g in /*) ;; *) g=$d/$g;; esac
+  [ -r "$g/lead-box" ] && break                                  # box, name, session, token: written by `box.sh put`
+  case $g in */modules/*) d=${d%/*}; [ -n "$d" ] || exit 0;; *) exit 0;; esac      # a submodule: its worktree lies above
 done
-[ -r "$g/lead-box" ] || exit 0                                   # box, name, session: written by `box.sh put`
-{ read -r box; read -r n; read -r who; } < "$g/lead-box"
+t=; { read -r box; read -r n; read -r who; read -r t; } < "$g/lead-box"
+at=; [ -r "$box/.at_$n" ] && read -r at < "$box/.at_$n"
+[ "$at" = "$t" ] || exit 0                                       # a fresh worker has taken the name over
 [ -s "$box/to/$n.md" ] || exit 0
 o=0; [ -r "$box/to/.read_$n" ] && read -r o < "$box/to/.read_$n"
 [ "$(wc -l < "$box/to/$n.md")" -ne "${o:-0}" ] && command -v python3 >/dev/null || exit 0

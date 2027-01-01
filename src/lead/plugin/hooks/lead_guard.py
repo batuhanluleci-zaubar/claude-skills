@@ -12,7 +12,9 @@ def registered():
     """(box, name, session) as the worker's last `box.sh put` noted them in the git folder of its worktree; None elsewhere."""
     from idle import git
     try:
-        return (Path(git("rev-parse", "--path-format=absolute", "--git-dir").strip()) / "lead-box").read_text().split("\n")[:3]
+        mine = (Path(git("rev-parse", "--path-format=absolute", "--git-dir").strip()) / "lead-box").read_text().split("\n")[:4]
+        at = Path(mine[0]) / f".at_{mine[1]}"
+        return mine if not at.exists() or at.read_text().strip() == mine[3] else None      # a fresh worker has taken the name over
     except OSError:
         return None
 

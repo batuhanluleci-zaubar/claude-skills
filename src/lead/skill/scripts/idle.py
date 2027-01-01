@@ -31,9 +31,15 @@ def goals(lead):
         page = (lead / "START-HERE.md").read_text(encoding="utf8", errors="replace")
     except OSError:
         return []
-    parts = re.split(r"^(#+ .*)$", re.sub(r"^```.*?^```", "", page, flags=re.M | re.S), flags=re.M)
-    named = [text for head, text in zip(parts[1::2], parts[2::2]) if re.search(r"\bgoals?\b", head, re.I)]
-    return re.findall(r"^\s*(?:[-*+]|\d+\.)\s+\[ \] *(\S.*)", "\n".join(named or parts), re.M)
+    page, named, level = re.sub(r"^```.*?^```", "", page, flags=re.M | re.S), [], 0
+    for line in page.splitlines():
+        head = re.match(r"(#+) ", line)
+        if head and not 0 < level < len(head[1]):      # a sub-heading stays inside
+            level = len(head[1]) if re.search(r"\bgoals?\b", line, re.I) else 0
+            named += [line] if level else []
+        elif level:
+            named.append(line)
+    return re.findall(r"^\s*(?:[-*+]|\d+\.)\s+\[ \] *(\S.*)", "\n".join(named) or page, re.M)
 
 
 def projects():

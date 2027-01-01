@@ -25,7 +25,7 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 ## 2. Start
 
 1. `.lead/START-HERE.md` in the main checkout is where the last lead stopped. Check a line's source (git, process, log) before you act on it.
-2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), with more machines `references/machines.md`. `scripts/preflight.sh --page`
+2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), more machines: `references/machines.md`. `scripts/preflight.sh --page`
    also writes an empty state page and the workers' preface.
 3. The user's goals into `START-HERE.md` in THEIR order, each a line `- [ ] <their words> | <what proves it>`. A later goal starts only when the first has all the workers it can use, and never takes a machine from it.
 4. For each piece only the block of `references/brief-template.md`, every line filled, its rules too. No check command: write that first. A product the
@@ -38,7 +38,7 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 
 At the first report, and again after compaction, open `references/review-merge.md`; then:
 
-1. **A report is a claim.** `scripts/gate.py --check "<command>" <branch>` merges and checks it in a tree of its own: done is its `GREEN` for that commit. Then `scripts/drift.py`: `EMPTY` is not done, `CHECK CHANGED` you read yourself.
+1. **A report is a claim.** `scripts/gate.py --check "<command>" <branch>` checks it merged, in the background, all ready branches in one call: done is its `GREEN`. Then `scripts/drift.py`: `EMPTY` is not done, `CHECK CHANGED` you read yourself.
 2. **One fresh reader, once**, only for a risky or large diff, a new measure or pictures: with brief and diff, without the maker's story.
 3. **A miss** goes back with its line or output. The second: a fresh worker with brief, diff and what failed. The third: another way, or park it. A run that came out wrong: `references/broken.md`.
 4. **With the user's leave for that branch, merge when green** and start what it freed; before any new worker. Without it: list it once, all waiting branches `GREEN` in one `gate.py` call, so that one yes is enough; dependent work builds on that branch.

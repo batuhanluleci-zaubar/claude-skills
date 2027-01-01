@@ -33,26 +33,40 @@ count() {  # FILE MARK: n = lines now, o = lines read. The mark keeps the last l
   [[ "$o" -gt "$n" || -n "$last" && "$(sed -n "${o}p" "$1" 2>/dev/null)" != "$last" ]] && o=0; return 0
 }
 known() {  # whose worktree this is, in its own git folder: there the plugin's hooks find box, name and session wherever it lies. Not from a hook, which has no session
-  [[ -f "$top/.git" && "$1" != LEAD && -z "${LEAD_HOOK:-}" ]] && printf '%s\n' "$PWD" "$1" "${CLAUDE_CODE_SESSION_ID:-}" > "$(git -C "$top" rev-parse --path-format=absolute --git-dir)/lead-box"
-  return 0
+  [[ -f "$top/.git" && "$1" != LEAD && -z "${LEAD_HOOK:-}" ]] || return 0
+  local t="$$-$RANDOM-$(date +%s)"                         # the newest that reports as NAME gets its lines: only its token is the one in the box
+  printf '%s\n' "$PWD" "$1" "${CLAUDE_CODE_SESSION_ID:-}" "$t" > "$(git -C "$top" rev-parse --path-format=absolute --git-dir)/lead-box" && echo "$t" > ".at_$1"
 }
+asks() { [[ -e ".at_$1" ]] || known "$1"; }                # a look at somebody's lines makes nobody that one
 mark() { { echo "$n"; sed -n "${n}p" "$1" 2>/dev/null; } > "$2"; }
 mine() {   # NAME's unread lines from colleagues and the lead
-  local n o; count "to/$1.md" "to/.read_$1"
+  local n o got= l="to/.lock_$1"; [[ -s "to/$1.md" ]] || return 0
+  for _ in $(seq 50); do                                   # tool calls side by side: each line is handed over once
+    mkdir "$l" 2>/dev/null && { got=1; break; }
+    [[ -n "$(find "$l" -maxdepth 0 -mmin +1 2>/dev/null)" ]] && rmdir "$l" 2>/dev/null
+    sleep 0.1
+  done
+  [[ -n "$got" ]] || return 0
+  count "to/$1.md" "to/.read_$1"
   local more=; [[ $((n - o)) -gt 30 ]] && { more=$((n - o - 30)); n=$((o + 30)); }      # a hook may hand over 10,000 characters
-  [[ "$n" -gt "$o" ]] && { echo "for you:"; sed -n "$((o + 1)),${n}p" "to/$1.md"; [[ -n "$more" ]] && echo "($more more: box.sh mine $1)"; mark "to/$1.md" "to/.read_$1"; }; return 0
+  [[ "$n" -gt "$o" ]] && { echo "for you:"; sed -n "$((o + 1)),${n}p" "to/$1.md"; [[ -n "$more" ]] && echo "($more more: box.sh mine $1)"; mark "to/$1.md" "to/.read_$1"; }; rmdir "$l"; return 0
 }
 if [[ "${1:-}" == to ]]; then
   to="${2:?box.sh to NAME ME \"<line>\"}"; me="${3:?who writes}"; line="$(printf '%s' "${4:?the line}" | tr '\n' ' ')"; named "$to"; named "$me"; short "$line"; known "$me"
+  [[ -n "$tree" && -e ".name_$tree" ]] && touch ".name_$tree"      # a sign of life, as a put is
   if [[ "$to" == LEAD ]]; then
     printf '%s | to you: %s\n' "$(date +%H:%M)" "$line" >> "$me.md"; printf '%s %s | to LEAD: %s\n' "$(date '+%m-%d %H:%M')" "$me" "$line" >> ../diary.md; exit 0
   fi
   mkdir -p to; printf '%s %s | %s\n' "$(date +%H:%M)" "$me" "$line" >> "to/$to.md"; exit 0
 fi
-if [[ "${1:-}" == mine ]]; then named "${2:?box.sh mine NAME}"; known "$2"; mine "$2"; exit 0; fi
+if [[ "${1:-}" == mine ]]; then named "${2:?box.sh mine NAME}"; asks "$2"; mine "$2"; exit 0; fi
 if [[ "${1:-}" == wait ]]; then
-  named "${2:?box.sh wait NAME [MIN]}"; known "$2"; min="${3:-15}"; [[ "$min" =~ ^[0-9]+$ && "$min" -le 25 ]] || min=25; end=$(($(date +%s) + min * 60))
-  while :; do out="$(mine "$2")"; [[ -n "$out" ]] && { echo "$out"; exit 0; }; [[ $(date +%s) -lt $end ]] || break; sleep "${BOX_POLL:-15}"; done
+  named "${2:?box.sh wait NAME [MIN]}"; asks "$2"; min="${3:-15}"; [[ "$min" =~ ^[0-9]+$ && "$min" -le 25 ]] || min=25; end=$(($(date +%s) + min * 60))
+  was="$(cat "to/$2.md" 2>/dev/null | wc -l | tr -d ' ')"
+  while :; do
+    out="$(mine "$2")"; [[ -n "$out" ]] && { echo "$out"; exit 0; }
+    now="$(cat "to/$2.md" 2>/dev/null | wc -l | tr -d ' ')"; [[ "$now" -gt "$was" ]] && { echo "already handed to you on the way:"; tail -n $((now - was)) "to/$2.md"; exit 0; }
+    [[ $(date +%s) -lt $end ]] || break; sleep "${BOX_POLL:-15}"; done
   echo "no answer in $min minutes: do your own default now, else box.sh next. Money, deleting, privacy, a merge, a lock and what is reserved stay open: leave them, do other work"; exit 0
 fi
 if [[ "${1:-}" == add || "${1:-}" == next ]]; then

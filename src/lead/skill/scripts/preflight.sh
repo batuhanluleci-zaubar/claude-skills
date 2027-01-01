@@ -37,16 +37,21 @@ if [[ -n "$page" && ! -e "$state" ]] && mkdir -p "$(dirname "$state")"; then
   echo "written: $state"
 fi
 preface="$(dirname "$state")/PREFACE.md"; skill="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tools="$(printf '%q/' "$skill/scripts")"; checkout="$main_checkout"; [[ "$(git -C "$checkout" rev-parse --is-inside-work-tree 2>/dev/null)" == true ]] || checkout="$repo"      # beside a bare repository
 if [[ -n "$page" && ! -e "$preface" ]]; then
-  { [[ -n "$(git -C "$main_checkout" remote)" ]] || echo "This repository has no remote: leave out every fetch and push; \"pushed\" means committed."
-    SKILL="$skill" REPO="$main_checkout" awk '/^```text/ { on = 1; next } /^```/ && on { exit } on {
-      n = split("box.sh claim.sh order.py", tool, " "); for (i = 1; i <= n; i++) put("<" tool[i] " path>", ENVIRON["SKILL"] "/scripts/" tool[i])
-      put("<path>", ENVIRON["REPO"]); put("<repo>", ENVIRON["REPO"]); print }
+  lead="$(cd "$(dirname "$state")" && pwd)"; with=; [[ -n "${LEAD_DIR:-}" ]] && with="$(printf 'LEAD_DIR=%q ' "$lead")"
+  { [[ -n "$(git remote)" ]] || echo "This repository has no remote: leave out every fetch and push; \"pushed\" means committed."
+    TOOLS="$with$tools" REPO="$checkout" LEAD="$lead" awk '/^```text/ { on = 1; next } /^```/ && on { exit } on {
+      n = split("box.sh claim.sh order.py", tool, " "); for (i = 1; i <= n; i++) put("<" tool[i] " path>", ENVIRON["TOOLS"] tool[i])
+      put("<repo>/.lead", ENVIRON["LEAD"]); put("<path>", ENVIRON["REPO"]); put("<repo>", ENVIRON["REPO"]); print }
       function put(a, b,   at, done) { done = ""; while (at = index($0, a)) { done = done substr($0, 1, at - 1) b; $0 = substr($0, at + length(a)) } $0 = done $0 }' "$skill/references/brief-template.md"
+    echo "Tools: $tools"
   } > "$preface"; echo "written: $preface"
-elif [[ -n "$page" ]] && ! grep -qF "$skill/scripts/box.sh" "$preface"; then      # the plugin was updated: its folder has another name now
-  S="$skill" python3 -c 'import os, re, sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(re.sub(r"[^\s`]*/scripts/(box\.sh|claim\.sh|order\.py)", lambda m: os.environ["S"] + "/scripts/" + m[1], s))' "$preface"
+elif [[ -n "$page" ]]; then      # the plugin was updated: its folder has another name now; only the path written here is exchanged
+  NEW="$tools" python3 -c 'import os, re, sys; p = sys.argv[1]; s = open(p).read(); old = re.findall(r"^Tools: (.+)$", s, re.M)
+if old and old[-1] != os.environ["NEW"]: open(p, "w").write(s.replace(old[-1], os.environ["NEW"]))' "$preface"
 fi
+main_checkout="$checkout"      # the state's place is known; from here on it is asked about its files
 # our own folder is no uncommitted change: a merge waits for a clean checkout. In this clone only, never in a commit
 if [[ -n "$page" && -z "${LEAD_DIR:-}" ]] && ! git -C "$main_checkout" check-ignore -q .lead/x && [[ -z "$(git -C "$main_checkout" ls-files .lead | head -1)" ]]; then
   mkdir -p "$common/info" && printf '\n/.lead/\n' >> "$common/info/exclude"
