@@ -21,7 +21,7 @@ Optional: for a product the user will open, built by two or more. A part nobody 
   `- "<word>": <part> | against <the example by NAME: title, address> | <a command or a count> | <by whom, not the maker> | fails when <number>`.
   "Very good look": the same screen beside the example, 5 readers who do not know which is which, fails under 4 of 5. "Fast": seconds on their device;
   said of the delivery: a clock time. "Without faults": the list of all controls, fails at one open. The user named no example: write the best known one, tell
-  them which; "one I will choose" is an empty line. "12 of 12 tasks done" says nothing about "beautiful".
+  them which; "one I will choose" is an empty line.
 - **Three sentences the user may say in the first minute.** The tester answers them. **Three ways it can stop late.** They go into the preflight.
 - `order.py check <name> full` is then complete.
 

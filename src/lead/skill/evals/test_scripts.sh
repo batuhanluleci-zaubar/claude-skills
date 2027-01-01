@@ -120,6 +120,11 @@ ci() { git -C "$I/$1" -c user.name=t -c user.email=t@t commit -qm x; }
 for w in ov1 ov2 ov3; do tree $w; row $w m 1 tool_use; echo $w > "$I/$w/only_$w"; git -C "$I/$w" add .; done
 echo 1 > "$I/ov1/same.py"; git -C "$I/ov1" add .; ci ov1; echo 2 > "$I/ov2/same.py"; git -C "$I/ov2" add .; out=$(listen_ 99 0)
 check "two workers in one file are named, one of them not committed yet" "^! OVERLAP ov1 \+ ov2: same\.py: " "$out"; nocheck "one with files of its own is not" "OVERLAP.*ov3" "$out"; nocheck "an overlap is told once" "OVERLAP" "$(listen_ 99 0)"
+tree past; row past m 50 end_turn; nocheck "an ended turn is never HUNG, also with a long QUIET" "HUNG.* past" "$(listen_ 60 0)"
+echo 1 > "$I/repo/same.py"; echo 1 > "$I/repo/late.py"; git -C "$I/repo" add same.py late.py; ci repo; for w in mg mb; do tree $w; row $w m 1 tool_use; done
+echo 2 > "$I/mb/late.py"; git -C "$I/mb" commit -q -a -m b --author "t <t@t>" 2>/dev/null || { git -C "$I/mb" add -A; ci mb; }; echo 3 > "$I/repo/late.py"; git -C "$I/repo" add late.py; ci repo
+echo 1 > "$I/mg/mine"; git -C "$I/mg" add .; ci mg; git -C "$I/mg" -c user.name=t -c user.email=t@t merge -q -m m "$(git -C "$I/repo" rev-parse HEAD)" >/dev/null; nocheck "a merged default branch is not the worker's change" "OVERLAP.*mg" "$(listen_ 99 0)"
+echo 1 > "$I/mg/new.py"; echo 2 > "$I/mb/new.py"; check "two untracked files of one name are" "OVERLAP (mg \+ mb|mb \+ mg): new\.py" "$(listen_ 99 0)"
 
 # the plugin's hook: the lead's turn does not end unheard, and its page comes back after a compaction
 G="$here/../plugin/hooks/lead_guard.py"; [[ -e "$G" ]] || G="$here/../../hooks/lead_guard.py"; mkdir -p "$T/plug/skills"; ln -s "$here" "$T/plug/skills/lead"
@@ -129,8 +134,15 @@ check "a session that never listened ends freely" "^exit 0$" "$(guard S1 Stop)";
 out=$(guard S1 Stop); check "the lead does not end its turn unheard" "^exit 2$" "$out"; check "and is told the command" "start listen\.py in the background" "$out"
 check "another session ends freely" "^exit 0$" "$(guard S2 Stop)"; check "it is asked once, never in a circle" "^exit 0$" "$(guard S1 Stop ',"stop_hook_active":true')"
 own 99 0.05 & sleep 0.8; check "with a listener running it ends" "^exit 0$" "$(guard S1 Stop)"; wait $!
-echo "GOAL word for word" > "$I/repo/.lead/START-HERE.md"; check "after a compaction the page comes back" "^GOAL word for word$" "$(guard S1 SessionStart)"; nocheck "to the lead only" "GOAL" "$(guard S2 SessionStart)"
+echo "GOAL word for word" > "$I/repo/.lead/START-HERE.md"; check "after a compaction the page comes back" "^GOAL word for word$" "$(guard S1 SessionStart)"; nocheck "to the lead only" "GOAL" "$(guard S2 SessionStart)"; nocheck "not to its subagent" "GOAL" "$(guard S1 SessionStart ',"agent_id":"a1"')"
 own off; check "listen.py off ends it" "^exit 0$" "$(guard S1 Stop)"; check "broken input stops nobody" "^0$" "$(echo x | python3 "$G" >/dev/null 2>&1; echo $?)"
+own 99 0; (cd "$I/repo" && put_ STUCK stuck x >/dev/null); out=$(cd "$I/stuck" && env -u LEAD_DIR -u LEAD_BOX CLAUDE_CODE_SESSION_ID=W1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" 99 0 2>&1)
+check "a worker does not take the lead's listener" "only the lead listens" "$out"; check "the lead stays guarded" "^exit 2$" "$(guard S1 Stop)"
+python3 -c 'print("x" * 12000)' > "$I/repo/.lead/START-HERE.md"; out=$(guard S1 SessionStart); check "a page over the hook's cap says so" "CUT at 9000 of 12001" "$out"; [[ ${#out} -lt 10000 ]] && ok "and stays under it" || bad "page over the cap"
+rm "$I/repo/.lead/START-HERE.md"; check "a missing page is said" "it is missing" "$(guard S1 SessionStart)"
+own 99 1 & sleep 0.8; own off; sleep 0.5; kill -0 $! 2>/dev/null && { bad "off leaves the listener running"; kill $!; } || ok "off ends a running listener"
+mkdir -p "$T/nofc"; echo 'raise ImportError("no fcntl")' > "$T/nofc/fcntl.py"; out=$(echo '{}' | PYTHONPATH="$T/nofc" python3 -c 'import sys; sys.path.insert(0, sys.argv[2]); exec(open(sys.argv[1]).read())' "$G" "$T/nofc" 2>&1; echo "exit $?"); check "without fcntl (Windows) the hook is silent" "^exit 0$" "$out"
+J="$(dirname "$G")/hooks.json"; out=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["Stop"][0]["hooks"][0]["command"])' "$J"); CLAUDE_PLUGIN_ROOT="$T/gone" bash -c "$out" </dev/null >/dev/null 2>&1; [[ $? == 0 ]] && ok "a plugin folder that is gone blocks nobody" || bad "a missing hook file blocks every session"
 
 # drift: a file outside the brief, a file two branches change
 D="$T/drift"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
@@ -144,6 +156,8 @@ g switch -c ren "$base"; g mv a.py b.py; g commit -m r; check "a file moved away
 g switch -c uml "$base"; mkdir -p "$D/net"; echo x > "$D/net/grün.py"; g add .; g commit -m u; check "a path with an umlaut is inside its folder" "^clean" "$(one --branch uml --paths net)"
 g switch -c t0 "$base"; mkdir -p "$D/tests"; echo 1 > "$D/tests/test_a.py"; g add .; g commit -m t; tb=$(git -C "$D" rev-parse HEAD); nocheck "a new test is no changed check" "CHECK CHANGED" "$(one --branch t0 --paths tests)"
 g switch -c t1; echo 2 > "$D/tests/test_a.py"; g add .; g commit -m t; check "an old test that was edited is named" "^CHECK CHANGED t1: M tests/test_a\.py" "$(python3 "$S/drift.py" --repo "$D" --base "$tb" --branch t1 --paths tests 2>&1)"
+g switch -c t2 "$tb"; mkdir -p "$D/src"; for f in tests/grün.json src/a.spec.ts src/AppTests.swift walk_gate.py; do echo 1 > "$D/$f"; done; g add .; g commit -m t; tb=$(git -C "$D" rev-parse HEAD); g switch -c t3; for f in tests/grün.json src/a.spec.ts src/AppTests.swift walk_gate.py; do echo 2 > "$D/$f"; done; g commit -am t
+check "non-ASCII names, specs, Swift tests and gates are named too" "M src/AppTests\.swift, M src/a\.spec\.ts, M tests/grün\.json, M walk_gate\.py" "$(python3 "$S/drift.py" --repo "$D" --base "$tb" --branch t3 --paths . 2>&1)"
 one --branch one >/dev/null; [[ $? == 2 ]] && ok "a brief without paths is no clean result" || bad "drift says clean without paths"
 echo '{}' | python3 "$S/drift.py" >/dev/null 2>&1; [[ $? == 2 ]] && ok "empty input is an input error, not drift" || bad "empty input is not exit 2"
 

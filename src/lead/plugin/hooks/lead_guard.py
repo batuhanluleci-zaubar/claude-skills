@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Stop: the lead's turn does not end while a worker is open and nobody listens. SessionStart `compact`: START-HERE.md comes back word for word.
 Both only in the session that last ran listen.py (.lead/.listen_owner); `listen.py off` ends it. One reminder per turn, silent on any error."""
-import fcntl, json, os, sys, time
+import json, os, sys, time
 from pathlib import Path
 
 try:
+    import fcntl   # not on Windows
     d = json.load(sys.stdin)
+    if d.get("agent_id"):   # a subagent of the lead carries the lead's session id
+        sys.exit(0)
     os.chdir(d["cwd"])
     sys.path.insert(0, str(Path(os.environ["CLAUDE_PLUGIN_ROOT"]) / "skills/lead/scripts"))
     from idle import WINDOW_MIN, git, last_step, workers
@@ -14,7 +17,11 @@ try:
     if (lead / ".listen_owner").read_text().strip() != d["session_id"]:
         sys.exit(0)
     if d["hook_event_name"] == "SessionStart":
-        print("You are the lead. .lead/START-HERE.md, word for word; then read the page of the step you are at again:\n" + (lead / "START-HERE.md").read_text())
+        page = lead / "START-HERE.md"
+        text = page.read_text() if page.exists() else "(it is missing: write it now)"
+        if len(text) > 9000:   # over 10,000 characters Claude Code hands over a preview of 2,000 only
+            text = text[:9000] + f"\n... CUT at 9000 of {len(text)} characters: read the rest in {page}, then shorten it"
+        print("You are the lead. .lead/START-HERE.md, word for word; then read the page of the step you are at again:\n" + text)
         sys.exit(0)
     if d.get("stop_hook_active") or any("listen.py" in t.get("command", "") for t in d.get("background_tasks", [])):
         sys.exit(0)

@@ -41,13 +41,13 @@ def changed_files(repo, base, branch):
     return [line for line in out.stdout.split("\0") if line]
 
 
-CHECKS = re.compile(r"(^|/)(tests?|evals|__tests__|fixtures?|golden|\.github)/|(^|/)test_|[._]test\.|conftest|threshold", re.I)
+CHECKS = re.compile(r"(^|/)(tests?|evals|__tests__|fixtures?|golden|\.github)/|(^|/)test_|[._](test|spec)\.|tests?\.(java|kt|swift|cs)$|(^|[/_-])gates?[._-]|conftest|threshold", re.I)
 
 
 def old_checks(repo, base, branch):
     """Tests, fixtures, gates that were there before and were changed or deleted: a pass may come from that."""
-    out = subprocess.run(["git", "-C", repo, "diff", "--name-status", "--no-renames", "--diff-filter=MD", f"{base}...{branch}"], capture_output=True, text=True).stdout
-    return [" ".join(l.split("\t")) for l in out.splitlines() if CHECKS.search(l.split("\t")[-1])]
+    out = subprocess.run(["git", "-C", repo, "diff", "--name-status", "--no-renames", "-z", "--diff-filter=MDT", f"{base}...{branch}"], capture_output=True, text=True).stdout.split("\0")
+    return [f"{how} {path}" for how, path in zip(out[::2], out[1::2]) if CHECKS.search(path)]
 
 
 def check(data, repo):

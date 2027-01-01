@@ -12,7 +12,7 @@
 | (nothing) | what is new since your last look; names those who do not read |
 
 - **A `put` is an event.** It begins with its word: `BLOCKED`, `FREE` and `FAULT` wake the lead at once, as does `needs: yes to X`; `DONE` and progress come within 5 minutes, together. `until=HH:MM` in the line says how long
-  a job is waited for: until then the worker does not count as silent. An answer only when the line asks for one. One channel for one news.
+  a job is waited for: until then the worker does not count as silent. An answer only when the line asks for one.
 - **A message** wakes its reader and makes it read its whole conversation, once its cache has expired (1 hour; subagents 5 minutes) at up to 40 times the price: only when something breaks, one stands still without a default, or one has been idle under an hour; idle longer, replace it.
 - **No answer is a yes** to the worker's own default. Never for money, deleting, privacy, a merge, another's outputs, or what the user or the repo reserved.
 - **The list** is ranked: the user's first goal, then most cases; each line has its pass mark. Empty: the worker takes the step its last result asks for, if it serves a goal that may run now, else it puts `FREE`.

@@ -9,14 +9,14 @@
       {
         "matcher": "compact",
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}\"/hooks/lead_guard.py" }
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\"" }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}\"/hooks/lead_guard.py", "timeout": 20 }
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\"", "timeout": 20 }
         ]
       }
     ]

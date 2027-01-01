@@ -24,8 +24,8 @@ worker owns the change and pushes it first; the other leaves it alone, goes on e
 
 ## 2. Start
 
-1. `.lead/START-HERE.md` in the main checkout, if any, is where the last lead stopped; older state files do not count. Where it and the disk differ, the disk counts: check what runs.
-2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), and `references/machines.md` if more than one machine. `scripts/preflight.sh`: worktrees, disk, memory.
+1. `.lead/START-HERE.md` in the main checkout, if any, is where the last lead stopped; older state files do not count. Before you act on a line of it, check its source (git, process, log): the disk counts.
+2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), and `references/machines.md` if more than one machine. `scripts/preflight.sh`.
 3. The user's goals into `START-HERE.md` in THEIR order. A later goal starts only when the first has all the workers it can use, and never takes a machine from it.
 4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it. No check command: write that first. For a product the user will open a
    card can help (`references/order.md`).

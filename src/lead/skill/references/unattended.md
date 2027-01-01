@@ -19,7 +19,7 @@ thing waits on ONE list for the morning, with your advice; work goes round it. "
 
 ## Before they go
 
-Name in one line the commands the night needs that may be refused or open a card; they allow them or not. In the CLI their `permissions.denyInsteadOfPrompting` turns a card into a refusal. What is refused at night is left out, never worked around.
+Name in one line the commands the night needs that may be refused or open a card; they allow them or not. Their `permissions.denyInsteadOfPrompting` turns a card into a refusal. What is refused at night is left out, never worked around.
 
 ## The loop
 

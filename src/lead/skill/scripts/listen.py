@@ -91,20 +91,30 @@ def silent(lead, quiet, told):
         if step and not waits(lead, name, now) and quiet <= age <= WINDOW_MIN and told.get(tree) != step and ended(folder):
             told[tree] = step
             out.append(f"! SILENT {int(age)}m {name}: its turn has ended and nothing woke it: a real piece now, or close it")
-        elif step and not waits(lead, name, now) and HUNG <= age <= WINDOW_MIN and told.get(tree) != step:
+        elif step and not waits(lead, name, now) and HUNG <= age <= WINDOW_MIN and told.get(tree) != step and not ended(folder):
             told[tree] = step
-            out.append(f"! HUNG {int(age)}m {name}: no step, its turn is open: a card, a dead command or an outage; read its last step")
+            out.append(f"! HUNG {int(age)}m {name}: no step, its turn is open: a card, a dead command or an outage; read its last step, never stop it on the minutes alone")
     return out
 
 
 def overlaps(lead, told):
-    """Files two live workers both changed since their branches parted, uncommitted ones too; each pair and list of files is told once."""
-    now, out, live, bases, diffs = time.time(), [], [], {}, {}
+    """Files two live workers both changed since their branches parted, uncommitted ones too; each pair and list of files is told once.
+    What came in by a merge or a fast-forward of the default branch is not the worker's change."""
+    now, out, live, bases, diffs, loose = time.time(), [], [], {}, {}, {}
+    main = (git("worktree", "list", "--porcelain") or git("-C", str(lead.parent), "worktree", "list", "--porcelain")).split("\n")[0][9:]
+    default = [c for r in ("HEAD", "origin/HEAD") if (c := git("-C", main, "rev-parse", "--verify", "-q", r).strip())]
+
+    def files(tree, *a):   # committed work is read commit to commit, the rest by `status` without a lock: never the index.lock of a worker's checkout
+        out = subprocess.run(["git", "--no-optional-locks", "-C", tree, *a], capture_output=True, encoding="utf8", errors="replace").stdout
+        return {f.strip("\n") for f in out.split("\0")} - {""}
 
     def changed(tree, base):
+        if tree not in loose:
+            loose[tree] = {f[3:] for f in files(tree, "status", "--porcelain", "-z", "-uall", "--no-renames")}
         if (tree, base) not in diffs:
-            diffs[tree, base] = set(git("-C", tree, "diff", "--name-only", base).splitlines())
-        return diffs[tree, base]
+            own = files(tree, "log", "-z", "--first-parent", "--no-merges", "--format=", "--name-only", base + "..HEAD", "--not", *default)
+            diffs[tree, base] = own and own & files(tree, "diff", "-z", "--name-only", "--no-renames", base, "HEAD")
+        return diffs[tree, base] | loose[tree]
 
     for tree, name in workers(lead):
         if now - last_step(log_folder(tree), now) < WINDOW_MIN * 60:
@@ -133,25 +143,32 @@ def main():
     except (OSError, ValueError):
         told = {}
     lead.mkdir(exist_ok=True)
+    owner, me = lead / ".listen_owner", os.environ.get("CLAUDE_CODE_SESSION_ID")
+    tree = os.path.basename(git("rev-parse", "--show-toplevel").strip())
+    if me and owner.exists() and owner.read_text().strip() != me and (Path(os.environ.get("LEAD_BOX") or lead / "inbox") / f".name_{tree}").exists():
+        sys.exit(f"listen: {tree} is a worker's worktree and another session leads: only the lead listens (it is gone: delete {owner})")
     if sys.argv[1:] == ["off"]:
-        (lead / ".listen_owner").unlink(missing_ok=True)
+        owner.unlink(missing_ok=True)
         return
     lock = open(lead / ".listen_lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         sys.exit("already listening: nothing to start")
-    if os.environ.get("CLAUDE_CODE_SESSION_ID"):
-        (lead / ".listen_owner").write_text(os.environ["CLAUDE_CODE_SESSION_ID"])
+    if me:
+        owner.write_text(me)
     heads = ["LEAD", *sys.argv[3:]] if sys.argv[3:] else []
     end = time.time() + deadline * 60
     batch, first = float(os.environ.get("LISTEN_BATCH", "5")) * 60, None
     while True:
+        if me and not owner.exists():
+            return print("listener off: all workers are closed")
         new, quiet_ones, now = box("peek", *heads), silent(lead, quiet, told), time.time()
         first = (first or now) if new else None
         if quiet_ones or now >= end or new and (any(map(URGENT.search, new)) or now - first >= batch):
+            seen = full(lead, told) + overlaps(lead, told)      # before the box: reading it marks its lines as read
             out = (box(*heads) if new else []) + quiet_ones
-            print("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes: which goal in START-HERE.md has not moved?"]) + full(lead, told) + overlaps(lead, told)))
+            print("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes: which goal in START-HERE.md has not moved?"]) + seen))
             memory.write_text(json.dumps(told))
             break
         time.sleep(float(os.environ.get("LISTEN_POLL", "10")))

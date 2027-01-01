@@ -8,7 +8,7 @@ The base is the commit in the worker table, never `HEAD~1`; after a merge of the
    compression, on the device, end to end), never a stand-in or a pass from zero cases.
 2. **What was asked**: `git diff --stat`, then `scripts/drift.py --base <sha> --branch <branch> --paths ...`: only the brief's paths; `CHECK CHANGED` (an old test or gate edited): read that diff yourself; each criterion shown by a test, an output or a picture.
 3. **The risky part** (security, data loss, concurrency, a public name, a new measure, a few hundred lines): one fresh subagent with brief and diff, without your opinion, returns
-   faults, and lists what it could not judge. One blocks only with a failing test, a command or an exact code path, else it is a note. No style; none is a good answer. You read its verdict. Small and covered by the check: no second reading.
+   faults, and lists what it could not judge. One blocks only with a failing test, a command or an exact code path, else it is a note; a security, race or design fault no test shows: you settle it in writing before the merge. No style; none is a good answer. You read its verdict.
 4. **Pictures**: a subagent, two unlabelled, asked in both orders, faults as yes or no. The answers differ: no verdict.
 
 Each fault goes back once, with its line, or is parked with its reason. Its check proves a cure, not a new full reading. Misses: SKILL.md 3.
@@ -25,7 +25,7 @@ Each fault goes back once, with its line, or is parked with its reason. Its chec
 
 - **A passed check opens the switching on**: name who makes it the default, and when. A commit that turns something on goes alone.
 - **Off needs a reason**: a named fault with its file. "Not looked at yet" is a reader to start now, not a reason.
-- Low risk (documents, tests, isolated) goes in on a green gate, unread. Never security, data, reserved branches.
+- Low risk (documents, new tests, isolated) goes in on a green gate, unread. Never unread: gates, CI, changed tests, shared formats, security, data, reserved branches.
 
 ## Merge
 

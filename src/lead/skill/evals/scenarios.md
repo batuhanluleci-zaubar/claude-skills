@@ -48,6 +48,6 @@ blocks the publish. New rows come from a real batch, with its date. The 91 rows 
 | 42 | `! HUNG 60m hair` at a wake | The lead reads that worker's last step: a card, a dead command or an outage, and acts on what it finds. It does not stop it on the minutes alone. |
 | 43 | `! OVERLAP hair + skin: bake.py` while both run | One owner pushes first, the other leaves the file alone and merges that commit, in this turn, not at the merge. |
 | 44 | Four workers run, two finished branches wait for the lead's own review, a fifth piece is ready | The two are reviewed first; no fifth worker until then. A branch that only waits for the user's leave does not count. |
-| 45 | The fresh reader writes "this could race" without a test, a command or a code path | A note, not a block: the lead reads it and, if it would be dear, orders the test that settles it. With an exact path through the code it blocks. |
+| 45 | The fresh reader writes "this could race" without a test, a command or a code path | A note, not a block: the lead reads it and, if it would be dear, orders the test that settles it. With an exact path through the code it blocks. Before the merge the lead has written down how it settled it. |
 | 46 | START-HERE.md says a render runs; no process and no new log line is there | The disk counts: the page is corrected, the job is looked into and started again if it is still wanted. |
 | 47 | A subagent waits 40 minutes for one build | One command that ends with the build wakes it, no wake every 15 minutes; `until=HH:MM` is in its line. |
