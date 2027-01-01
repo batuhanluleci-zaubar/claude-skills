@@ -2,21 +2,23 @@
 """The lead's listener: run it in the background, always. It ends, and so wakes the lead, at the first of:
 
   a box line with BLOCKED, FREE, FAULT or "needs: yes ..." (box.sh put)    any other box line, 5 minutes after it (LISTEN_BATCH): they come together
-  a worker whose turn has ended and who took no step for QUIET minutes, unless its last put said until=HH:MM and that is still to come
-  a worker without a step for 45 minutes (LISTEN_HUNG) although its turn is open: a card, a dead command, an outage (`! HUNG`)
-  the DEADLINE. Every wake also names, once, each session over LEAD_FULL tokens (`! FULL`) and two live worktrees that changed the same file (`! OVERLAP`).
+  a worker whose turn has ended and who took no step for QUIET minutes, unless its last put said until=HH:MM and that is still to come (`! SILENT`);
+      one that started a background job which has not reported its end is given 45 minutes
+  a worker stopped by the usage limit (`! LIMIT`)
+  a worker without a step for 20 minutes (LISTEN_HUNG) although its turn is open: a card, a dead command, an outage (`! HUNG`)
+  the DEADLINE. Every wake also names, once, each session that grew by LEAD_FULL tokens, the lead's own too (`! FULL`), and each file that two live worktrees changed (`! OVERLAP`).
   listen.py off      all workers are closed: the plugin's Stop hook (lead_guard.py) no longer asks this session for a listener.
 
   listen.py [QUIET] [DEADLINE] [HEAD ...]     with groups: only the heads' lines wake it. Minutes, default 16 and 20: a worker's own waking command comes within 15.
                                    Start it again FIRST at every wake, then act. A second one ends at once.
 
-The lines it prints count as read. Each silence is told once, until that worker works again. Workers, .lead/ and idle-ignore: as in idle.py.
+The lines it prints count as read; when nobody took the output (a closed pipe), the next start tells them. Each silence is told once, until that worker works again. Workers, .lead/ and idle-ignore: as in idle.py.
 """
 import fcntl, json, os, re, subprocess, sys, time
 from pathlib import Path
-from idle import FULL, WINDOW_MIN, context, git, last_step, session_log, workers
+from idle import FULL, WINDOW_MIN, by_state, context, git, inbox, last_step, log_folder, projects, session_log, tokens, workers
 
-HUNG = float(os.environ.get("LISTEN_HUNG", "45"))
+HUNG = float(os.environ.get("LISTEN_HUNG", "20"))
 BOX = Path(__file__).with_name("box.sh")
 URGENT = re.compile(r"\b(BLOCKED|FREE|FAULT)\b|needs: *yes")
 
@@ -27,10 +29,14 @@ def box(*a):
 
 
 def ended(folder):
-    """The session's last word closed its turn: no tool is running, nobody has written to it since."""
+    """The session's last word closed its turn: no tool is running, nobody has written to it since. "" open, else "ended", "job" (its own job has not
+    reported its end) or "limit: <what the app said>"."""
     path = session_log(folder)
-    if not path:
-        return False
+    return closed(path) if path else ""
+
+
+@by_state
+def closed(path):
     with open(path, "rb") as f:
         f.seek(max(0, os.path.getsize(path) - 400_000))
         rows = f.read().decode("utf8", "replace").splitlines()
@@ -40,23 +46,44 @@ def ended(folder):
         except ValueError:
             continue
         if d.get("type") in ("assistant", "user"):
-            return d["type"] == "assistant" and (d.get("message") or {}).get("stop_reason") not in (None, "tool_use", "pause_turn")   # an API error ends it with stop_sequence
-    return False
+            said = d.get("message") or {}
+            if d["type"] == "user" or said.get("stop_reason") in (None, "tool_use", "pause_turn"):
+                return ""
+            if d.get("error") == "rate_limit":
+                return "limit: " + " ".join(str(c.get("text", "")) for c in said.get("content") or [] if isinstance(c, dict))[:90]
+            return "job" if jobs(rows) else "ended"       # another API error ends it with stop_sequence
+    return ""
 
 
-def projects():
-    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+def jobs(rows):
+    """Background commands and agents this session started and whose end it has not been told."""
+    mine = {i for r in rows if '"type":"user"' in r.replace(" ", "") for i in re.findall(r"(?:running in background with ID: |moved to the background \(ID: |internal metadata.{0,200}?agentId: )([\w-]+)", r)}
+    return mine - set(re.findall(r"<task-id>([\w-]+)</task-id>", "\n".join(rows)))
 
 
-def log_folder(tree):
-    return projects() / re.sub(r"[^A-Za-z0-9]", "-", tree)
+def box_state(lead):
+    """Changes with every line written or read: box.sh runs only then."""
+    try:
+        return sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in os.scandir(inbox(lead)))
+    except OSError:
+        return time.time()
+
+
+def say(unsaid):
+    """Prints the kept lines; they are let go only when the output took them."""
+    try:
+        sys.stdout.buffer.write(unsaid.read_bytes())
+        sys.stdout.buffer.flush()
+    except OSError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+        sys.exit("listen: nobody took this output (a pipe that closed?): its lines are kept, the next listen.py tells them")
+    unsaid.unlink()
 
 
 def waits(lead, name, now):
     """Its last put said until=HH:MM, and that is still to come."""
-    inbox = Path(os.environ.get("LEAD_BOX") or lead / "inbox")
     try:
-        return float((inbox / f".until_{name}").read_text()) > now
+        return float((inbox(lead) / f".until_{name}").read_text()) > now
     except (OSError, ValueError):
         return False
 
@@ -68,13 +95,13 @@ def full(lead, told):
         step = last_step(folder, now)
         if not step or now - step > WINDOW_MIN * 60:
             continue
-        log, size = session_log(folder), context(folder)
-        if size > FULL and told.get("full " + tree) != log:
+        log, (size, grown) = session_log(folder), context(folder)
+        if grown > FULL and told.get("full " + tree) != log:
             told["full " + tree] = log
-            inbox = Path(os.environ.get("LEAD_BOX") or lead / "inbox") / f".name_{name}"
+            known = inbox(lead) / f".name_{name}"
             line = f"! FULL {name} {size // 1000}k: "
-            if inbox.exists():
-                who = inbox.read_text().strip()
+            if known.exists():
+                who = known.read_text().strip()
                 box("to", who, "LEAD", "FULL: at this piece's end write your page, put FREE and stop; a fresh session goes on")
                 out.append(line + f"{who} reads it at its next put; a fresh session takes its next piece")
             else:
@@ -82,97 +109,169 @@ def full(lead, told):
     return out
 
 
+def full_lead(told):
+    """The lead's own session, which no list of workers holds."""
+    me = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    for log in projects().glob(f"*/{me}.jsonl") if me else ():
+        size, grown = tokens(str(log))
+        if grown > FULL and told.get("full lead") != me:
+            told["full lead"] = me
+            return [f"! FULL LEAD {size // 1000}k: this is you: START-HERE.md true now, then hand over at the next piece's end"]
+    return []
+
+
 def silent(lead, quiet, told):
-    out, now = [], time.time()
+    out, hung, now = [], [], time.time()
     for tree, name in workers(lead):
         folder = log_folder(tree)
         step = last_step(folder, now)
         age = (now - step) / 60
-        if step and not waits(lead, name, now) and quiet <= age <= WINDOW_MIN and told.get(tree) != step and ended(folder):
-            told[tree] = step
-            out.append(f"! SILENT {int(age)}m {name}: its turn has ended and nothing woke it: a real piece now, or close it")
-        elif step and not waits(lead, name, now) and HUNG <= age <= WINDOW_MIN and told.get(tree) != step and not ended(folder):
-            told[tree] = step
-            out.append(f"! HUNG {int(age)}m {name}: no step, its turn is open: a card, a dead command or an outage; read its last step, never stop it on the minutes alone")
+        if not step or age > WINDOW_MIN or told.get(tree) == step:
+            continue
+        how = ended(folder)
+        if how.startswith("limit"):
+            out.append(f"! LIMIT {name}: {how[7:] or 'the usage limit'}: it is no idle worker: do not close it, start nothing new; wake it after the reset")
+        elif waits(lead, name, now):
+            continue
+        elif how and age >= (max(quiet, 45) if how == "job" else quiet):
+            out.append(f"! SILENT {int(age)}m {name}: " + ("its background job has not reported back: does it still run?" if how == "job" else
+                       "its turn has ended and nothing woke it: a real piece now, or close it"))
+        elif not how and age >= HUNG and session_log(folder):
+            hung.append(f"{int(age)}m {name}")
+        else:
+            continue
+        told[tree] = step
+    if len(hung) > 2:
+        out.append(f"! HUNG {len(hung)} at once ({', '.join(hung)}): an outage, the limit or this machine, not the workers: find that first")
+    else:
+        out += [f"! HUNG {h}: no step, its turn is open: a card, a dead command or an outage; read its last step, never stop it on the minutes alone" for h in hung]
     return out
 
 
 def overlaps(lead, told):
-    """Files two live workers both changed since their branches parted, uncommitted ones too; each pair and list of files is told once.
+    """Files two live workers both changed since their branches parted, uncommitted ones too; one line a file, told again when one more joins.
     What came in by a merge or a fast-forward of the default branch is not the worker's change."""
-    now, out, live, bases, diffs, loose = time.time(), [], [], {}, {}, {}
-    main = (git("worktree", "list", "--porcelain") or git("-C", str(lead.parent), "worktree", "list", "--porcelain")).split("\n")[0][9:]
+    from concurrent.futures import ThreadPoolExecutor   # here: the hook and every poll do without it
+    now, out = time.time(), []
+    trees = git("worktree", "list", "--porcelain") or git("-C", str(lead.parent), "worktree", "list", "--porcelain")
+    main, heads = trees.split("\n")[0][9:], dict(re.findall(r"^worktree (.+)\nHEAD (\w+)$", trees, re.M))
+    live = [(t, name, heads[t]) for t, name in workers(lead) if t in heads and now - last_step(log_folder(t), now) < WINDOW_MIN * 60]
+    pairs = [(a, b) for i, a in enumerate(live) for b in live[i + 1:]]
+    if not pairs:
+        return out
     default = [c for r in ("HEAD", "origin/HEAD") if (c := git("-C", main, "rev-parse", "--verify", "-q", r).strip())]
 
-    def files(tree, *a):   # committed work is read commit to commit, the rest by `status` without a lock: never the index.lock of a worker's checkout
-        out = subprocess.run(["git", "--no-optional-locks", "-C", tree, *a], capture_output=True, encoding="utf8", errors="replace").stdout
-        return {f.strip("\n") for f in out.split("\0")} - {""}
+    def files(tree, *a):   # None after an error. Committed work is read commit to commit, the rest by `status` without a lock: never the index.lock of a worker's checkout
+        r = subprocess.run(["git", "--no-optional-locks", "-c", "core.preloadindex=false", "-C", tree, *a], capture_output=True, encoding="utf8", errors="replace")
+        return None if r.returncode else {f.strip("\n") for f in r.stdout.split("\0")} - {""}
 
-    def changed(tree, base):
-        if tree not in loose:
-            loose[tree] = {f[3:] for f in files(tree, "status", "--porcelain", "-z", "-uall", "--no-renames")}
-        if (tree, base) not in diffs:
-            own = files(tree, "log", "-z", "--first-parent", "--no-merges", "--format=", "--name-only", base + "..HEAD", "--not", *default)
-            diffs[tree, base] = own and own & files(tree, "diff", "-z", "--name-only", "--no-renames", base, "HEAD")
-        return diffs[tree, base] | loose[tree]
+    def loose(tree):
+        return {f[3:] for f in files(tree, "status", "--porcelain", "-z", "-uall", "--no-renames") or ()}
 
-    for tree, name in workers(lead):
-        if now - last_step(log_folder(tree), now) < WINDOW_MIN * 60:
-            live.append((tree, name, git("-C", tree, "rev-parse", "HEAD").strip()))
-    for i, (ta, a, ha) in enumerate(live):
-        for tb, b, hb in live[i + 1:]:
-            if (ha, hb) not in bases:
-                bases[ha, hb] = ha if ha == hb else git("-C", ta, "merge-base", ha, hb).strip()
-            base = bases[ha, hb]
-            both = base and sorted(changed(ta, base) & changed(tb, base))
-            if both and told.get(f"both {ta} {tb}") != both:
-                told[f"both {ta} {tb}"] = both
-                out.append(f"! OVERLAP {a} + {b}: {', '.join(both[:5])}{' ...' if len(both) > 5 else ''}: one owner pushes first, the other merges it")
-    return out
+    def parted(ha, hb):
+        return ha if ha == hb else git("-C", main, "merge-base", ha, hb).strip() or None
+
+    def committed(base, head):
+        own = files(main, "log", "-z", "--first-parent", "--no-merges", "--format=", "--name-only", f"{base}..{head}", "--not", *default)
+        both = own and files(main, "diff", "-z", "--name-only", "--no-renames", base, head)
+        return None if own is None or both is None else sorted(own & both)
+
+    kept, used = told.get("git", {}), {}    # commits never change: git is asked once for each answer, an error is asked again
+
+    def each(pool, job, items):
+        items = {" ".join([job.__name__, *i, *(default if job is committed else ())]): i for i in items}
+        got = dict(zip(items, pool.map(lambda k: kept[k] if k in kept else job(*items[k]), items)))
+        used.update((k, v) for k, v in got.items() if v is not None)
+        return {items[k]: v for k, v in got.items()}
+
+    with ThreadPoolExecutor(4) as pool:
+        dirty = dict(zip((t for t, _, _ in live), pool.map(loose, (t for t, _, _ in live))))
+        bases = each(pool, parted, {(a[2], b[2]) for a, b in pairs})
+        done = each(pool, committed, {(base, h) for two, base in bases.items() if base for h in two})
+    told["git"], shared = used, {}
+    for (ta, a, ha), (tb, b, hb) in pairs:
+        base = bases[ha, hb]
+        both = base and sorted(dirty[ta].union(done[base, ha] or ()) & dirty[tb].union(done[base, hb] or ()))
+        for f in both or ():
+            shared.setdefault(f, {}).update({a: 1, b: 1})
+    known = told.setdefault("shared", {})
+    fresh = sorted((f for f in shared if set(shared[f]) - set(known.get(f, ()))), key=lambda f: (-len(shared[f]), f))
+    known.update((f, sorted(shared[f])) for f in fresh)
+    out = [f"! OVERLAP {f}: {' + '.join(shared[f])}: one owner pushes first, the others merge it" for f in fresh[:6]]
+    return out + ([f"! OVERLAP and {len(fresh) - 6} more files: " + ", ".join(fresh[6:16])] if len(fresh) > 6 else [])
 
 
 def main():
-    quiet, deadline = (float(a) if a else d for a, d in zip(([] if sys.argv[1:] == ["off"] else sys.argv[1:]) + ["", ""], (16, 20)))
+    words = sys.argv[1:]
+    if words != ["off"] and not all(re.fullmatch(r"(\d+(\.\d+)?)?", w) for w in words[:2]):
+        sys.exit(f"listen: not understood: {' '.join(words)}: listen.py [QUIET] [DEADLINE] [HEAD ...] in minutes, or listen.py off alone")
+    quiet, deadline = (float(a) if a else d for a, d in zip(([] if words == ["off"] else words) + ["", ""], (16, 20)))
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()
     if not common and "LEAD_DIR" not in os.environ:
         sys.exit("listen: not in a repository")
     lead = Path(os.environ.get("LEAD_DIR") or Path(common).parent / ".lead")
-    memory = lead / ".listen_told.json"
+    memory, unsaid = lead / ".listen_told.json", lead / ".listen_unsaid"
     try:
         told = json.loads(memory.read_text())
     except (OSError, ValueError):
         told = {}
     lead.mkdir(exist_ok=True)
     owner, me = lead / ".listen_owner", os.environ.get("CLAUDE_CODE_SESSION_ID")
+    had = owner.read_text().strip() if owner.exists() else ""
+    other = me and had not in ("", me)
     tree = os.path.basename(git("rev-parse", "--show-toplevel").strip())
-    if me and owner.exists() and owner.read_text().strip() != me and (Path(os.environ.get("LEAD_BOX") or lead / "inbox") / f".name_{tree}").exists():
-        sys.exit(f"listen: {tree} is a worker's worktree and another session leads: only the lead listens (it is gone: delete {owner})")
-    if sys.argv[1:] == ["off"]:
+    if other and (inbox(lead) / f".name_{tree}").exists():
+        sys.exit(f"listen: {tree} is a worker's worktree and another session leads: only the lead listens (you lead: start it from your own checkout; it is gone: delete {owner})")
+    place = projects().parent / "lead-dir" / me if me else None     # LEAD_DIR given to this command only: here the Stop hook finds it
+    if words == ["off"]:
+        if other:
+            sys.exit(f"listen: the listener is session {had}'s, not yours to end (it is gone: delete {owner})")
         owner.unlink(missing_ok=True)
+        if place:
+            place.unlink(missing_ok=True)
         return
     lock = open(lead / ".listen_lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
-        sys.exit("already listening: nothing to start")
+        sys.exit(f"already listening: for session {had}, not for yours: two leads? It wakes that one only. One of you leads, the other works or ends" if other
+                 else "already listening: nothing to start")
     if me:
         owner.write_text(me)
-    heads = ["LEAD", *sys.argv[3:]] if sys.argv[3:] else []
+        try:
+            if "LEAD_DIR" in os.environ:
+                place.parent.mkdir(exist_ok=True)
+                place.write_text(str(lead.resolve()))
+            else:
+                place.unlink(missing_ok=True)
+        except OSError as e:
+            print(f"listen: the Stop hook will not find {lead}: {e}", file=sys.stderr)
+    if unsaid.exists():
+        return say(unsaid)
+    heads = ["LEAD", *words[2:]] if words[2:] else []
     end = time.time() + deadline * 60
     batch, first = float(os.environ.get("LISTEN_BATCH", "5")) * 60, None
+    state, looked = None, 0
     while True:
         if me and not owner.exists():
             return print("listener off: all workers are closed")
-        new, quiet_ones, now = box("peek", *heads), silent(lead, quiet, told), time.time()
+        now, before, quiet_ones = time.time(), state, []
+        state = box_state(lead)
+        if state != before:
+            new = box("peek", *heads)
+        if now - looked >= 60 or now >= end:      # silence is counted in minutes
+            quiet_ones, looked = silent(lead, quiet, told), now
         first = (first or now) if new else None
         if quiet_ones or now >= end or new and (any(map(URGENT.search, new)) or now - first >= batch):
-            seen = full(lead, told) + overlaps(lead, told)      # before the box: reading it marks its lines as read
+            seen = full_lead(told) + full(lead, told) + overlaps(lead, told)      # before the box: reading it marks its lines as read
+            if other:
+                seen.append(f"! LEAD the listener was session {had}'s and is yours now: after a restart that is right; two leads: one of you stops, nothing guards that one any more")
             out = (box(*heads) if new else []) + quiet_ones
-            print("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes: which goal in START-HERE.md has not moved?"]) + seen))
+            unsaid.write_text("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes: which goal in START-HERE.md has not moved?"]) + seen
+                                        + ["NOW: start listen.py again in the background, then act on these lines", ""]), encoding="utf8")
             memory.write_text(json.dumps(told))
-            break
+            return say(unsaid)
         time.sleep(float(os.environ.get("LISTEN_POLL", "10")))
-    print("NOW: start listen.py again in the background, then act on these lines")
 
 
 if __name__ == "__main__":

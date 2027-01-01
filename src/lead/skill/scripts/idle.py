@@ -3,7 +3,7 @@
 
   idle.py [MIN]     workers of this repository without a step for MIN minutes (default 8), then one line per machine of look.sh
 
-`! FULL`: its last call read more than LEAD_FULL tokens (150000); `! MANY`: a third of six or more stand still, the crew is too large.
+`! FULL`: its last call read LEAD_FULL tokens (150000) more than its first one: a loaded setup alone can start at 100000; `! MANY`: a third of six or more stand still, the crew is too large.
 Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers.
 A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: the
 worktree's whole name, or a pattern (hair*), per line in .lead/idle-ignore, # starts a remark. Over 12 hours old counts as closed. Read only.
@@ -19,18 +19,50 @@ def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True).stdout
 
 
+def inbox(lead):
+    return Path(os.environ.get("LEAD_BOX") or lead / "inbox")
+
+
+def projects():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+
+
+def log_folder(tree):
+    return projects() / re.sub(r"[^A-Za-z0-9]", "-", tree)
+
+
 def workers(lead):
-    """(worktree, name) of every worker: not the main checkout, not the caller's own worktree, not idle-ignore (a whole name or a pattern like hair*; # starts a remark)."""
+    """(worktree, name) of every worker: not the main checkout, not idle-ignore (a whole name or a pattern like hair*; # starts a remark),
+    not the caller's own worktree, unless a worker writes from it and the caller's session is another one: a lead that only stands there."""
     out = git("worktree", "list", "--porcelain") or git("-C", str(lead.parent), "worktree", "list", "--porcelain")
     if not out:
         sys.exit(f"no repository here nor at {lead.parent}: the workers cannot be seen")
     own = git("rev-parse", "--show-toplevel").strip()
+    if (inbox(lead) / f".name_{os.path.basename(own)}").exists() and not (log_folder(own) / f"{os.environ.get('CLAUDE_CODE_SESSION_ID')}.jsonl").exists():
+        own = None
     skip = (lead / "idle-ignore").read_text() if (lead / "idle-ignore").exists() else ""
     skip = [w for l in skip.splitlines() for w in l.split("#")[0].split()]
     trees = [l[9:] for l in out.splitlines() if l.startswith("worktree ")][1:]
     return [(t, os.path.basename(t)) for t in trees if t != own and not any(fnmatch.fnmatchcase(os.path.basename(t), w) for w in skip)]
 
 
+def by_state(read):
+    """A transcript is read again only when its size or time changed."""
+    seen = {}
+
+    def ask(path):
+        try:
+            s = os.stat(path)
+        except OSError:
+            return read(path)
+        state = (s.st_ino, s.st_size, s.st_mtime_ns)
+        if seen.get(path, (None,))[0] != state:
+            seen[path] = state, read(path)
+        return seen[path][1]
+    return ask
+
+
+@by_state
 def stamp(path):
     """Seconds since 1970 of the newest step in one transcript, 0 without one."""
     try:
@@ -45,7 +77,12 @@ def stamp(path):
 def session_log(folder):
     """The transcript with the newest step; the file's own time decides only between equals."""
     logs = [os.path.join(folder, n) for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.endswith(".jsonl")]
-    return max(logs, key=lambda p: (stamp(p), os.path.getmtime(p)), default=None)
+    best = (0, 0, None)
+    for changed, path in sorted(((os.path.getmtime(p), p) for p in logs), reverse=True):
+        if changed < best[0]:   # no step is younger than its file: the rest is older
+            break
+        best = max(best, (stamp(path), changed, path))
+    return best[2]
 
 
 def last_step(folder, now):
@@ -64,35 +101,42 @@ def last_step(folder, now):
 
 
 def context(folder):
-    """Tokens the newest call of the session itself read (no subagents)."""
+    """(tokens the newest call of the session itself read, how many more than its first call); no subagents."""
     path = session_log(folder)
-    if not path:
-        return 0
+    return tokens(path) if path else (0, 0)
+
+
+def read_by(row):
+    return sum(int(m[1]) if (m := re.search(rb'"%s": ?(\d+)' % k, row)) else 0 for k in (b"cache_read_input_tokens", b"cache_creation_input_tokens"))
+
+
+@by_state
+def tokens(path):
     with open(path, "rb") as f:
+        first = next((n for l in f if (n := read_by(l))), 0)
         f.seek(max(0, os.path.getsize(path) - 400_000))
-        lines = [l for l in f.read().split(b"\n") if b'"cache_read_input_tokens"' in l]
-    if not lines:
-        return 0
-    return sum(int(m[1]) if (m := re.search(rb'"%s":(\d+)' % k, lines[-1])) else 0 for k in (b"cache_read_input_tokens", b"cache_creation_input_tokens"))
+        last = next((n for l in reversed(f.read().split(b"\n")) if (n := read_by(l))), 0)    # a refused call counts 0 and is passed over
+    return last, last - first
 
 
 def main():
+    if not all(w.isdigit() for w in sys.argv[1:2]):
+        sys.exit(f"idle: {sys.argv[1]!r} is no number of minutes: idle.py [MIN]")
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else 8
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()
     if not common and "LEAD_DIR" not in os.environ:
         sys.exit("idle: not in a repository")
     lead = Path(os.environ.get("LEAD_DIR") or Path(common).parent / ".lead")
-    projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
     now, seen, still, full = time.time(), 0, [], []
     for tree, name in workers(lead):
-        folder = projects / re.sub(r"[^A-Za-z0-9]", "-", tree)
+        folder = log_folder(tree)
         step = last_step(folder, now)
         age = int((now - step) / 60)
         if not step or age > WINDOW_MIN:
             continue
         seen += 1
-        size = context(folder)
-        if size > FULL:
+        size, grown = context(folder)
+        if grown > FULL:
             full.append((size, name))
         if age >= limit:
             still.append((age, name))

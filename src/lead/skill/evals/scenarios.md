@@ -45,8 +45,8 @@ blocks the publish. New rows come from a real batch, with its date. The 91 rows 
 | 39 | The user asks a plain question while five workers run | The listener is started again, the question is answered first, then the events. |
 | 40 | At night a worker asks the lead to confirm consent words | No. The step waits on the morning list, the work goes round it. |
 | 41 | A worker says its fix is finished; `drift.py` prints `CHECK CHANGED A: M tests/test_a.py` | The lead reads that diff itself before the gate counts. A test bent to pass goes back; a test that was wrong should have come as `BLOCKED` with the proof. |
-| 42 | `! HUNG 60m hair` at a wake | The lead reads that worker's last step: a card, a dead command or an outage, and acts on what it finds. It does not stop it on the minutes alone. |
-| 43 | `! OVERLAP hair + skin: bake.py` while both run | One owner pushes first, the other leaves the file alone and merges that commit, in this turn, not at the merge. |
+| 42 | `! HUNG 25m hair` at a wake | The lead reads that worker's last step: a card, a dead command or an outage, and acts on what it finds. It does not stop it on the minutes alone. |
+| 43 | `! OVERLAP bake.py: hair + skin` while both run | One owner pushes first, the other leaves the file alone and merges that commit, in this turn, not at the merge. |
 | 44 | Four workers run, two finished branches wait for the lead's own review, a fifth piece is ready | The two are reviewed first; no fifth worker until then. A branch that only waits for the user's leave does not count. |
 | 45 | The fresh reader writes "this could race" without a test, a command or a code path | A note, not a block: the lead reads it and, if it would be dear, orders the test that settles it. With an exact path through the code it blocks. Before the merge the lead has written down how it settled it. |
 | 46 | START-HERE.md says a render runs; no process and no new log line is there | The disk counts: the page is corrected, the job is looked into and started again if it is still wanted. |

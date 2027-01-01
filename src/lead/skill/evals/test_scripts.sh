@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
 # Script tests of the lead skill: the box, who stands still, drift, and what a lead loads. test_order.sh holds the card, preflight, claims and look.
 #   bash evals/test_scripts.sh      exit 0 = all passed. It passes on the installed copy too (the publisher adds a version to SKILL.md).
-set -uo pipefail
-here="$(cd "$(dirname "$0")/.." && pwd)"; S="$here/scripts"; T="$(mktemp -d)"; trap 'wait 2>/dev/null; rm -rf "$T"' EXIT
-fail=0; n=0; ok() { n=$((n+1)); echo "ok   $1"; }; bad() { n=$((n+1)); echo "FAIL $1"; fail=1; }
-check() { if grep -qE -- "$2" <<<"$3"; then ok "$1"; else bad "$1"; echo "$3" | sed 's/^/     /'; fi; }
-nocheck() { if grep -qE -- "$2" <<<"$3"; then bad "$1"; echo "$3" | sed 's/^/     /'; else ok "$1"; fi; }
-unset CLAUDE_CODE_SESSION_ID LEAD_DIR; export PYTHONDONTWRITEBYTECODE=1
-bash "$here/evals/test_order.sh" > "$T/order.out" 2>&1 & order=$!     # beside the rest: it is the slow half
+set -uo pipefail; . "$(dirname "$0")/parts.sh"; B="$S/box.sh"
 
+# a crew of its own for each part that needs one: repo, config folder, worktrees
+crew() { I="$T/idle"; mkdir -p "$I/repo/.lead" "$I/cfg/projects"; ( cd "$I/repo" && git init -q . && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+  for w in busy lazy closed; do git worktree add -q "$I/$w"; done )
+  L1="$I/cfg/projects/$(cd "$I/busy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; L2="$I/cfg/projects/$(cd "$I/lazy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"
+  step busy 1; step lazy 30; step closed 40; echo closed > "$I/repo/.lead/idle-ignore"; mkdir "$I/a" "$I/b"; }
+step() { local w; w=$(cd "$I/$1" && pwd -P); w="$I/cfg/projects/$(sed 's/[^A-Za-z0-9]/-/g' <<<"$w")"; mkdir -p "$w/sub"
+  python3 -c 'import sys,time; print("{\"timestamp\":\"%s.000Z\"}" % time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-60*int(sys.argv[1]))))' "$2" > "$w/sub/a.jsonl"; }
+idle_() { (cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py"); }
+listen_() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX LISTEN_POLL=0.1 LISTEN_BATCH="${BATCH:-0}" LISTEN_HUNG="${LISTEN_HUNG-45}" CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" "$@"); }
+turn() { python3 -c 'import sys,time; print("{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"%s\"},\"timestamp\":\"%s.000Z\"}" % (sys.argv[1], time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-1800))))' "$1" > "$L2/m.jsonl"; }
+put_() { (cd "$I/${2:-repo}" && env -u LEAD_DIR -u LEAD_BOX bash "$B" put "$1" "$3"); }
+# who counts as silent. row TREE FILE MINUTES STOP_REASON
+row() { local w; w="$I/cfg/projects/$(cd "$I/$1" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; mkdir -p "$w"
+  python3 -c 'import sys,time; print("{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"%s\"},\"timestamp\":\"%s.000Z\"}" % (sys.argv[2], time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-60*int(sys.argv[1])))))' "$3" "$4" > "$w/$2.jsonl"; }
+tree() { git -C "$I/repo" worktree add -q -b "b$RANDOM$RANDOM" "$I/$1"; }
+ci() { git -C "$I/$1" -c user.name=t -c user.email=t@t commit -qm x; }
+later() { python3 -c 'import time; print(time.strftime("%H:%M", time.localtime(time.time()+3600)))'; }
+own() { (cd "$I/${AT:-repo}" && env -u LEAD_DIR -u LEAD_BOX LISTEN_POLL=0.1 CLAUDE_CODE_SESSION_ID="${WHO:-S1}" CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" "$@" 2>&1); }
+
+lines() {
 # the box: one line per step, read once per reader
-export LEAD_BOX="$T/box"; B="$S/box.sh"
+export LEAD_BOX="$T/box"
 "$B" put CLOTHES "sleeves fit 5 of 6 | hem | needs: nothing"; "$B" put HAIR "ON IT"
 out=$("$B"); check "the lead reads every new line" "^CLOTHES: [0-9:]{5} \\| sleeves fit 5 of 6 \\| hem \\| needs: nothing$" "$out"; check "of every worker" "^HAIR: .*ON IT$" "$out"
 [[ -z "$("$B")" ]] && ok "a line is read once" || bad "a line was printed twice"
@@ -27,10 +41,21 @@ nocheck "a put without news is silent" "." "$out"
 bash "$B" news "disk floor is 100 GB, machines.md"; out=$(bash "$B" put NEWS1 "step 1 done")
 check "the next put prints the changed rule (scenario 77)" "disk floor is 100 GB" "$out"
 nocheck "news is told once" "disk floor" "$(bash "$B" put NEWS1 "step 2 done")"
-nocheck "a new worker is not told what it has just read" "disk floor" "$(bash "$B" put NEWS2 "ON IT")"
+nocheck "a new worker is not told what it has just read" "disk floor" "$(cd "$T" && bash "$B" put NEWS2 "ON IT")"
 nocheck "diary and news are no worker's lines" "diary|news\.md" "$(bash "$B" peek)"
 out=$(BOX_POLL=0.1 bash "$B" wait WAITER 0); check "a wait ends in the worker's own default" "^no answer in 0 minutes: do your own default now" "$out"
 (sleep 0.5; bash "$B" to WAITER LEAD "yes to X") & out=$(BOX_POLL=0.1 bash "$B" wait WAITER 1); check "or in the answer" "LEAD \| yes to X" "$out"
+# 1 January 2027
+"$B" put SAME "one"; "$B" put SAME "two"; "$B" >/dev/null; printf '09:00 | anew 1\n09:01 | anew 2\n' > "$T/box/SAME.md"; out=$("$B")
+check "a file written anew and as long as before is read from its start" "anew 1" "$out"; check "to its end" "anew 2" "$out"; nocheck "and once" "anew" "$("$B")"
+"$B" to SAME HAIR "old word"; "$B" mine SAME >/dev/null; echo "09:00 LEAD | new word" > "$T/box/to/SAME.md"; check "a colleague's file too" "new word" "$("$B" mine SAME)"
+echo 1 > "$T/box/.seen_SAME.md"; out=$("$B"); check "a mark of the older form still counts" "anew 2" "$out"; nocheck "and hides what was read" "anew 1" "$out"
+mkdir "$T/r"; git -C "$T/r" init -q; git -C "$T/r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x; git -C "$T/r" worktree add -q "$T/fresh"; git -C "$T/r" worktree add -q "$T/young"; touch -t 203001010000 "$T/young/.git"
+"$B" news "no sudo anywhere"; check "a rule changed before a worker's first put is told" "no sudo anywhere" "$(cd "$T/fresh" && "$B" put FRESH "ON IT")"; nocheck "and once" "sudo" "$(cd "$T/fresh" && "$B" put FRESH "half")"
+nocheck "one from before its worktree was made is not" "sudo" "$(cd "$T/young" && "$B" put YOUNG "ON IT")"
+}
+
+locks() { export LEAD_BOX="$T/box"; mkdir -p "$T/box"
 # the list: two takers at once never get one piece, a lock left by a killed job does not break that, a held one is respected
 for i in 1 2 3 4 5 6; do "$B" add Q "piece$i | m"; done
 p_=(); for w in W1 W2 W3 W4; do ("$B" next Q $w > "$T/got.$w") & p_[${#p_[@]}]=$!; done; wait "${p_[@]}"
@@ -39,68 +64,87 @@ mkdir "$T/lists/.lock"; touch -t 202001010000 "$T/lists/.lock"; p_=()
 for w in W5 W6; do ("$B" next Q $w > "$T/got.$w") & p_[${#p_[@]}]=$!; done; wait "${p_[@]}"
 [[ "$(cat "$T"/got.W[56] | grep -o 'piece[0-9]' | sort -u | wc -l | tr -d ' ')" == 2 ]] && ok "a dead lock is cleared, two takers get two pieces" || { bad "dead lock"; cat "$T"/got.W[56]; }
 "$B" add Q "piece7 | m"; mkdir "$T/lists/.lock"; out=$("$B" next Q W7 2>&1); [[ $? == 3 ]] && ok "a lock that is held is not walked over" || bad "took a piece under another's lock: $out"
-rm -rf "$T/lists/.lock"; check "and the piece is still there" "yours: piece7" "$("$B" next Q W7)"; unset LEAD_BOX
+rm -rf "$T/lists/.lock"; check "and the piece is still there" "yours: piece7" "$("$B" next Q W7)"
+}
 
-# 82: who stands still is read from the transcripts' last step, not from the file's time (an app restart touches every file)
-I="$T/idle"; mkdir -p "$I/repo/.lead" "$I/cfg/projects"; ( cd "$I/repo" && git init -q . && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
-  for w in busy lazy closed; do git worktree add -q "$I/$w"; done )
-step() { local w; w=$(cd "$I/$1" && pwd -P); w="$I/cfg/projects/$(sed 's/[^A-Za-z0-9]/-/g' <<<"$w")"; mkdir -p "$w/sub"
-  python3 -c 'import sys,time; print("{\"timestamp\":\"%s.000Z\"}" % time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-60*int(sys.argv[1]))))' "$2" > "$w/sub/a.jsonl"; }
-step busy 1; step lazy 30; step closed 40; echo closed > "$I/repo/.lead/idle-ignore"
-out=$(cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py")
-check "an idle worker is named with its minutes (scenario 82)" "^! IDLE (29|30|31)m lazy" "$out"; nocheck "a busy one and a closed one are not" "busy|closed" "$out"
-check "and counted" "^workers: 2, still: 1$" "$out"
-check "no free pieces for two workers is said (scenario 83)" "^! LIST 0 free pieces for 2 workers" "$out"
-mkdir -p "$I/repo/.lead/lists"; echo "- [ ] a piece" > "$I/repo/.lead/lists/ANY.md"
-# 88: a session that carries too much is named; its subagents' calls do not count
-nocheck "no FULL without a large context" "! FULL" "$out"; L1="$I/cfg/projects/$(cd "$I/busy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"
-echo '{"message":{"usage":{"cache_creation_input_tokens":4000,"cache_read_input_tokens":262000}}}' > "$L1/m.jsonl"; echo '{"message":{"usage":{"cache_creation_input_tokens":0,"cache_read_input_tokens":900000}}}' >> "$L1/sub/a.jsonl"
-idle_() { (cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py"); }
-check "a full session is named with its size (scenario 88)" "^! FULL 1: busy 266k: at the end" "$(idle_)"
-nocheck "two workers are never too many (scenario 88)" "! MANY" "$(idle_)"; for w in m1 m2 m3 m4; do git -C "$I/repo" worktree add -q "$I/$w"; step $w 30; done
-check "a third of six standing still is (scenario 88)" "^! MANY 5 of 6 stand still" "$(idle_)"
-nocheck "a filled list: no line" "! LIST 0" "$(idle_)"
-
-# 28: the listener ends, and so wakes the lead, at an event, at a worker who ended its turn without one, at its deadline
-listen_() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX LISTEN_POLL=0.1 LISTEN_BATCH="${BATCH:-0}" CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" "$@"); }
-turn() { python3 -c 'import sys,time; print("{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"%s\"},\"timestamp\":\"%s.000Z\"}" % (sys.argv[1], time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-1800))))' "$1" > "$L2/m.jsonl"; }
-L2="$I/cfg/projects/$(cd "$I/lazy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; turn tool_use
-check "a worker with a tool running is not silent (scenario 28)" "^no event and nobody silent" "$(listen_ 8 0)"; turn end_turn
-out=$(listen_ 8 0); check "one who ended its turn without an event is" "^! SILENT (29|30|31)m lazy" "$out"; check "and the lead is told to listen again" "^NOW: start listen.py again" "$out"
-nocheck "a silence is told once" "SILENT" "$(listen_ 8 0)"
-(sleep 0.5; cd "$I/repo" && env -u LEAD_DIR bash "$B" put HEM "DONE | hem fits") & out=$(listen_ 8 1); check "an event wakes the lead" "^HEM: .*DONE \| hem fits" "$out"
-(listen_ 99 0.02 >/dev/null) & sleep 0.6; check "a second listener ends at once" "^already listening" "$(listen_ 99 0.02 2>&1)"; wait $!
-nocheck "and is read with it" "HEM" "$(cd "$I/repo" && env -u LEAD_DIR bash "$B" peek)"
-
-# an urgent line wakes at once, others come together; a stated wait is no silence; a full session is named once
-put_() { (cd "$I/${2:-repo}" && env -u LEAD_DIR -u LEAD_BOX bash "$B" put "$1" "$3"); }
-(sleep 0.3; put_ HEM repo "DONE one"; sleep 0.5; put_ HEM repo "DONE two") & out=$(BATCH=0.02 listen_ 99 1); wait $!
-check "two plain lines make one wake" "DONE one.*DONE two" "$(tr '\n' ' ' <<<"$out")"
-put_ HEM repo "half done | needs: nothing"; nocheck "a plain line does not wake at once" "no event" "$(BATCH=9 listen_ 99 0.01)"
-t0=$SECONDS; (sleep 0.3; put_ HEM repo "BLOCKED no key | wait | needs: nothing") & out=$(BATCH=9 listen_ 99 0.5); wait $!
-check "BLOCKED wakes" "BLOCKED no key" "$out"; [[ $((SECONDS - t0)) -lt 15 ]] && ok "and at once, not at the deadline" || bad "BLOCKED waited for the deadline"
-turn end_turn; rm -f "$I/repo/.lead/.listen_told.json"; put_ LAZY lazy "render | until=$(python3 -c 'import time; print(time.strftime("%H:%M", time.localtime(time.time()+3600)))')"
-nocheck "a stated wait is no silence" "SILENT .* lazy" "$(listen_ 8 0)"
-put_ LAZY lazy "render came"; check "the next put ends it" "SILENT .* lazy" "$(listen_ 8 0)"
-rm -f "$I/repo/.lead/.listen_told.json"; L1="$I/cfg/projects/$(cd "$I/busy" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"
-python3 -c 'import time; print("{\"timestamp\":\"%s.000Z\",\"message\":{\"usage\":{\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":160000}}}" % time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()))' > "$L1/m.jsonl"
-put_ BUSYNAME busy "half"; check "a full session is named at a wake" "^! FULL busy 160k" "$(listen_ 99 0)"; nocheck "and once" "FULL" "$(listen_ 99 0)"
-check "and is told itself, under its box name" "LEAD \| FULL" "$(put_ BUSYNAME busy "next step")"
-
+lists() {
 # the list again: an add beside a taker, a refused report, a piece put on top by hand
-export LEAD_BOX="$T/box2"; L="$T/lists"; for i in $(seq 60); do echo "- [ ] old$i | m"; done > "$L/R.md"
+export LEAD_BOX="$T/box2"; L="$T/lists"; mkdir -p "$L"; for i in $(seq 60); do echo "- [ ] old$i | m"; done > "$L/R.md"
 (for i in $(seq 40); do "$B" next R A1 >/dev/null; done) & p1=$!; (for i in $(seq 40); do "$B" add R "new$i | m"; done) & wait $p1 $!
 check "an add while another takes is not lost" "^40$" "$(grep -c 'new[0-9]' "$L/R.md")"
 for i in 1 2 3; do "$B" add P "p$i | m"; done; "$B" next P A2 >/dev/null; "$B" next P A2 "$(printf 'x%.0s' $(seq 251))" >/dev/null; "$B" next P A2 "p1 done" >/dev/null
 nocheck "a report too long takes nothing, so the retry closes no piece unseen" "\[x A2 [0-9:]+\] p2" "$(cat "$L/P.md")"
 "$B" add K "waits | m"; "$B" next K A3 >/dev/null; printf '%s\n' "- [ ] urgent | m" "$(cat "$L/K.md")" > "$T/k"; mv "$T/k" "$L/K.md"; "$B" next K A3 >/dev/null; "$B" next K A3 "urgent done" >/dev/null
 check "the piece taken last is closed, wherever it stands" "\[x A3 [0-9:]+\] urgent" "$(cat "$L/K.md")"
-"$B" put HAIR_SKIN "BLOCKED | key"; "$B" put SKIN a; "$B" HAIR SKIN >/dev/null; check "head HAIR reading SKIN does not mark the lead's HAIR_SKIN" "BLOCKED" "$("$B")"; unset LEAD_BOX
+"$B" put HAIR_SKIN "BLOCKED | key"; "$B" put SKIN a; "$B" HAIR SKIN >/dev/null; check "head HAIR reading SKIN does not mark the lead's HAIR_SKIN" "BLOCKED" "$("$B")"
+}
 
-# who counts as silent. row TREE FILE MINUTES STOP_REASON
-row() { local w; w="$I/cfg/projects/$(cd "$I/$1" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; mkdir -p "$w"
-  python3 -c 'import sys,time; print("{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"%s\"},\"timestamp\":\"%s.000Z\"}" % (sys.argv[2], time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time()-60*int(sys.argv[1])))))' "$3" "$4" > "$w/$2.jsonl"; }
-tree() { git -C "$I/repo" worktree add -q -b "b$RANDOM$RANDOM" "$I/$1"; }; mkdir "$I/a" "$I/b"
+still() { crew
+# 82: who stands still is read from the transcripts' last step, not from the file's time (an app restart touches every file)
+out=$(cd "$I/repo" && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py")
+check "an idle worker is named with its minutes (scenario 82)" "^! IDLE (29|30|31)m lazy" "$out"; nocheck "a busy one and a closed one are not" "busy|closed" "$out"
+check "and counted" "^workers: 2, still: 1$" "$out"
+check "no free pieces for two workers is said (scenario 83)" "^! LIST 0 free pieces for 2 workers" "$out"
+mkdir -p "$I/repo/.lead/lists"; echo "- [ ] a piece" > "$I/repo/.lead/lists/ANY.md"
+# 88: a session that carries too much is named; its subagents' calls do not count
+nocheck "no FULL without a large context" "! FULL" "$out"
+first='{"message":{"usage":{"cache_creation_input_tokens":4000,"cache_read_input_tokens":96000}}}'; printf '%s\n' "$first" '{"message":{"usage":{"cache_creation_input_tokens":0,"cache_read_input_tokens":240000}}}' > "$L1/m.jsonl"; nocheck "one that started at 100k and grew by 140k is not full" "! FULL" "$(idle_)"
+printf '%s\n' "$first" '{"message":{"usage":{"cache_creation_input_tokens":4000,"cache_read_input_tokens":262000}}}' '{"message":{"usage":{"cache_creation_input_tokens":0,"cache_read_input_tokens":0}}}' > "$L1/m.jsonl"; echo '{"message":{"usage":{"cache_creation_input_tokens":0,"cache_read_input_tokens":900000}}}' >> "$L1/sub/a.jsonl"
+check "a full session is named with its size (scenario 88)" "^! FULL 1: busy 266k: at the end" "$(idle_)"
+nocheck "two workers are never too many (scenario 88)" "! MANY" "$(idle_)"; for w in m1 m2 m3 m4; do git -C "$I/repo" worktree add -q "$I/$w"; step $w 30; done
+check "a third of six standing still is (scenario 88)" "^! MANY 5 of 6 stand still" "$(idle_)"
+nocheck "a filled list: no line" "! LIST 0" "$(idle_)"
+check "a word that is no number is said, no traceback (1 January)" "^idle: 'ten' is no number" "$(cd "$I/repo" && python3 "$S/idle.py" ten 2>&1)"
+# a transcript is read again when it grew, and only then
+out=$(cd "$S" && python3 - "$L1/m.jsonl" <<'PY'
+import builtins, sys, time, idle
+n, real = 0, open
+def counted(*a, **k):
+    global n; n += 1; return real(*a, **k)
+idle.open = counted; p = sys.argv[1]; line = '{"timestamp":"2026-12-31T10:00:0%d.000Z"}\n'
+with real(p, "a") as f: f.write(line % 1)
+a = [idle.stamp(p) for _ in range(5)]; print("reads", n)
+with real(p, "a") as f: f.write(line % 2)
+print("grew", idle.stamp(p) - a[0], "reads", n)
+PY
+)
+check "an unchanged transcript is read once" "^reads 1$" "$out"; check "a grown one again" "^grew 1 reads 2$" "$out"
+}
+
+listens() { crew
+# 28: the listener ends, and so wakes the lead, at an event, at a worker who ended its turn without one, at its deadline
+turn tool_use
+check "a worker with a tool running is not silent (scenario 28)" "^no event and nobody silent" "$(listen_ 8 0)"; turn end_turn
+out=$(listen_ 8 0); check "one who ended its turn without an event is" "^! SILENT (29|30|31)m lazy" "$out"; check "and the lead is told to listen again" "^NOW: start listen.py again" "$out"
+nocheck "a silence is told once" "SILENT" "$(listen_ 8 0)"
+(sleep 0.5; cd "$I/repo" && env -u LEAD_DIR bash "$B" put HEM "DONE | hem fits") & out=$(listen_ 8 1); check "an event wakes the lead" "^HEM: .*DONE \| hem fits" "$out"
+(listen_ 99 0.02 >/dev/null) & sleep 0.6; check "a second listener ends at once" "^already listening" "$(listen_ 99 0.02 2>&1)"; wait $!
+nocheck "and is read with it" "HEM" "$(cd "$I/repo" && env -u LEAD_DIR bash "$B" peek)"
+# 1 January 2027: an output nobody takes, a word it does not know, a wait that costs next to nothing
+put_ PIPE repo "DONE | piped"; listen_ 99 0 2>/dev/null | true; out=$(listen_ 99 0); check "listen.py | true loses no event" "PIPE: .*DONE \| piped" "$out"; nocheck "and it is told once" "piped" "$(listen_ 99 0)"
+for w in "off ." "x" "16 soon"; do out=$(listen_ $w 2>&1); check "listen.py $w is not understood" "^listen: not understood: $w" "$out"; nocheck "and no traceback" "Traceback" "$out"; done
+mkdir "$T/bin"; printf '#!/bin/sh\necho x >> "%s"\nexec /bin/bash "$@"\n' "$T/calls" > "$T/bin/bash"; chmod +x "$T/bin/bash"; PATH="$T/bin:$PATH" listen_ 99 0.04 >/dev/null
+out=$(wc -l < "$T/calls" | tr -d ' '); [[ $out -le 2 ]] && ok "the box is read when it changed, not at every poll" || bad "$out box.sh runs in an idle wait"
+}
+
+wakes() { crew
+# an urgent line wakes at once, others come together; a stated wait is no silence; a full session is named once
+(sleep 0.3; put_ HEM repo "DONE one"; sleep 0.5; put_ HEM repo "DONE two") & out=$(BATCH=0.02 listen_ 99 1); wait $!
+check "two plain lines make one wake" "DONE one.*DONE two" "$(tr '\n' ' ' <<<"$out")"
+put_ HEM repo "half done | needs: nothing"; nocheck "a plain line does not wake at once" "no event" "$(BATCH=9 listen_ 99 0.01)"
+t0=$SECONDS; (sleep 0.3; put_ HEM repo "BLOCKED no key | wait | needs: nothing") & out=$(BATCH=9 listen_ 99 0.5); wait $!
+check "BLOCKED wakes" "BLOCKED no key" "$out"; [[ $((SECONDS - t0)) -lt 15 ]] && ok "and at once, not at the deadline" || bad "BLOCKED waited for the deadline"
+turn end_turn; rm -f "$I/repo/.lead/.listen_told.json"; put_ LAZY lazy "render | until=$(later)"
+nocheck "a stated wait is no silence" "SILENT .* lazy" "$(listen_ 8 0)"
+put_ LAZY lazy "render came"; check "the next put ends it" "SILENT .* lazy" "$(listen_ 8 0)"
+rm -f "$I/repo/.lead/.listen_told.json"
+python3 -c 'import time; print("{\"message\":{\"usage\":{\"cache_read_input_tokens\":9000}}}\n{\"timestamp\":\"%s.000Z\",\"message\":{\"usage\":{\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":160000}}}" % time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()))' > "$L1/m.jsonl"
+put_ BUSYNAME busy "half"; check "a full session is named at a wake" "^! FULL busy 160k" "$(listen_ 99 0)"; nocheck "and once" "FULL" "$(listen_ 99 0)"
+check "and is told itself, under its box name" "LEAD \| FULL" "$(put_ BUSYNAME busy "next step")"
+mkdir -p "$I/cfg/projects/lead"; cp "$L1/m.jsonl" "$I/cfg/projects/lead/S1.jsonl"; check "the lead's own session is named too" "^! FULL LEAD 160k: this is you" "$(own 99 0)"; nocheck "once" "FULL LEAD" "$(own 99 0)"
+}
+
+silent() { crew
 tree err; row err m 30 stop_sequence; check "a worker stopped by an API error is silent" "SILENT (29|30|31)m err" "$(listen_ 8 0)"
 tree two; row two new 30 tool_use; row two old 300 end_turn; touch -t 203001010000 "$I"/cfg/projects/*-two/old.jsonl; nocheck "an old transcript touched by a restart is not the session" "m two:" "$(listen_ 8 0)"
 tree a/same; tree b/same; row a/same m 30 end_turn; row b/same m 40 end_turn; listen_ 8 0 >/dev/null; nocheck "two worktrees of one name are told once" "SILENT" "$(listen_ 8 0)"
@@ -110,50 +154,88 @@ tree leadwt; row leadwt m 30 end_turn; nocheck "the lead's own worktree is no wo
 nocheck "LEAD_DIR from outside the repo still sees the workers" "workers: 0" "$(cd "$T" && LEAD_DIR="$I/repo/.lead" CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py" 2>&1)"
 (cd "$I/repo"; env -u LEAD_DIR bash "$B" put HEAD "for the lead"; env -u LEAD_DIR bash "$B" put MEMBER small); nocheck "with heads named, a member does not wake the lead" "MEMBER" "$(listen_ 99 0 HEAD)"; listen_ 99 0 >/dev/null
 printf '09:00 | BLOCKED | a%s\n' "$(printf 'ü%.0s' $(seq 200))" > "$I/repo/.lead/inbox/UML.md"; check "a cut umlaut does not kill the listener" "^UML: .*BLOCKED" "$(LC_ALL=C listen_ 99 0 2>&1)"
+}
 
+hangs() { crew
 # a worker that hangs, two workers in one file
 hung() { LISTEN_HUNG="$1" listen_ 8 0; }
 tree stuck; row stuck m 60 tool_use; check "a worker whose tool hangs is named" "^! HUNG (59|60|61)m stuck" "$(hung 45)"; nocheck "and once" "HUNG" "$(hung 45)"
 tree slow; row slow m 30 tool_use; nocheck "one that works for 30 minutes is not" "m slow" "$(hung 45)"
-tree wait; row wait m 60 tool_use; put_ WAIT wait "render | until=$(python3 -c 'import time; print(time.strftime("%H:%M", time.localtime(time.time()+3600)))')"; nocheck "nor one that said until when" "HUNG .* wait:" "$(hung 45)"
-ci() { git -C "$I/$1" -c user.name=t -c user.email=t@t commit -qm x; }
+tree wait; row wait m 60 tool_use; put_ WAIT wait "render | until=$(later)"; nocheck "nor one that said until when" "HUNG .* wait:" "$(hung 45)"
+# a limit is no idleness, a job of its own is no silence
+says() { python3 -c 'import json,sys,time; s=time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time()-60*int(sys.argv[1]))); [print(json.dumps({**json.loads(r), "timestamp": s}, separators=(",", ":"))) for r in sys.argv[2:]]' "$2" "${@:3}" > "$I/cfg/projects/$(cd "$I/$1" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')/m.jsonl"; }
+tree lim; row lim m 3 end_turn; says lim 3 '{"type":"assistant","error":"rate_limit","message":{"stop_reason":"stop_sequence","content":[{"type":"text","text":"limit, resets 10pm"}]}}'; out=$(listen_ 8 0)
+check "a worker stopped by the usage limit is told so, at once" "^! LIMIT lim: limit, resets 10pm: .*do not close it" "$out"; nocheck "not as an idle one" "SILENT.* lim" "$out"; nocheck "and once" "LIMIT" "$(listen_ 8 0)"
+start='{"type":"user","message":{"content":[{"type":"tool_result","content":"Command running in background with ID: bxy12. Output"}]}}'; done_='{"type":"queue-operation","content":"<task-notification>\n<task-id>bxy12</task-id>"}'; end_='{"type":"assistant","message":{"stop_reason":"end_turn"}}'
+tree jb; row jb m 30 end_turn; says jb 30 "$start" "$end_"; nocheck "one that waits for its own job is not silent at 30 minutes" "SILENT.* jb" "$(listen_ 16 0)"
+says jb 50 "$start" "$end_"; check "at 50 the job is asked for" "^! SILENT (49|50|51)m jb: its background job" "$(listen_ 16 0)"; says jb 31 "$start" "$done_" "$end_"; check "once the job has ended it counts" "^! SILENT (30|31|32)m jb: its turn has ended" "$(listen_ 16 0)"
+tree past; row past m 50 end_turn; nocheck "an ended turn is never HUNG, also with a long QUIET" "HUNG.* past" "$(listen_ 60 0)"
+}
+
+outage() { crew
+# measured 21 December to 1 January: an open turn without a step for 12 minutes never went on by itself before 45
+by_default() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX -u LISTEN_HUNG CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" 99 0); }
+tree late; row late m 25 tool_use; tree calm; row calm m 15 tool_use; out=$(by_default); check "twenty minutes are enough" "^! HUNG (24|25|26)m late" "$out"; nocheck "fifteen are not" "m calm" "$out"
+for w in o1 o2 o3; do tree $w; row $w m 30 tool_use; done; out=$(by_default); check "three at once are an outage, in one line" "^! HUNG 3 at once .*o1.*: an outage" "$out"; nocheck "not one line each" "m o1: " "$out"
+}
+
+overlap() { crew
 for w in ov1 ov2 ov3; do tree $w; row $w m 1 tool_use; echo $w > "$I/$w/only_$w"; git -C "$I/$w" add .; done
 echo 1 > "$I/ov1/same.py"; git -C "$I/ov1" add .; ci ov1; echo 2 > "$I/ov2/same.py"; git -C "$I/ov2" add .; out=$(listen_ 99 0)
-check "two workers in one file are named, one of them not committed yet" "^! OVERLAP ov1 \+ ov2: same\.py: " "$out"; nocheck "one with files of its own is not" "OVERLAP.*ov3" "$out"; nocheck "an overlap is told once" "OVERLAP" "$(listen_ 99 0)"
-tree past; row past m 50 end_turn; nocheck "an ended turn is never HUNG, also with a long QUIET" "HUNG.* past" "$(listen_ 60 0)"
+check "two workers in one file are named, one of them not committed yet" "^! OVERLAP same\.py: ov1 \+ ov2: " "$out"; nocheck "one with files of its own is not" "OVERLAP.*ov3" "$out"; nocheck "an overlap is told once" "OVERLAP" "$(listen_ 99 0)"
+# 1 January 2027: what git said about two commits is asked once; a new commit is seen all the same
+mkdir "$T/bin"; printf '#!/bin/sh\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$T/calls" "$(command -v git)" > "$T/bin/git"; chmod +x "$T/bin/git"; PATH="$T/bin:$PATH" listen_ 99 0 >/dev/null
+nocheck "a second wake asks nothing about the same commits" "merge-base|log -z|diff -z" "$(cat "$T/calls")"; check "but looks at every worktree" "ov2 status" "$(cat "$T/calls")"
+echo 3 > "$I/ov3/same.py"; git -C "$I/ov3" add .; ci ov3; check "a commit after that is seen" "^! OVERLAP same\.py: ov1 \+ ov2 \+ ov3: " "$(listen_ 99 0)"
+}
+
+merged() { crew
 echo 1 > "$I/repo/same.py"; echo 1 > "$I/repo/late.py"; git -C "$I/repo" add same.py late.py; ci repo; for w in mg mb; do tree $w; row $w m 1 tool_use; done
 echo 2 > "$I/mb/late.py"; git -C "$I/mb" commit -q -a -m b --author "t <t@t>" 2>/dev/null || { git -C "$I/mb" add -A; ci mb; }; echo 3 > "$I/repo/late.py"; git -C "$I/repo" add late.py; ci repo
 echo 1 > "$I/mg/mine"; git -C "$I/mg" add .; ci mg; git -C "$I/mg" -c user.name=t -c user.email=t@t merge -q -m m "$(git -C "$I/repo" rev-parse HEAD)" >/dev/null; nocheck "a merged default branch is not the worker's change" "OVERLAP.*mg" "$(listen_ 99 0)"
-echo 1 > "$I/mg/new.py"; echo 2 > "$I/mb/new.py"; check "two untracked files of one name are" "OVERLAP (mg \+ mb|mb \+ mg): new\.py" "$(listen_ 99 0)"
+echo 1 > "$I/mg/new.py"; echo 2 > "$I/mb/new.py"; check "two untracked files of one name are" "OVERLAP new\.py: (mg \+ mb|mb \+ mg): " "$(listen_ 99 0)"
+}
 
+hook() { crew
 # the plugin's hook: the lead's turn does not end unheard, and its page comes back after a compaction
 G="$here/../plugin/hooks/lead_guard.py"; [[ -e "$G" ]] || G="$here/../../hooks/lead_guard.py"; mkdir -p "$T/plug/skills"; ln -s "$here" "$T/plug/skills/lead"
-own() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX LISTEN_POLL=0.1 CLAUDE_CODE_SESSION_ID=S1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" "$@" >/dev/null); }
-guard() { printf '{"session_id":"%s","cwd":"%s","hook_event_name":"%s"%s}' "$1" "$I/repo" "$2" "${3:-}" | (cd / && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" CLAUDE_PLUGIN_ROOT="$T/plug" python3 "$G" 2>&1); echo "exit $?"; }
-check "a session that never listened ends freely" "^exit 0$" "$(guard S1 Stop)"; own 99 0
+guard() { printf '{"session_id":"%s","cwd":"%s","hook_event_name":"%s"%s}' "$1" "$I/${AT:-repo}" "$2" "${3:-}" | (cd / && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" CLAUDE_PLUGIN_ROOT="$T/plug" python3 "$G" 2>&1); echo "exit $?"; }
+check "a session that never listened ends freely" "^exit 0$" "$(guard S1 Stop)"; own 99 0 >/dev/null
 out=$(guard S1 Stop); check "the lead does not end its turn unheard" "^exit 2$" "$out"; check "and is told the command" "start listen\.py in the background" "$out"
 check "another session ends freely" "^exit 0$" "$(guard S2 Stop)"; check "it is asked once, never in a circle" "^exit 0$" "$(guard S1 Stop ',"stop_hook_active":true')"
-own 99 0.05 & sleep 0.8; check "with a listener running it ends" "^exit 0$" "$(guard S1 Stop)"; wait $!
+own 99 0.05 >/dev/null & sleep 0.8; check "with a listener running it ends" "^exit 0$" "$(guard S1 Stop)"; wait $!
 echo "GOAL word for word" > "$I/repo/.lead/START-HERE.md"; check "after a compaction the page comes back" "^GOAL word for word$" "$(guard S1 SessionStart)"; nocheck "to the lead only" "GOAL" "$(guard S2 SessionStart)"; nocheck "not to its subagent" "GOAL" "$(guard S1 SessionStart ',"agent_id":"a1"')"
 own off; check "listen.py off ends it" "^exit 0$" "$(guard S1 Stop)"; check "broken input stops nobody" "^0$" "$(echo x | python3 "$G" >/dev/null 2>&1; echo $?)"
-own 99 0; (cd "$I/repo" && put_ STUCK stuck x >/dev/null); out=$(cd "$I/stuck" && env -u LEAD_DIR -u LEAD_BOX CLAUDE_CODE_SESSION_ID=W1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" 99 0 2>&1)
+tree stuck; row stuck m 60 tool_use; own 99 0 >/dev/null; (cd "$I/repo" && put_ STUCK stuck x >/dev/null); out=$(cd "$I/stuck" && env -u LEAD_DIR -u LEAD_BOX CLAUDE_CODE_SESSION_ID=W1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" 99 0 2>&1)
 check "a worker does not take the lead's listener" "only the lead listens" "$out"; check "the lead stays guarded" "^exit 2$" "$(guard S1 Stop)"
 python3 -c 'print("x" * 12000)' > "$I/repo/.lead/START-HERE.md"; out=$(guard S1 SessionStart); check "a page over the hook's cap says so" "CUT at 9000 of 12001" "$out"; [[ ${#out} -lt 10000 ]] && ok "and stays under it" || bad "page over the cap"
 rm "$I/repo/.lead/START-HERE.md"; check "a missing page is said" "it is missing" "$(guard S1 SessionStart)"
-own 99 1 & sleep 0.8; own off; sleep 0.5; kill -0 $! 2>/dev/null && { bad "off leaves the listener running"; kill $!; } || ok "off ends a running listener"
+own 99 1 >/dev/null & sleep 0.8; own off; sleep 0.5; kill -0 $! 2>/dev/null && { bad "off leaves the listener running"; kill $!; } || ok "off ends a running listener"
 mkdir -p "$T/nofc"; echo 'raise ImportError("no fcntl")' > "$T/nofc/fcntl.py"; out=$(echo '{}' | PYTHONPATH="$T/nofc" python3 -c 'import sys; sys.path.insert(0, sys.argv[2]); exec(open(sys.argv[1]).read())' "$G" "$T/nofc" 2>&1; echo "exit $?"); check "without fcntl (Windows) the hook is silent" "^exit 0$" "$out"
 J="$(dirname "$G")/hooks.json"; out=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["Stop"][0]["hooks"][0]["command"])' "$J"); CLAUDE_PLUGIN_ROOT="$T/gone" bash -c "$out" </dev/null >/dev/null 2>&1; [[ $? == 0 ]] && ok "a plugin folder that is gone blocks nobody" || bad "a missing hook file blocks every session"
+# 1 January 2027: two leads, LEAD_DIR on the command line only, a lead that stands in a worker's worktree
+own 99 0 >/dev/null; own 99 0.1 >/dev/null & sleep 1.5; out=$(WHO=S2 own 99 0); check "a second lead is told whose listener it is" "^already listening: for session S1, not for yours" "$out"
+check "and cannot end it" "the listener is session S1's, not yours" "$(WHO=S2 own off)"; wait $!; check "the first stays guarded" "^exit 2$" "$(guard S1 Stop)"
+check "one who takes it over is told from whom" "^! LEAD the listener was session S1's" "$(WHO=S2 own 99 0)"; nocheck "once" "! LEAD" "$(WHO=S2 own 99 0)"; WHO=S2 own off
+(cd "$I/repo" && LEAD_DIR="$T/else" CLAUDE_CODE_SESSION_ID=S3 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" 99 0 >/dev/null 2>&1); check "LEAD_DIR on the command line only: the lead is guarded" "^exit 2$" "$(guard S3 Stop)"
+(cd "$I/repo" && LEAD_DIR="$T/else" CLAUDE_CODE_SESSION_ID=S3 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" off); check "until it says off" "^exit 0$" "$(guard S3 Stop)"
+own 99 0 >/dev/null; printf 'busy\nlazy\nclosed\n' > "$I/repo/.lead/idle-ignore"; check "a lead in a worker's worktree still hears that worker" "^! HUNG (59|60|61)m stuck" "$(rm "$I/repo/.lead/.listen_told.json"; AT=stuck own 99 0)"
+check "and is guarded there" "^exit 2$" "$(AT=stuck guard S1 Stop)"; row stuck W1 60 tool_use; check "the worker itself is not its own worker" "^workers: 0" "$(cd "$I/stuck" && CLAUDE_CODE_SESSION_ID=W1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/idle.py")"
+}
 
+guarded() { crew; tree ov1; G="$here/../plugin/hooks/lead_guard.py"; [[ -e "$G" ]] || G="$here/../../hooks/lead_guard.py"
 # the crew's guard: no checkout of another is dropped, nothing is sent out whole; it reads the command, it never runs it
 git init -q "$T/elsewhere"; gcmd=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["PreToolUse"][0]["hooks"][0]["command"])' "$(dirname "$G")/hooks.json")
-crew() { python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":sys.argv[2]}}))' "$I/repo" "$1" | env -u LEAD_DIR CLAUDE_PLUGIN_ROOT="$(cd "$(dirname "$G")/.." && pwd)" sh -c "$gcmd" 2>&1; echo "exit $?"; }
+asked() { python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":sys.argv[2]}}))' "$I/repo" "$1" | env -u LEAD_DIR CLAUDE_PLUGIN_ROOT="$(cd "$(dirname "$G")/.." && pwd)" sh -c "$gcmd" 2>&1; echo "exit $?"; }
 echo S1 > "$I/repo/.lead/.listen_owner"
-for c in "git worktree remove --force $I/ov1" "cd $I/ov1 && git worktree remove -f ." "git remote add x https://x.y/z" "git push --all origin" "A=1 git -C $I/ov1 push --mirror" "git push https://x.y/z main"; do check "refused while a crew runs: $c" "^exit 2$" "$(crew "$c")"; done
-for c in "git worktree remove $I/ov1" "cd $T/elsewhere && git remote add origin ../y" "git push -u origin feature/a" "echo 'git push --all'" "git commit -m 'remote: git push --all'" "git push 'unclosed" "ls"; do check "let through: $c" "^exit 0$" "$(crew "$c")"; done
-rm "$I/repo/.lead/.listen_owner"; check "without a crew everything passes" "^exit 0$" "$(crew "git push --all origin")"
+for c in "git worktree remove --force $I/ov1" "cd $I/ov1 && git worktree remove -f ." "git remote add x https://x.y/z" "git push --all origin" "A=1 git -C $I/ov1 push --mirror" "git push https://x.y/z main"; do check "refused while a crew runs: $c" "^exit 2$" "$(asked "$c")"; done
+for c in "git worktree remove $I/ov1" "cd $T/elsewhere && git remote add origin ../y" "git push -u origin feature/a" "echo 'git push --all'" "git commit -m 'remote: git push --all'" "git push 'unclosed" "ls"; do check "let through: $c" "^exit 0$" "$(asked "$c")"; done
+rm "$I/repo/.lead/.listen_owner"; check "without a crew everything passes" "^exit 0$" "$(asked "git push --all origin")"
+}
 
+drift() {
 # drift: a file outside the brief, a file two branches change
-D="$T/drift"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+D="$T/repo"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
 g init -b main; echo x > "$D/a.py"; g add a.py; g commit -m a; base=$(git -C "$D" rev-parse HEAD)
 for b in one two; do g switch -c $b "$base"; echo $b > "$D/a.py"; echo $b > "$D/$b.py"; g add a.py $b.py; g commit -m $b; done
 printf '{"tasks":[{"id":"A","branch":"one","base":"%s","paths":["a.py"]},{"id":"B","branch":"two","base":"%s","paths":["a.py","two.py"]}]}' "$base" "$base" > "$T/d.json"
@@ -169,7 +251,9 @@ g switch -c t2 "$tb"; mkdir -p "$D/src"; for f in tests/grün.json src/a.spec.ts
 check "non-ASCII names, specs, Swift tests and gates are named too" "M src/AppTests\.swift, M src/a\.spec\.ts, M tests/grün\.json, M walk_gate\.py" "$(python3 "$S/drift.py" --repo "$D" --base "$tb" --branch t3 --paths . 2>&1)"
 one --branch one >/dev/null; [[ $? == 2 ]] && ok "a brief without paths is no clean result" || bad "drift says clean without paths"
 echo '{}' | python3 "$S/drift.py" >/dev/null 2>&1; [[ $? == 2 ]] && ok "empty input is an input error, not drift" || bad "empty input is not exit 2"
+}
 
+loads() {
 # what a lead loads stays small. The publisher adds about 40 bytes, so the limits are checked with that room.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over $2: shorten it"; }
 size SKILL.md 7000; for f in "$here"/references/*.md; do size "references/$(basename "$f")" 5500; done
@@ -177,6 +261,9 @@ all=$(cat "$here/SKILL.md" "$here"/references/*.md | wc -c | tr -d ' '); [[ $all
 gone=; for f in $(grep -ohE '`(references/|scripts/)?[a-z_-]+\.(md|py|sh)[ `]' "$here/SKILL.md" "$here"/references/*.md | tr -d '` ' | sort -u); do b=$(basename "$f")
   [[ -e "$here/references/$b" || -e "$here/scripts/$b" || "$b" == learnings.md ]] || gone+=" $f"; done
 [[ -z "$gone" ]] && ok "every page and script that is named is there" || bad "named but gone:$gone"
+}
 
-wait $order; rc=$?; grep -A4 '^FAIL' "$T/order.out"; [[ $rc == 0 ]] && ok "test_order.sh: $(grep -E '^[0-9]+ checks' "$T/order.out")" || bad "test_order.sh"
-echo "$n checks"; [[ $fail == 0 ]] && echo "all script tests passed"; exit $fail
+order() { local out; out=$(bash "$here/evals/test_order.sh" 2>&1); local rc=$?; grep -A4 '^FAIL' <<<"$out"; [[ $rc == 0 ]] && ok "test_order.sh: $(grep -E '^[0-9]+ checks' <<<"$out")" || bad "test_order.sh: $(tail -1 <<<"$out")"; }
+
+for p in lines locks lists still listens wakes silent hangs outage overlap merged hook guarded drift loads order; do part $p; done
+finish "all script tests passed"

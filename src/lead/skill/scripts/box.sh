@@ -23,13 +23,18 @@ else
   common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || { echo "box: not in a repository; set LEAD_BOX"; exit 2; }
   box="$(dirname "$common")/.lead/inbox"
 fi
-tree="$(git rev-parse --show-toplevel 2>/dev/null)"; tree="${tree##*/}"
+top="$(git rev-parse --show-toplevel 2>/dev/null)"; tree="${top##*/}"
 mkdir -p "$box" && cd "$box" || exit 2
 named() { [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "box: a name is letters, digits, - and _"; exit 2; }; }
 short() { [[ ${#1} -le 250 ]] || { echo "box: ${#1} characters, at most 250; details go in your document"; exit 2; }; }
+count() {  # FILE MARK: n = lines now, o = lines read. The mark keeps the last line read too: another one there means the file was written anew
+  local last=; o=0; { read -r o; IFS= read -r last; } 2>/dev/null < "$2"; o="${o:-0}"; n="$(cat "$1" 2>/dev/null | wc -l | tr -d ' ')"
+  [[ "$o" -gt "$n" || -n "$last" && "$(sed -n "${o}p" "$1" 2>/dev/null)" != "$last" ]] && o=0; return 0
+}
+mark() { { echo "$n"; sed -n "${n}p" "$1" 2>/dev/null; } > "$2"; }
 mine() {   # NAME's unread lines from colleagues and the lead
-  local n o; n="$(cat "to/$1.md" 2>/dev/null | wc -l | tr -d ' ')"; o="$(cat "to/.read_$1" 2>/dev/null || echo 0)"
-  [[ "$n" -gt "$o" ]] && { echo "for you:"; sed -n "$((o + 1)),${n}p" "to/$1.md"; echo "$n" > "to/.read_$1"; }; return 0
+  local n o; count "to/$1.md" "to/.read_$1"
+  [[ "$n" -gt "$o" ]] && { echo "for you:"; sed -n "$((o + 1)),${n}p" "to/$1.md"; mark "to/$1.md" "to/.read_$1"; }; return 0
 }
 if [[ "${1:-}" == to ]]; then
   to="${2:?box.sh to NAME ME \"<line>\"}"; me="${3:?who writes}"; line="$(printf '%s' "${4:?the line}" | tr '\n' ' ')"; named "$to"; named "$me"; short "$line"
@@ -78,14 +83,17 @@ if [[ "${1:-}" == put ]]; then
 n=time.time(); t=time.localtime(n); u=time.mktime((t[0],t[1],t[2],int(sys.argv[1]),int(sys.argv[2]),0,0,0,-1)); u+=86400*(u<=n)
 if u-n<=43200: print(u)' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" > ".until_$tree"
   fi
-  all="$(cat ../news.md 2>/dev/null | wc -l | tr -d ' ')"; seen="$(cat ".news_$name" 2>/dev/null || echo "$all")"   # a new worker has just read the rules
+  all="$(cat ../news.md 2>/dev/null | wc -l | tr -d ' ')"; seen="$(cat ".news_$name" 2>/dev/null || echo "$all")"
+  if [[ ! -e ".news_$name" && -f "$top/.git" ]]; then        # a new worker has read the rules, but perhaps before a change: all since its worktree was made
+    seen=$((all - $(awk -v made="$(date -r "$top/.git" +%s)" '$1 >= made' ../.news_at 2>/dev/null | wc -l))); [[ "$seen" -ge 0 ]] || seen=0
+  fi
   [[ "$all" -gt "$seen" ]] && { echo "changed since your last line:"; sed -n "$((seen + 1)),${all}p" ../news.md; }
   echo "$all" > ".news_$name"; mine "$name"; exit 0
 fi
 if [[ "${1:-}" == news ]]; then
   rule="$(printf '%s' "${2:?box.sh news \"<rule, one line>\"}" | tr '\n' ' ')"
   [[ ${#rule} -le 250 ]] || { echo "box: ${#rule} characters, at most 250; name the file that holds the rule"; exit 2; }
-  printf '%s | %s\n' "$(date '+%m-%d %H:%M')" "$rule" >> ../news.md; exit 0
+  printf '%s | %s\n' "$(date '+%m-%d %H:%M')" "$rule" >> ../news.md; date +%s >> ../.news_at; exit 0
 fi
 peek=; [[ "${1:-}" == peek ]] && { peek=1; shift; }
 who="${1:-LEAD}"; [[ $# -gt 0 ]] && shift
@@ -93,14 +101,13 @@ if [[ $# -gt 0 ]]; then files=(); for m in "$@"; do files+=("$m.md"); done; else
 for f in "${files[@]}"; do
   [[ -e "$f" ]] || continue
   seen=".seen_${who}@$f"; [[ "$who" == LEAD ]] && seen=".seen_$f"
-  old="$(cat "$seen" 2>/dev/null || echo 0)"; now="$(wc -l < "$f" | tr -d ' ')"
-  [[ "$old" -gt "$now" ]] && old=0                       # the file was written anew
-  [[ "$now" -gt "$old" ]] && sed -n "$((old + 1)),${now}p" "$f" | cut -c1-1100 | sed "s/^/${f%.md}: /"
-  [[ -n "$peek" ]] || echo "$now" > "$seen"
+  count "$f" "$seen"
+  [[ "$n" -gt "$o" ]] && sed -n "$((o + 1)),${n}p" "$f" | cut -c1-1100 | sed "s/^/${f%.md}: /"
+  [[ -n "$peek" ]] || mark "$f" "$seen"
 done
 for f in to/*.md; do                                       # lines nobody has read: the reader is idle, a message wakes it
   [[ -e "$f" && $# -eq 0 ]] || continue
-  m="$(basename "$f" .md)"; n="$(wc -l < "$f" | tr -d ' ')"; o="$(cat "to/.read_$m" 2>/dev/null || echo 0)"
+  m="$(basename "$f" .md)"; count "$f" "to/.read_$m"
   [[ "$n" -gt "$o" && -n "$(find "$f" -mmin +30)" ]] && echo "! $m has not read $((n - o)) line(s) for 30 minutes: idle? wake it with one message"
 done
 exit 0

@@ -11,9 +11,10 @@ try:
         sys.exit(0)
     os.chdir(d["cwd"])
     sys.path.insert(0, str(Path(os.environ["CLAUDE_PLUGIN_ROOT"]) / "skills/lead/scripts"))
-    from idle import WINDOW_MIN, git, last_step, workers
-    from listen import log_folder
-    lead = Path(os.environ.get("LEAD_DIR") or Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent / ".lead")
+    from idle import WINDOW_MIN, git, last_step, log_folder, projects, workers
+    os.environ["CLAUDE_CODE_SESSION_ID"] = d["session_id"]
+    place = projects().parent / "lead-dir" / d["session_id"]   # written by listen.py when LEAD_DIR was given to its command
+    lead = Path(place.read_text() if place.exists() else os.environ.get("LEAD_DIR") or Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent / ".lead")
     if (lead / ".listen_owner").read_text().strip() != d["session_id"]:
         sys.exit(0)
     if d["hook_event_name"] == "SessionStart":
@@ -32,7 +33,7 @@ try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             sys.exit(0)
-except Exception:
+except (Exception, SystemExit):
     sys.exit(0)
 if live:
     print(f"Nobody listens and {len(live)} worker(s) are open ({', '.join(live[:6])}): start listen.py in the background now; all closed: listen.py off", file=sys.stderr)
