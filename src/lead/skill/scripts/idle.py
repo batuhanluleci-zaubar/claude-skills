@@ -24,6 +24,14 @@ def inbox(lead):
     return Path(os.environ.get("LEAD_BOX") or lead / "inbox")
 
 
+def goals(lead):
+    """The goals of START-HERE.md still open: its lines `- [ ] <goal> | <proof>`. `- [x]` is proven, `- [!]` waits for what the line names."""
+    try:
+        return re.findall(r"^\s*[-*] \[ \] *(\S.*)", (lead / "START-HERE.md").read_text(encoding="utf8", errors="replace"), re.M)
+    except OSError:
+        return []
+
+
 def projects():
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
 

@@ -24,12 +24,12 @@ Heavy jobs: <the project's launcher or queue>; without room for what they write,
 `<claim.sh path> run <thing> -- <command>`. Waited 5 minutes: another machine, or your second piece. Never stop a running run for newer code. A long job runs detached, with a log and a done line, and
 your own background command ending on done line, fault or deadline: nothing else wakes you.
 
-Do dependent steps yourself; subagents for bulk reading and noisy output. Long output into a file, read the lines needed; several commands per call.
+Subagents only for bulk reading and noisy output. Long output into a file, read the lines needed.
 Events: the minute it happens, `<box.sh path> put <NAME> "START|DONE|BLOCKED|FREE|FAULT <true now, with its number> | <next step> | needs: nothing / yes to X"`, at
-most 250 characters. Then go on. While a piece is open no turn ends without a background
+most 250 characters. While a piece is open no turn ends without a background
 command that wakes you within 15 minutes, or (a subagent always) at the end of the one job you wait for: then `put` it with `until=HH:MM`.
-What neither brief nor repo settles: `put` it before the first edit with your default and its cost if wrong, go on with that, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
-`SendMessage` only if it cannot wait for the lead's next look. Never end a turn on a question. Never ask the user.
+What neither brief nor repo settles: `put` it before the first edit with your default, go on with that, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
+Talk to colleagues yourself: what you change that they use, a fact they hold: `<box.sh path> to <THEIR NAME> <NAME> "<line>"`, read at their next tool call. Never end a turn on a question. Never ask the user.
 
 At a piece's end: your page `<path>` is true (branch, commit, what runs, next step), then `<box.sh path> mine <NAME>`. It says `FULL`, or your next
 piece needs other files: `put` "FREE: done, fresh session" and stop. A piece left: go on. Else `<box.sh path> next <GROUP> <NAME> "<what is finished>"`; it has none:

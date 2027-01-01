@@ -324,6 +324,48 @@ one --branch one >/dev/null; [[ $? == 2 ]] && ok "a brief without paths is no cl
 echo '{}' | python3 "$S/drift.py" >/dev/null 2>&1; [[ $? == 2 ]] && ok "empty input is an input error, not drift" || bad "empty input is not exit 2"
 }
 
+states() { crew; P="$here/../plugin/hooks"; [[ -e "$P/lead_guard.py" ]] || P="$here/../../hooks"; mkdir -p "$T/plug/skills"; ln -s "$here" "$T/plug/skills/lead"
+# 1 January 2027, evening: the app's own list of what a worker waits for; 196 of 417 sessions set a wake-up, which the transcript reader took for idleness
+says() { python3 -c 'import json,sys,time; s=time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time()-60*int(sys.argv[1]))); print(json.dumps({"type":"assistant","message":{"stop_reason":sys.argv[2]},"timestamp":s}, separators=(",", ":")))' "$2" "$3" > "$I/cfg/projects/$(cd "$I/$1" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')/W$1.jsonl"; }
+event() { printf '{"session_id":"W%s","cwd":"%s","hook_event_name":"%s"%s}' "$1" "$I/$1" "$2" "${3:-}" | (cd / && env -u LEAD_DIR -u LEAD_BOX CLAUDE_CONFIG_DIR="$I/cfg" CLAUDE_PLUGIN_ROOT="$T/plug" python3 "$P/lead_guard.py" 2>&1); echo "exit $?"; }
+quiet() { rm -f "$I/repo/.lead/.listen_told.json"; listen_ 16 0; }
+for w in tim job off; do tree $w; row $w x 30 end_turn; rm "$I/cfg/projects/"*-$w/x.jsonl; says $w 30 end_turn; done
+event tim Stop ',"session_crons":[]' >/dev/null; [[ -e "$I/repo/.lead/states" ]] && bad "a state is kept without a crew" || ok "without a crew nothing is kept"; own 99 0 >/dev/null
+check "a worker's turn ends freely" "^exit 0$" "$(event tim Stop ',"background_tasks":[],"session_crons":[{"id":"c","schedule":"5 9 * * *"}]')"; event job Stop ',"background_tasks":[{"id":"b","type":"shell","status":"running"}],"session_crons":[]' >/dev/null; event off Stop ',"background_tasks":[],"session_crons":[]' >/dev/null
+out=$(quiet); nocheck "one that set a wake-up is not silent" "SILENT.* tim" "$out"; nocheck "nor one whose job the app still lists" "SILENT.* job" "$out"; check "one that waits for nothing is" "^! SILENT (29|30|31)m off: its turn has ended" "$out"
+says tim 50 end_turn; nocheck "a wake-up may be an hour away" "SILENT.* tim" "$(quiet)"; says job 50 end_turn; check "a job is asked for after 45 minutes" "^! SILENT (49|50|51)m job: its background job" "$(quiet)"
+python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["at"]-=7200; json.dump(d, open(p, "w"))' "$I/repo/.lead/states/Wtim.json"; says tim 30 end_turn; check "a state older than the last step counts no more" "^! SILENT .*m tim" "$(quiet)"
+# a card: the hook's word, or the app's list of sessions
+tree crd; row crd x 3 tool_use; rm "$I/cfg/projects/"*-crd/x.jsonl; says crd 3 tool_use; nocheck "an open turn of three minutes is no card" "CARD" "$(quiet)"
+check "a card stops nobody" "^exit 0$" "$(event crd Notification ',"notification_type":"permission_prompt","message":"Claude needs your permission to use Bash"')"; check "a permission card is told by name" "^! CARD [234]m crd: it asked .Claude needs your permission to use Bash" "$(quiet)"; nocheck "and once" "CARD" "$(listen_ 16 0)"
+rm "$I/repo/.lead/states/Wcrd.json"; mkdir "$T/cl"; printf '#!/bin/sh\necho %s\n' "'[{\"sessionId\":\"Wcrd\",\"status\":\"waiting\",\"waitingFor\":\"permission prompt\"}]'" > "$T/cl/claude"; chmod +x "$T/cl/claude"; check "the app's list tells it too" "^! CARD [234]m crd: it waits at a card .permission prompt" "$(PATH="$T/cl:$PATH" quiet)"
+# one that works and brings nothing
+tree dr; row dr m 1 tool_use; nocheck "a worker that has just begun is not adrift" "ADRIFT" "$(quiet)"; touch -t 202601010000 "$I/dr/.git"; nocheck "an old worktree counts from its last commit" "ADRIFT" "$(quiet)"
+GIT_COMMITTER_DATE="2026-01-01T00:00:00" git -C "$I/dr" -c user.name=t -c user.email=t@t commit -q --allow-empty -m old; out=$(listen_ 16 0); check "an hour of work without commit or line is told" "^! ADRIFT [0-9]+m dr: " "$out"; nocheck "once an hour" "ADRIFT" "$(listen_ 16 0)"
+put_ DR dr "half | next" >/dev/null; nocheck "a box line is a sign of life" "ADRIFT" "$(quiet)"
+}
+
+talk() { crew; P="$here/../plugin/hooks"; [[ -e "$P/mail.sh" ]] || P="$here/../../hooks"; mkdir -p "$T/plug/skills"; ln -s "$here" "$T/plug/skills/lead"
+# of 5,922 lines one in four was read after 12 minutes: a hook hands them over at the next tool call
+mail() { (cd "$1" && env -u LEAD_DIR -u LEAD_BOX CLAUDE_PLUGIN_ROOT="$T/plug" sh "$P/mail.sh" </dev/null 2>&1); }
+to_() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX bash "$B" to "$@"); }
+nocheck "a worker without a box name gets nothing" "." "$(mail "$I/busy")"; put_ HEM busy "START" >/dev/null; nocheck "one without a line neither" "." "$(mail "$I/busy")"
+to_ HEM SLEEVE 'the "size" is now width'; mkdir "$I/busy/deep"; out=$(mail "$I/busy/deep"); check "a colleague's line comes at the next tool call, from a subfolder too" 'SLEEVE \| the "size" is now width' "$(python3 -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; print(d["hookEventName"], d["additionalContext"])' <<<"$out")"
+nocheck "once" "." "$(mail "$I/busy")"; nocheck "and the next put does not repeat it" "width" "$(put_ HEM busy "half")"; nocheck "nobody else gets it" "." "$(mail "$I/lazy")"; nocheck "nor the main checkout" "." "$(mail "$I/repo")"; nocheck "outside a repository it is silent" "." "$(mail "$T")"
+sleep 1.1; to_ HEM LEAD "yes to X"; own 99 0 >/dev/null; G="$P/lead_guard.py"; stop() { printf '{"session_id":"W1","cwd":"%s","hook_event_name":"Stop"%s}' "$I/busy" "${1:-}" | (cd / && env -u LEAD_DIR -u LEAD_BOX CLAUDE_CONFIG_DIR="$I/cfg" CLAUDE_PLUGIN_ROOT="$T/plug" python3 "$G" 2>&1); echo "exit $?"; }
+out=$(stop); check "a worker does not end its turn over an unread line" "LEAD \| yes to X" "$out"; check "it is held" "^exit 2$" "$out"; check "once" "^exit 0$" "$(stop)"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["hooks"]; sys.exit(not ("mail.sh" in str(d["PostToolUse"]) and d["Notification"][0]["matcher"] == "permission_prompt"))' "$P/hooks.json" && ok "both hooks are registered" || bad "a hook is missing in hooks.json"
+}
+
+goal() { crew; P="$here/../plugin/hooks"; [[ -e "$P/lead_guard.py" ]] || P="$here/../../hooks"; mkdir -p "$T/plug/skills"; ln -s "$here" "$T/plug/skills/lead"; H="$I/repo/.lead/START-HERE.md"
+end_() { printf '{"session_id":"S1","cwd":"%s","hook_event_name":"Stop"%s}' "$I/repo" "${1:-}" | (cd / && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" CLAUDE_PLUGIN_ROOT="$T/plug" python3 "$P/lead_guard.py" 2>&1); echo "exit $?"; }
+printf 'busy\nlazy\nclosed\n' > "$I/repo/.lead/idle-ignore"; printf '# State\n\n## Goals\n- [ ] login works | make test\n- [x] docs | read\n- [!] logo | the user picks\n' > "$H"
+check "the deadline names the open goal" "Open: login works \| make test: which has nobody on it" "$(own 99 0)"; out=$(own off); check "off is refused while a goal is open" "^listen: not off: 1 goal.s. still open.*login works" "$out"; nocheck "a goal proven or waiting is not open" "docs|logo" "$out"
+out=$(end_); check "a lead without workers does not end over an open goal" "^Nobody works and 1 goal" "$out"; check "it is held" "^exit 2$" "$out"; check "once a turn" "^exit 0$" "$(end_ ',"stop_hook_active":true')"; check "its own running job is work" "^exit 0$" "$(end_ ',"background_tasks":[{"id":"b","type":"shell","command":"make"}]')"
+sed -i.b 's/- \[ \]/- [x]/' "$H"; check "all proven: it ends" "^exit 0$" "$(end_)"; nocheck "and off is taken" "not off" "$(own off)"; [[ -e "$I/repo/.lead/.listen_owner" ]] && bad "off left the owner" || ok "nobody leads any more"
+rm "$H"; (cd "$I/repo" && env -u LEAD_DIR bash "$S/preflight.sh" --page >/dev/null); nocheck "an empty page has no open goal" "not off" "$(own off)"
+}
+
 loads() {
 # what a lead loads stays small. The publisher adds about 40 bytes, so the limits are checked with that room.
 size() { local b; b=$(wc -c < "$here/$1" | tr -d ' '); [[ $b -le $2 ]] && ok "$1 is $b of $2 bytes" || bad "$1 is $b bytes, over $2: shorten it"; }
@@ -336,5 +378,5 @@ gone=; for f in $(grep -ohE '`(references/|scripts/)?[a-z_-]+\.(md|py|sh)[ `]' "
 
 order() { local out; out=$(bash "$here/evals/test_order.sh" 2>&1); local rc=$?; grep -A4 '^FAIL' <<<"$out"; [[ $rc == 0 ]] && ok "test_order.sh: $(grep -E '^[0-9]+ checks' <<<"$out")" || bad "test_order.sh: $(tail -1 <<<"$out")"; }
 
-for p in lines locks lists still listens wakes silent hangs outage overlap merged hook guarded subs gate drift loads order; do part $p; done
+for p in lines locks lists still listens wakes silent hangs outage overlap merged hook guarded states talk goal subs gate drift loads order; do part $p; done
 finish "all script tests passed"

@@ -32,7 +32,7 @@ done
 state="${LEAD_DIR:-$main_checkout/.lead}/START-HERE.md"
 if [[ -n "$page" && ! -e "$state" ]] && mkdir -p "$(dirname "$state")"; then
   printf '# State, true now\n'  > "$state"
-  for h in "The user's goals, word for word, in their order" "First deed of the next lead" "Workers: name, session, model, branch, base, piece, next" "What one piece makes and another uses: maker, user, exact form" \
+  for h in "The user's goals, in their order, each: - [ ] their words | what proves it" "First deed of the next lead" "Workers: name, session, model, branch, base, piece, next" "What one piece makes and another uses: maker, user, exact form" \
     "What runs where: log, since when" "Limits" "Standing orders, word for word" "Decided for the user, with its evidence" "Off, and why"; do printf '\n## %s\nnone\n' "$h" >> "$state"; done
   echo "written: $state"
 fi

@@ -7,8 +7,12 @@
   a worker stopped by the usage limit (`! LIMIT`) or by another error of the API (`! ERROR`)
   a worker without a step for 20 minutes (LISTEN_HUNG) although its turn is open: a card, a dead command, an outage (`! HUNG`), or its
       session is no longer among the running ones (`! GONE`)
-  the DEADLINE. Every wake also names, once, each session that grew by LEAD_FULL tokens, the lead's own too (`! FULL`), and each file that two live worktrees changed (`! OVERLAP`).
-  listen.py off      all workers are closed: the plugin's Stop hook (lead_guard.py) no longer asks this session for a listener.
+  a worker that waits at a permission card (`! CARD`), or works for an hour (LISTEN_ADRIFT) without a commit or a box line (`! ADRIFT`)
+  the DEADLINE: it names the open goals. Every wake also names, once, each session that grew by LEAD_FULL tokens, the lead's own too (`! FULL`), and each file that two live worktrees changed (`! OVERLAP`).
+  listen.py off      all workers are closed: the plugin's Stop hook (lead_guard.py) no longer asks this session for a listener. Refused while START-HERE.md
+                     holds an open goal (`- [ ]`): `- [x]` with its proof, `- [!]` with what it waits for.
+
+What a worker waits for is taken from the app's own list, which the plugin's Stop hook keeps in .lead/states/; without it, from the transcript.
 
   listen.py [QUIET] [DEADLINE] [HEAD ...]     with groups: only the heads' lines wake it. Minutes, default 16 and 20: a worker's own waking command comes within 15.
                                    Start it again FIRST at every wake, then act. A second one ends at once.
@@ -17,9 +21,10 @@ A worker that is a subagent is seen as well; its end the app tells by itself. Th
 """
 import fcntl, json, os, re, subprocess, sys, time
 from pathlib import Path
-from idle import FULL, WINDOW_MIN, by_state, context, git, inbox, last_step, log_folder, projects, reported, session_log, tokens, workers
+from idle import FULL, WINDOW_MIN, by_state, context, git, goals, inbox, last_step, log_folder, projects, reported, session_log, stamp, tokens, workers
 
 HUNG = float(os.environ.get("LISTEN_HUNG", "20"))
+ADRIFT = float(os.environ.get("LISTEN_ADRIFT", "60"))
 BOX = Path(__file__).with_name("box.sh")
 URGENT = re.compile(r"\b(BLOCKED|FREE|FAULT)\b|needs: *yes")
 
@@ -83,6 +88,31 @@ def jobs(path):
     return mine
 
 
+def kept(lead, log):
+    """What the plugin's hook wrote for this session, if the session took no step since."""
+    try:
+        d = json.loads((lead / "states" / f"{Path(log).stem}.json").read_text())
+        return d if stamp(log) <= d["at"] + 10 else {}
+    except (OSError, ValueError, TypeError, KeyError):
+        return {}
+
+
+def running():
+    """{session id: what it waits for, "" for none} of the sessions that run now; {} when `claude agents` does not answer."""
+    try:
+        out = subprocess.run(["claude", "agents", "--json"], capture_output=True, stdin=subprocess.DEVNULL, timeout=10).stdout
+        return {s.get("sessionId"): (s.get("waitingFor") or "an answer") if s.get("status") == "waiting" else "" for s in json.loads(out)}
+    except (OSError, ValueError, AttributeError, TypeError, subprocess.SubprocessError):
+        return {}
+
+
+def adrift(lead, tree, name, now):
+    """Minutes since this worker's last commit, box line or start: of 10,347 stretches between two of them 97 % were under 33 working minutes."""
+    marks = [Path(tree) / ".git", inbox(lead) / f".name_{name}"]
+    newest = max((p.stat().st_mtime for p in marks if p.exists()), default=now)
+    return (now - max(newest, int(git("-C", tree, "log", "-1", "--format=%ct").strip() or 0))) / 60
+
+
 def box_state(lead):
     """Changes with every line written or read: box.sh runs only then."""
     try:
@@ -142,26 +172,30 @@ def full_lead(told):
     return []
 
 
-def gone(ids):
-    """Those of the session ids that run no more. Nothing when `claude agents` does not answer or does not list the lead itself: then it cannot see these sessions."""
-    me = os.environ.get("CLAUDE_CODE_SESSION_ID")
-    try:
-        out = subprocess.run(["claude", "agents", "--json"], capture_output=True, stdin=subprocess.DEVNULL, timeout=10).stdout
-        runs = {s.get("sessionId") for s in json.loads(out)}
-    except (OSError, ValueError, AttributeError, TypeError, subprocess.SubprocessError):
-        return set()
-    return set(ids) - runs if me in runs else set()
-
-
 def silent(lead, quiet, told):
-    out, hung, now = [], [], time.time()
+    out, hung, now, runs, me = [], [], time.time(), None, os.environ.get("CLAUDE_CODE_SESSION_ID")
     for tree, name in workers(lead):
         folder = log_folder(tree)
         step = last_step(folder, now)
         age = (now - step) / 60
         if not step or age > WINDOW_MIN or told.get(tree) == step:
             continue
-        how = ended(folder)
+        how, log = ended(folder), session_log(folder)
+        state, longest = kept(lead, log) if log else {}, 45
+        if how in ("ended", "job") and "waits" in state:
+            how, longest = "job" if state["waits"] else "ended", 65 if state["waits"] == "timer" else 45      # a wake-up is set for an hour at the most
+        if not how and log and age >= 2:
+            runs = running() if runs is None else runs
+            card = runs.get(Path(log).stem)
+            if card or state.get("card"):
+                out.append(f"! CARD {int(age)}m {name}: " + (f"it waits at a card ({card})" if card else f"it asked ({state['card']}) and took no step since: still unanswered, or allowed and running?")
+                           + ": only the user may answer: tell them in one line which session and what for; they are away: its piece without that step to a fresh worker")
+                told[tree] = step
+                continue
+        if not how and age < 5 and not waits(lead, name, now) and (lost := adrift(lead, tree, name, now)) >= ADRIFT and now - told.get("adrift " + tree, 0) > ADRIFT * 60:
+            told["adrift " + tree] = now
+            out.append(f"! ADRIFT {int(lost)}m {name}: it works, but no commit and no box line: ask in one line what stands and what it tried; twice the same: a fresh worker with what failed")
+            continue
         if how and reported(folder):
             continue
         if how.startswith("limit"):
@@ -170,15 +204,16 @@ def silent(lead, quiet, told):
             out.append(f"! ERROR {name}: {how[7:].strip()}: its turn stopped there and nothing wakes it: one message to go on; the same again: a fresh session")
         elif waits(lead, name, now):
             continue
-        elif how and age >= (max(quiet, 45) if how == "job" else quiet):
+        elif how and age >= (max(quiet, longest) if how == "job" else quiet):
             out.append(f"! SILENT {int(age)}m {name}: " + ("its background job has not reported back: does it still run?" if how == "job" else
                        "its turn has ended and nothing woke it: a real piece now, or close it"))
-        elif not how and age >= HUNG and session_log(folder):
-            hung.append((f"{int(age)}m {name}", Path(session_log(folder)).stem))
+        elif not how and age >= HUNG and log:
+            hung.append((f"{int(age)}m {name}", Path(log).stem))
         else:
             continue
         told[tree] = step
-    dead = gone([i for _, i in hung if re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", i)]) if hung else ()
+    runs = running() if hung and runs is None else runs or {}
+    dead = {i for _, i in hung if me in runs and i not in runs and re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", i)}      # a list without the lead itself cannot see these sessions
     out += [f"! GONE {h}: its session ended in the middle of a turn: look at its worktree, then a fresh session goes on there" for h, i in hung if i in dead]
     hung = [h for h, i in hung if i not in dead]
     if len(hung) > 2:
@@ -266,6 +301,9 @@ def main():
     if words == ["off"]:
         if other:
             sys.exit(f"listen: the listener is session {had}'s, not yours to end (it is gone: delete {owner})")
+        if left := goals(lead):
+            sys.exit(f"listen: not off: {len(left)} goal(s) still open in {lead / 'START-HERE.md'}: " + "; ".join(g[:120] for g in left[:4])
+                     + ". Start the next piece of the first one; or `- [x]` with its proof, `- [!]` with what it waits for, then off")
         owner.unlink(missing_ok=True)
         if place:
             place.unlink(missing_ok=True)
@@ -316,7 +354,7 @@ def main():
             out = (box(*heads) if new else []) + quiet_ones
             if any(re.search(r"\bDONE", l) for l in out):
                 seen.append(f"DONE is a claim: {Path(__file__).resolve().parent.parent / 'references/review-merge.md'} before you merge it")
-            unsaid.write_text("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes: which goal in START-HERE.md has not moved?"]) + seen
+            unsaid.write_text("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes. " + ("Open: " + "; ".join(g[:120] for g in goals(lead)[:4]) + ": which has nobody on it?" if goals(lead) else "Which goal in START-HERE.md has not moved?")]) + seen
                                         + ["NOW: start listen.py again in the background, then act on these lines", ""]), encoding="utf8")
             memory.write_text(json.dumps(told))
             return say(unsaid)
