@@ -17,7 +17,7 @@ description: "Leads several independent tasks in parallel: one worker per worktr
 | the same over hundreds of items | the Workflow tool, once the user asked for it; first 5 here too |
 | more than 4 pieces | four run, the rest waits, shared parts first; one more at a time while none waits for a machine, a test, your review or an allowed merge |
 
-The user wants more workers: as many pieces as the tests and your review can carry, the rest queues; say so.
+A crew buys time and coverage, seldom quality, at 1.2 to 5 times the cost of one session. The user wants more workers: as many pieces as the tests and your review can carry, the rest queues; say so.
 
 **Independent** = no shared file, machine, name, signature or format. Check each pair before the start: what one makes and the other uses stands in the worker table, maker, user, exact form. Such a pair, or a hot spot of the profile: one worker,
 or the maker's part merged first; only a fixed signature may go into both briefs.
@@ -38,10 +38,10 @@ or the maker's part merged first; only a fixed signature may go into both briefs
 
 At the first report, and again after compaction, open `references/review-merge.md`; then:
 
-1. **A report is a claim.** The check command on the pushed commit, its log, then `scripts/drift.py`: `EMPTY` is not done, `CHECK CHANGED` you read yourself.
+1. **A report is a claim.** `scripts/gate.py --check "<command>" <branch>` merges and checks it in a tree of its own: done is its `GREEN` for that commit. Then `scripts/drift.py`: `EMPTY` is not done, `CHECK CHANGED` you read yourself.
 2. **One fresh reader, once**, only for a risky or large diff, a new measure or pictures: with brief and diff, without the maker's story.
 3. **A miss** goes back with its line or output. The second: a fresh worker with brief, diff and what failed. The third: another way, or park it. A run that came out wrong: `references/broken.md`.
-4. **With the user's leave for that branch, merge when green** and start what it freed; before any new worker. Without it: list it once; dependent work builds on that branch.
+4. **With the user's leave for that branch, merge when green** and start what it freed; before any new worker. Without it: list it once, all waiting branches `GREEN` in one `gate.py` call, so that one yes is enough; dependent work builds on that branch.
 5. **Finished is on**, off only with a named fault, and the user hears what is off before seeing the result.
 6. **Next piece**: a fresh session, unless it is on the same files and the worker is not `FULL`. None left: close the worker in that turn; never invent work.
 

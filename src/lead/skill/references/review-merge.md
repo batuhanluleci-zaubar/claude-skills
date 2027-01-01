@@ -4,7 +4,7 @@
 
 The base is the commit in the worker table, never `HEAD~1`; after a merge of the default branch into the branch: `<default>...<branch>`.
 
-1. **The check command first**, on the pushed commit; read its log, not the report. It must fail without the change. A gate is the shipped measure (after
+1. **The check command first**, on the pushed commit, by `scripts/gate.py`; read its log, not the report. It must fail without the change. A gate is the shipped measure (after
    compression, on the device, end to end), never a stand-in or a pass from zero cases.
 2. **What was asked**: `git diff --stat`, then `scripts/drift.py --base <sha> --branch <branch> --paths ...`: only the brief's paths; `CHECK CHANGED` (an old test or gate edited): read that diff yourself; each criterion shown by a test, an output or a picture.
 3. **The risky part** (security, data loss, concurrency, a public name, a new measure, a few hundred lines): one fresh subagent with brief and diff, without your opinion, returns

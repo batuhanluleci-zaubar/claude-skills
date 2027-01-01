@@ -259,6 +259,15 @@ touch -t 202601010000 "$I/repo/.lead/.listen_owner"; check "a lead gone without 
 rm "$I/repo/.lead/.listen_owner"; check "without a crew everything passes" "^exit 0$" "$(asked "git push --all origin")"
 }
 
+gate() { crew; Y="$S/gate.py"; cd "$I/repo" || return; local was; was=$(git rev-parse HEAD)
+pick() { git switch -q -c "$1" "$was"; echo "$3" > "$2"; git add -- "$2"; ci repo; git switch -q -; }
+pick ga a.txt one; pick gb b.txt two; pick gc a.txt three; g_() { env -u LEAD_DIR python3 "$Y" "$@" 2>&1; echo "exit $?"; }
+out=$(g_ --check "test -e a.txt && echo ran >> $T/ran" ga); check "a good branch is green, by its commit" "^GREEN, .*ga@$(git rev-parse --short=9 ga)" "$out"; check "with exit 0" "^exit 0$" "$out"
+check "the same files are not checked twice" "same files and check" "$(g_ --check "test -e a.txt && echo ran >> $T/ran" ga)"; check "one run" "^1$" "$(wc -l < "$T/ran" | tr -d ' ')"
+check "green alone, red together" "^RED exit 1" "$(g_ --check "! test -e a.txt || ! test -e b.txt" ga gb)"; check "a clash is named" "^CONFLICT at gc: a.txt" "$(g_ --check true ga gc)"
+check "a branch nobody has" "^gate: no such commit: nix" "$(g_ --check true nix)"; out="$(git rev-parse HEAD) $(git worktree list | grep -c gate-)"; check "no branch moved, no worktree left" "^$was 0$" "$out"; cd "$here"
+}
+
 drift() {
 # drift: a file outside the brief, a file two branches change
 D="$T/repo"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
@@ -291,5 +300,5 @@ gone=; for f in $(grep -ohE '`(references/|scripts/)?[a-z_-]+\.(md|py|sh)[ `]' "
 
 order() { local out; out=$(bash "$here/evals/test_order.sh" 2>&1); local rc=$?; grep -A4 '^FAIL' <<<"$out"; [[ $rc == 0 ]] && ok "test_order.sh: $(grep -E '^[0-9]+ checks' <<<"$out")" || bad "test_order.sh: $(tail -1 <<<"$out")"; }
 
-for p in lines locks lists still listens wakes silent hangs outage overlap merged hook guarded drift loads order; do part $p; done
+for p in lines locks lists still listens wakes silent hangs outage overlap merged hook guarded gate drift loads order; do part $p; done
 finish "all script tests passed"

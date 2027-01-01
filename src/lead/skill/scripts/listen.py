@@ -163,7 +163,7 @@ def silent(lead, quiet, told):
             continue
         how = ended(folder)
         if how.startswith("limit"):
-            out.append(f"! LIMIT {name}: {how[7:] or 'the usage limit'}: it is no idle worker: do not close it, start nothing new; wake it after the reset, or on another model if only this one is used up")
+            out.append(f"! LIMIT {name}: {how[7:] or 'the usage limit'}: it is no idle worker: do not close it; set a timer at its reset now, nothing else wakes it; until then only the first goal, or another model if only this one is used up")
         elif how.startswith("error"):
             out.append(f"! ERROR {name}: {how[7:].strip()}: its turn stopped there and nothing wakes it: one message to go on; the same again: a fresh session")
         elif waits(lead, name, now):
