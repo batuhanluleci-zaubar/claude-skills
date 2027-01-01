@@ -18,7 +18,7 @@ The lead decides. Never ask the user which machine or how many workers.
 
 Over Remote Control; the main lead cannot start sessions there.
 
-- **Streams, not tasks**: a backlog of goals with gate, order, slots and merge rule (`brief-template.md`, "Sub-lead").
+- **Streams, not tasks**: a backlog of goals with gate, order, slots and merge rule (`brief-template.md`, "A machine with its own lead").
 - **A permission prompt, a privacy grant or consent words** are answered by that machine's user in that session, never by a lead.
 - **Merges** only where the main lead's brief grants it, else "reviewed and gated".
 
@@ -27,19 +27,16 @@ Over Remote Control; the main lead cannot start sessions there.
 Read all machines' cores, memory, GPU and disk now (`scripts/look.sh`), then choose; a full line is not a busy machine. Never add to a line while another machine
 that can do it is free. Mind global locks, shared quotas and other leads' workers.
 
-**An express place** in every slot script: a job that declares at most 3 minutes and its RAM starts beside the full places, and is stopped past them. A limit
-set by hand carries its end and warns first.
+## Disk
 
-## Disk floor
-
-The profile's or the user's number for each disk, else 50 GB. Under it, free space that turn, unasked; say in one line what went and what is free. A job writing N GB starts only where free - N stays over the floor.
+A job starts when the room it writes itself is free; a reserve on top only where the profile or the user sets one. Too little: free space that turn, unasked, beside the running work; say in one line what went and what is free.
 
 Order, cheapest loss first; measure with `df` after each step, not with `du`:
 
 1. what a tool makes again: package, build and simulator caches, staged builds, old installers; build output of finished, pushed, idle
    workers;
 2. scratch folders of sessions with no open file and nothing written for half a day (a git worktree inside one stays until it is clean
-   and pushed); worktrees whose branch is merged or fully pushed with a clean tree AND whose session is archived
+   and pushed); worktrees with a clean tree, everything pushed, their session ended and no process using them
    (`git status --porcelain`, `git rev-list --count origin/<branch>..HEAD`, then `git worktree remove`, `git worktree prune`);
 3. outputs of finished runs whose numbers and logs are in the docs: keep JSON, logs and the recipe, leave a `DELETED.txt` that says how
    to make them again;
@@ -48,8 +45,8 @@ Order, cheapest loss first; measure with `df` after each step, not with `du`:
 
 Traps: `cp -c` copies share their blocks, so deleting one frees nothing; a disk image's free space may be that of the disk
 it lies on; a "duplicate" may hold the few files that exist only there. Never: another lead's or the user's own data, anything under a
-hold, sources, uncommitted or unpushed work, a live job's output, the main checkout's state. In doubt, keep it. If the floor cannot be
-met without those, say which volume, how many GB are missing and whose data fills it.
+hold, sources, uncommitted or unpushed work, a live job's output, the main checkout's state. In doubt, keep it. If there is not enough
+without those, say which volume, how many GB are missing and whose data fills it.
 
 ## Open programs and RAM
 

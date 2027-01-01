@@ -2,7 +2,8 @@
 # Shows what running branches really touch: files outside each brief's paths, and files two branches both change.
 # The brief checks the plan; this checks the work, while the wave runs, before the conflict reaches a merge.
 #
-# Input (JSON file or stdin), one entry per running task, base = the base commit the ledger recorded at launch:
+# Input (JSON file or stdin), one entry per running task, base = the base commit the ledger recorded at launch,
+# or the default branch once it was merged into the branch (else its files count as the worker's):
 # {
 #   "hot_spots": ["package-lock.json", "db/migrations"],
 #   "tasks": [
@@ -30,12 +31,12 @@ def under(path, prefix):
 
 def changed_files(repo, base, branch):
     out = subprocess.run(
-        ["git", "-C", repo, "diff", "--name-only", f"{base}...{branch}"],
+        ["git", "-C", repo, "diff", "--name-only", "--no-renames", "-z", f"{base}...{branch}"],
         capture_output=True, text=True,
     )
     if out.returncode != 0:
         raise RuntimeError(f"git diff {base}...{branch}: {out.stderr.strip()}")
-    return [line for line in out.stdout.splitlines() if line]
+    return [line for line in out.stdout.split("\0") if line]
 
 
 def check(data, repo):
@@ -93,13 +94,15 @@ def parse(argv):
 def main(argv):
     try:
         data, repo, as_json = parse(argv)
-        for t in data.get("tasks", []):
-            for key in ("id", "branch", "base"):
+        if not isinstance(data, dict) or not data.get("tasks"):
+            raise ValueError("no tasks given")
+        for t in data["tasks"]:
+            for key in ("id", "branch", "base", "paths"):
                 if key not in t:
                     raise ValueError(f"task {t.get('id', '?')} lacks {key}")
         report = check(data, repo)
-    except (ValueError, RuntimeError, OSError, json.JSONDecodeError) as error:
-        print(error, file=sys.stderr)
+    except (ValueError, RuntimeError, OSError, IndexError) as error:
+        print(f"drift: {error}", file=sys.stderr)
         return 2
     found = bool(report["outside"] or report["overlaps"] or report["hot_spots"])
     if as_json:

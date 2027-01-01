@@ -25,6 +25,12 @@ for f in CLAUDE.md .claude/lead-profile.md; do
   [[ -e "$main_checkout/$f" ]] && echo "found: $f"
 done
 
+state="$main_checkout/.lead/START-HERE.md"
+if [[ -e "$state" ]]; then
+  size="$(wc -c < "$state" | tr -d ' ')"; echo "state page: $state, $size bytes"
+  [[ "$size" -gt 8192 ]] && echo "! over 8 KB: a log, not a page. Archive it and write it new, each number once"
+fi
+
 echo "== main checkout state"
 if [[ -e "$common/MERGE_HEAD" ]]; then echo "MERGE IN PROGRESS in the main checkout: do not touch it"; fi
 if [[ -e "$common/rebase-merge" || -e "$common/rebase-apply" ]]; then echo "REBASE IN PROGRESS in the main checkout"; fi

@@ -1,6 +1,6 @@
 # The order card, the first view, the proof before a long run
 
-A part nobody was asked for is found missing by the user: their words become a card first, in the turn they say them.
+Optional: for a product the user will open, built by two or more. A part nobody was asked for is found missing by the user; the card gives every part an owner.
 
 ## 1. The start card (you)
 
@@ -12,11 +12,10 @@ A part nobody was asked for is found missing by the user: their words become a c
   two owners. `invented` data only with `because ...`, and then it stands on the screen.
 - **first**: the minute of the first view (default: 45 minutes), told in the same reply with the address, and with the example each quality word is measured against. From the first minute the address
   (`.lead/orders/<name>.html`) tells the truth: "not ready, next at ...".
-- **Side by side**: all parts start in one turn: look and motion on a mock-up, the tester on the list of controls. `later: X waits for Y: why`; "first it
-  must work" is no why. Agree the seams first (names, shared parts, data form).
-- The user's later words: `order.py say <name> "..."`. Every brief says `Order: <name>`. One session and nothing to open: no card.
+- Agree the seams first (names, shared parts, data form).
+- The user's later words: `order.py say <name> "..."`. Every brief says `Order: <name>`.
 
-## 2. The head's first ten minutes (no group: the owner of the first part)
+## 2. Pass marks (the owner of the first part)
 
 - **Pass marks.** Each quality word ("very good", "like <product>", "fast", "simple", "without faults"):
   `- "<word>": <part> | against <the example by NAME: title, address> | <a command or a count> | <by whom, not the maker> | fails when <number>`.
@@ -32,8 +31,8 @@ A part nobody was asked for is found missing by the user: their words become a c
 does not yet, the three answers, and what a fresh reader (a subagent with the user's words and the address, no brief) will complain about first, five
 things if there are five. What it looks like a `read` subagent says, not you.
 
-`order.py show <name>` is ready only with a full card and a proof of THIS build by the tester. Then send the address with "not yet" and the complaints
-in one message, worst first; cure what can be cured now. Not ready at the promised minute: tell the new one (`show <name> next=HH:MM`). A green gate does not
+`order.py show <name>` is ready only with a full card and a proof of THIS build by the tester. Then send the address with "not yet" and the complaints,
+worst first, at the pace the user's rule sets; cure what can be cured now. Not ready at the promised minute: tell the new one (`show <name> next=HH:MM`). A green gate does not
 replace it: it says it works, not that it is what they asked.
 
 **The user names a fault**: it is a sample. In that turn: which part should have found it, which OTHER open cards have the same gap; open the work for all of

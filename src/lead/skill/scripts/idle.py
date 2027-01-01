@@ -3,19 +3,49 @@
 
   idle.py [MIN]     workers of this repository without a step for MIN minutes (default 8), then one line per machine of look.sh
 
-`! FULL`: its last call read more than LEAD_FULL tokens (250000); `! MANY`: a third of six or more stand still, the crew is too large.
+`! FULL`: its last call read more than LEAD_FULL tokens (150000); `! MANY`: a third of six or more stand still, the crew is too large.
 Before the machines: `! LIST` when fewer free pieces lie in .lead/lists/ than half the workers.
-A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: one word of the
-worktree's name per line in .lead/idle-ignore. Over 12 hours old counts as closed. Read only.
+A worker's last step is the newest transcript of its worktree, its subagents' included. Closed sessions: the
+worktree's whole name, or a pattern (hair*), per line in .lead/idle-ignore, # starts a remark. Over 12 hours old counts as closed. Read only.
 """
-import calendar, os, re, subprocess, sys, time
+import calendar, fnmatch, os, re, subprocess, sys, time
 from pathlib import Path
 
 WINDOW_MIN = 720
+FULL = int(os.environ.get("LEAD_FULL", "150000"))
 
 
 def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True).stdout
+
+
+def workers(lead):
+    """(worktree, name) of every worker: not the main checkout, not the caller's own worktree, not idle-ignore (a whole name or a pattern like hair*; # starts a remark)."""
+    out = git("worktree", "list", "--porcelain") or git("-C", str(lead.parent), "worktree", "list", "--porcelain")
+    if not out:
+        sys.exit(f"no repository here nor at {lead.parent}: the workers cannot be seen")
+    own = git("rev-parse", "--show-toplevel").strip()
+    skip = (lead / "idle-ignore").read_text() if (lead / "idle-ignore").exists() else ""
+    skip = [w for l in skip.splitlines() for w in l.split("#")[0].split()]
+    trees = [l[9:] for l in out.splitlines() if l.startswith("worktree ")][1:]
+    return [(t, os.path.basename(t)) for t in trees if t != own and not any(fnmatch.fnmatchcase(os.path.basename(t), w) for w in skip)]
+
+
+def stamp(path):
+    """Seconds since 1970 of the newest step in one transcript, 0 without one."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(max(0, os.path.getsize(path) - 200_000))
+            found = re.findall(rb'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)', f.read())
+    except OSError:
+        return 0
+    return max((calendar.timegm(time.strptime(s.decode(), "%Y-%m-%dT%H:%M:%S")) for s in found), default=0)
+
+
+def session_log(folder):
+    """The transcript with the newest step; the file's own time decides only between equals."""
+    logs = [os.path.join(folder, n) for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.endswith(".jsonl")]
+    return max(logs, key=lambda p: (stamp(p), os.path.getmtime(p)), default=None)
 
 
 def last_step(folder, now):
@@ -27,22 +57,17 @@ def last_step(folder, now):
             try:
                 if not n.endswith(".jsonl") or os.stat(path).st_mtime < max(newest, now - WINDOW_MIN * 60):
                     continue
-                with open(path, "rb") as f:
-                    f.seek(max(0, os.path.getsize(path) - 200_000))
-                    stamps = re.findall(rb'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)', f.read())
             except OSError:
                 continue
-            if stamps:
-                newest = max(newest, max(calendar.timegm(time.strptime(s.decode(), "%Y-%m-%dT%H:%M:%S")) for s in stamps))
+            newest = max(newest, stamp(path))
     return newest
 
 
 def context(folder):
     """Tokens the newest call of the session itself read (no subagents)."""
-    logs = [os.path.join(folder, n) for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.endswith(".jsonl")]
-    if not logs:
+    path = session_log(folder)
+    if not path:
         return 0
-    path = max(logs, key=os.path.getmtime)
     with open(path, "rb") as f:
         f.seek(max(0, os.path.getsize(path) - 400_000))
         lines = [l for l in f.read().split(b"\n") if b'"cache_read_input_tokens"' in l]
@@ -57,27 +82,22 @@ def main():
     if not common and "LEAD_DIR" not in os.environ:
         sys.exit("idle: not in a repository")
     lead = Path(os.environ.get("LEAD_DIR") or Path(common).parent / ".lead")
-    skip = lead / "idle-ignore"
-    skip = [w for w in skip.read_text().split() if w] if skip.exists() else []
     projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
-    trees = [l[9:] for l in git("worktree", "list", "--porcelain").splitlines() if l.startswith("worktree ")][1:]
     now, seen, still, full = time.time(), 0, [], []
-    most = int(os.environ.get("LEAD_FULL", "250000"))
-    for tree in trees:
-        name = os.path.basename(tree)
+    for tree, name in workers(lead):
         folder = projects / re.sub(r"[^A-Za-z0-9]", "-", tree)
         step = last_step(folder, now)
         age = int((now - step) / 60)
-        if not step or age > WINDOW_MIN or any(w in name for w in skip):
+        if not step or age > WINDOW_MIN:
             continue
         seen += 1
         size = context(folder)
-        if size > most:
+        if size > FULL:
             full.append((size, name))
         if age >= limit:
             still.append((age, name))
     for age, name in sorted(still, reverse=True):
-        print(f"! IDLE {age}m {name}: a real piece in this turn, or close it (first its live jobs and `git status`)")
+        print(f"! IDLE {age}m {name}: a real piece for the first goal, or close it (first its live jobs and `git status`)")
     if full:
         print(f"! FULL {len(full)}: " + ", ".join(f"{n} {s // 1000}k" for s, n in sorted(full, reverse=True)[:8])
               + ": at the end of its piece it writes its page, a fresh session goes on")
@@ -87,7 +107,7 @@ def main():
     if seen > 1:
         free = sum(len(re.findall(r"^- \[ \] ", p.read_text(), re.M)) for p in (lead / "lists").glob("*.md"))
         if free * 2 < seen:
-            print(f"! LIST {free} free pieces for {seen} workers: box.sh add GROUP|ANY")
+            print(f"! LIST {free} free pieces for {seen} workers: real ones onto it (box.sh add GROUP|ANY), else let the crew shrink")
     if (lead / "machines.txt").exists():
         out = subprocess.run(["bash", str(Path(__file__).with_name("look.sh"))], capture_output=True, text=True).stdout
         for line in out.splitlines():

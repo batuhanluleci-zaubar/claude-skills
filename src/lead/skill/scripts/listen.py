@@ -1,32 +1,33 @@
 #!/usr/bin/env python3
 """The lead's listener: run it in the background, always. It ends, and so wakes the lead, at the first of:
 
-  a new box line (box.sh put: a worker's event)    a worker whose turn has ended and who took no step for QUIET minutes
-  a DEADLINE without either
+  a box line with BLOCKED, FREE, FAULT or "needs: yes ..." (box.sh put)    any other box line, 5 minutes after it (LISTEN_BATCH): they come together
+  a worker whose turn has ended and who took no step for QUIET minutes, unless its last put said until=HH:MM and that is still to come
+  the DEADLINE. Every wake also names each session over LEAD_FULL tokens, once (`! FULL`).
 
-  listen.py [QUIET] [DEADLINE]     minutes, default 16 and 20: a worker's own waking command comes within 15.
+  listen.py [QUIET] [DEADLINE] [HEAD ...]     with groups: only the heads' lines wake it. Minutes, default 16 and 20: a worker's own waking command comes within 15.
                                    Start it again FIRST at every wake, then act. A second one ends at once.
 
 The lines it prints count as read. Each silence is told once, until that worker works again. Workers, .lead/ and idle-ignore: as in idle.py.
 """
 import fcntl, json, os, re, subprocess, sys, time
 from pathlib import Path
-from idle import WINDOW_MIN, git, last_step
+from idle import FULL, WINDOW_MIN, context, git, last_step, session_log, workers
 
 BOX = Path(__file__).with_name("box.sh")
+URGENT = re.compile(r"\b(BLOCKED|FREE|FAULT)\b|needs: *yes")
 
 
 def box(*a):
-    out = subprocess.run(["bash", str(BOX), *a], capture_output=True, text=True).stdout
+    out = subprocess.run(["bash", str(BOX), *a], capture_output=True, encoding="utf8", errors="replace").stdout
     return [l for l in out.splitlines() if l and not l.startswith("! ")]
 
 
 def ended(folder):
     """The session's last word closed its turn: no tool is running, nobody has written to it since."""
-    logs = [os.path.join(folder, n) for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.endswith(".jsonl")]
-    if not logs:
+    path = session_log(folder)
+    if not path:
         return False
-    path = max(logs, key=os.path.getmtime)
     with open(path, "rb") as f:
         f.seek(max(0, os.path.getsize(path) - 400_000))
         rows = f.read().decode("utf8", "replace").splitlines()
@@ -36,23 +37,50 @@ def ended(folder):
         except ValueError:
             continue
         if d.get("type") in ("assistant", "user"):
-            return d["type"] == "assistant" and (d.get("message") or {}).get("stop_reason") == "end_turn"
+            return d["type"] == "assistant" and (d.get("message") or {}).get("stop_reason") not in (None, "tool_use", "pause_turn")   # an API error ends it with stop_sequence
     return False
 
 
-def silent(lead, quiet, told):
-    skip = (lead / "idle-ignore").read_text().split() if (lead / "idle-ignore").exists() else []
-    projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+def projects():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+
+
+def log_folder(tree):
+    return projects() / re.sub(r"[^A-Za-z0-9]", "-", tree)
+
+
+def waits(lead, name, now):
+    """Its last put said until=HH:MM, and that is still to come."""
+    inbox = Path(os.environ.get("LEAD_BOX") or lead / "inbox")
+    try:
+        return float((inbox / f".until_{name}").read_text()) > now
+    except (OSError, ValueError):
+        return False
+
+
+def full(lead, told):
     out, now = [], time.time()
-    for tree in [l[9:] for l in git("worktree", "list", "--porcelain").splitlines() if l.startswith("worktree ")][1:]:
-        name, folder = os.path.basename(tree), projects / re.sub(r"[^A-Za-z0-9]", "-", tree)
-        if any(w in name for w in skip):
+    for tree, name in workers(lead):
+        folder = log_folder(tree)
+        step = last_step(folder, now)
+        if not step or now - step > WINDOW_MIN * 60:
             continue
+        log, size = session_log(folder), context(folder)
+        if size > FULL and told.get("full " + tree) != log:
+            told["full " + tree] = log
+            out.append(f"! FULL {name} {size // 1000}k: tell it (box.sh to NAME LEAD FULL): at its piece's end it writes its page, a fresh session goes on")
+    return out
+
+
+def silent(lead, quiet, told):
+    out, now = [], time.time()
+    for tree, name in workers(lead):
+        folder = log_folder(tree)
         step = last_step(folder, now)
         age = (now - step) / 60
-        if step and quiet <= age <= WINDOW_MIN and told.get(name) != step and ended(folder):
-            told[name] = step
-            out.append(f"! SILENT {int(age)}m {name}: its turn has ended and nothing woke it: a piece now, or close it")
+        if step and not waits(lead, name, now) and quiet <= age <= WINDOW_MIN and told.get(tree) != step and ended(folder):
+            told[tree] = step
+            out.append(f"! SILENT {int(age)}m {name}: its turn has ended and nothing woke it: a real piece now, or close it")
     return out
 
 
@@ -73,15 +101,16 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         sys.exit("already listening: nothing to start")
+    heads = ["LEAD", *sys.argv[3:]] if sys.argv[3:] else []
     end = time.time() + deadline * 60
+    batch, first = float(os.environ.get("LISTEN_BATCH", "5")) * 60, None
     while True:
-        out = (box() if box("peek") else []) + silent(lead, quiet, told)
-        if out:
+        new, quiet_ones, now = box("peek", *heads), silent(lead, quiet, told), time.time()
+        first = (first or now) if new else None
+        if quiet_ones or now >= end or new and (any(map(URGENT.search, new)) or now - first >= batch):
+            out = (box(*heads) if new else []) + quiet_ones
+            print("\n".join((out or [f"no event and nobody silent in {deadline:g} minutes"]) + full(lead, told)))
             memory.write_text(json.dumps(told))
-            print("\n".join(out))
-            break
-        if time.time() >= end:
-            print(f"no event and nobody silent in {deadline:g} minutes")
             break
         time.sleep(float(os.environ.get("LISTEN_POLL", "10")))
     print("NOW: start listen.py again in the background, then act on these lines")
