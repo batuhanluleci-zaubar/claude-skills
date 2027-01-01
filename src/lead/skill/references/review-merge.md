@@ -6,9 +6,9 @@ The base is the commit in the worker table, never `HEAD~1`; after a merge of the
 
 1. **The check command first**, on the pushed commit; read its log, not the report. It must fail without the change. A gate is the shipped measure (after
    compression, on the device, end to end), never a stand-in or a pass from zero cases.
-2. **What was asked**: `git diff --stat`, then `scripts/drift.py --base <sha> --branch <branch> --paths ...`: only the brief's paths; each criterion shown by a test, an output or a picture.
+2. **What was asked**: `git diff --stat`, then `scripts/drift.py --base <sha> --branch <branch> --paths ...`: only the brief's paths; `CHECK CHANGED` (an old test or gate edited): read that diff yourself; each criterion shown by a test, an output or a picture.
 3. **The risky part** (security, data loss, concurrency, a public name, a new measure, a few hundred lines): one fresh subagent with brief and diff, without your opinion, returns
-   faults with line and output, and lists what it could not judge. Only faults that break the brief or correctness, no style; none is a good answer. You read its verdict. Small and covered by the check: no second reading.
+   faults, and lists what it could not judge. One blocks only with a failing test, a command or an exact code path, else it is a note. No style; none is a good answer. You read its verdict. Small and covered by the check: no second reading.
 4. **Pictures**: a subagent, two unlabelled, asked in both orders, faults as yes or no. The answers differ: no verdict.
 
 Each fault goes back once, with its line, or is parked with its reason. Its check proves a cure, not a new full reading. Misses: SKILL.md 3.
@@ -48,6 +48,6 @@ Every failed idea goes, with its number, into the repo's learnings.
 
 The project's status page, if it has one, is this page.
 
-The user wants to see. Where one kind of thing is made again and again (characters, renders, models), one page lists every try to choose from, each with input, each step's picture
+Where one kind of thing is made again and again (characters, renders, models), one page lists every try to choose from, each with input, each step's picture
 or number in and out, time, verdict, faults with cause and cure. One command builds it from the try's records; its address stays; the new try is on it before the user hears of it. The unrecorded
 shows as missing. The project's `CLAUDE.md` names the page and the command; a project without one gets it with the third try.

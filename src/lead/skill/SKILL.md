@@ -5,7 +5,7 @@ description: "Leads several independent tasks in parallel: one worker per worktr
 
 # Lead: few workers, one owner
 
-**The user's first goal, as fast as correctness allows.** You decide, review and show; workers write the code. Results count, not busy workers. The user's words and the repo's rules win over this page.
+**The user's first goal, as fast as correctness allows.** You decide, review and show; workers write the code. The user's words and the repo's rules win over this page.
 
 ## 1. The smallest crew that works
 
@@ -15,7 +15,7 @@ description: "Leads several independent tasks in parallel: one worker per worktr
 | 2 to 4 independent pieces | one worker each, own worktree and branch |
 | many things to read, compare or check | short subagents, one line back each; first 5, check the answers, then the rest |
 | the same over hundreds of items | the Workflow tool, once the user asked for it; first 5 here too |
-| more than 4 pieces | four run, the rest waits on a list; one more at a time while none waits for a machine, a test or an allowed merge |
+| more than 4 pieces | four run, the rest waits on a list; one more at a time while none waits for a machine, a test, your review or an allowed merge |
 
 The user wants more workers: as many as there are independent pieces; a small piece is never split for it, say so. A free machine gets jobs from a queue, not more sessions.
 
@@ -24,7 +24,7 @@ worker owns the change and pushes it first; the other leaves it alone, goes on e
 
 ## 2. Start
 
-1. `.lead/START-HERE.md` in the main checkout, if any, is where the last lead stopped; older state files do not count. Check that what it says runs does run.
+1. `.lead/START-HERE.md` in the main checkout, if any, is where the last lead stopped; older state files do not count. Where it and the disk differ, the disk counts: check what runs.
 2. Read `CLAUDE.md`, `.claude/lead-profile.md` (none: `references/profile-template.md`), and `references/machines.md` if more than one machine. `scripts/preflight.sh`: worktrees, disk, memory.
 3. The user's goals into `START-HERE.md` in THEIR order. A later goal starts only when the first has all the workers it can use, and never takes a machine from it.
 4. A brief for each piece (`references/brief-template.md`): outcome, base commit, the command that proves it. No check command: write that first. For a product the user will open a
@@ -37,7 +37,7 @@ worker owns the change and pushes it first; the other leaves it alone, goes on e
 
 - **You listen**: `scripts/listen.py` in the background wakes you: at once for `BLOCKED`, `FREE`, `FAULT` or a yes that is needed, within 5 minutes for other lines, for a worker
   silent 16 minutes, or after 20. At every wake start it again first; then answer the user if they spoke; then act.
-- **Free worker: a real piece for the first goal that can use it, or close it in that turn.** Never invent work. All closed: listener off.
+- **Free worker: a real piece for the first goal that can use it, or close it in that turn.** Never invent work. All closed: `listen.py off`.
 - **A worker keeps going while its piece is open**: own default instead of a question, its second piece (if it has one) while the first waits. It never ends its turn on an open piece without a background
   command that wakes it. Piece done and none left, or `FULL`: page, event, stop.
 - **A fresh session** takes the next piece, unless that is on the same files and the worker is not `FULL`. You too, when full: hand over (7).
@@ -54,7 +54,7 @@ worker owns the change and pushes it first; the other leaves it alone, goes on e
 - **Before it**, minutes, not hours: every input compared with the case's record (hash, size, version, commit, switches), by the launcher, else `order.py preflight <run>`
   (`references/order.md`).
 - **In it**: the cheapest stage that shows the result is looked at before the dear stage starts.
-- A comparison changes one thing. A new measure is first tried on a case whose answer is known.
+- A comparison changes one thing.
 
 ## 5. Review and merge (`references/review-merge.md`)
 
@@ -77,8 +77,8 @@ worker owns the change and pushes it first; the other leaves it alone, goes on e
 
 ## 7. State and hand-over
 
-`START-HERE.md`: one page under 8 KB, always true; rewrite, never append. Goals in the user's order, first deed, worker table, what runs where (log, since when), limits, standing orders word for word, decisions
-with their evidence, what is off and why. Write it before compaction, at a piece's end, before another account goes on (`references/surfaces.md`). Never two leads.
+`START-HERE.md`: one page under 8 KB, always true; rewrite, never append. The user's goals word for word, in their order, first deed, worker table, what runs where (log, since when), limits, standing orders word for word, decisions
+with their evidence, what is off and why. Write it before compaction, at a piece's end, before another account goes on (`references/surfaces.md`). After compaction read it again. Never two leads.
 
 ## Changing this skill
 

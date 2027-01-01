@@ -8,10 +8,10 @@ A critic is a fresh reader that looks at the whole work from ONE side, attacks w
 - **A critic is a round, not a guard**: it reads, writes its page and ends. The next round is a fresh one that starts from the page: at a new version, a finished result, a new kind of fault. A
   standing one, if the user asks for it: the `critic` skill.
 - Background subagents whose type can read, run box.sh and write their page; the lead has pictures read.
-- Start with four or five sides; more when the user wants more. Always among them: the way itself, the inputs, the checks (do they tell the truth?), and
+- Start with four or five sides. Always among them: the way itself, the inputs, the checks (do they tell the truth?), and
   **the lead** (your plan, briefs, decisions).
 - They are not workers: not counted in the crew's size, and their worktrees' names go into `.lead/idle-ignore`.
-- One side each, nobody twice. An uncovered new kind of fault gets its own critic.
+- One side each, nobody twice.
 
 ## Their brief, one file for all: `.lead/critic/RULES.md`
 
@@ -36,5 +36,5 @@ A critic whose worktree may not write there writes in its own folder and sends t
 - **You decide.** An adviser's word is not an order and not the user's yes: money, private data, reserved branches and the user's own rules stand over it. Unproven and dear: ask for the cheapest test
   first. Two critics disagree: a measurement decides, not the louder one.
 - **Before a freeze, a long run or a merge** read their open findings on it.
-- **Do not drown in them.** The building version's list closes at a set time; then only what stops a run or is broken goes in, the rest waits for the next one. Findings with no owner go on the list of pieces.
+- The building version's list closes at a set time; then only what stops a run or is broken goes in, the rest waits for the next one. Findings with no owner go on the list of pieces.
 

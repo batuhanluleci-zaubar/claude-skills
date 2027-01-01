@@ -21,4 +21,3 @@
 - **Machines**: `look.sh local <host> <pc>:win` once, then `look.sh`: load, memory, disks, GPU, the busiest jobs.
 
 **More than eight workers**, if the user wants it: groups of 4 to 6 by subject, each with a head, a worker who also decides inside it and writes one line for it. You read the heads.
-Each hour: fewer finished pieces than with half the crew: halve it.

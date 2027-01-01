@@ -12,7 +12,7 @@ that <a file or line only the right base has> is there, then `git push -u origin
 Push only your own branch; the lead merges.
 
 Done: <check command> prints <success marker>, tests cover the new code, the owning document is right, everything is committed and pushed. What cannot
-run here: say so, never "passed".
+run here: say so, never "passed". A test or the brief is wrong: `put` BLOCKED with the proof; never change a check to pass.
 Hunting a cause: compare with the nearest case that works, then test ONE written guess.
 Never guess an API or a flag: official documentation, the source beside the code. No secret in code, config, log or commit.
 
@@ -25,8 +25,8 @@ your own background command ending on done line, fault or deadline: nothing else
 Do dependent steps yourself. Subagents of a narrow type for side-by-side work, bulk reading and noisy output. Every step rereads the whole
 conversation: long output into a file, read the lines needed; several commands per call.
 Events: the minute it happens, `<box.sh path> put <NAME> "DONE|BLOCKED|FREE|FAULT <true now, with its number> | <next step> | needs: nothing / yes to X"`, at
-most 250 characters. What it prints is for you. Then go on: while one piece waits, the other runs. While a piece is open no turn ends without a background
-command that wakes you within 15 minutes, or at the end of the one job you wait for: then `put` it with `until=HH:MM`.
+most 250 characters. What it prints is for you. Then go on. While a piece is open no turn ends without a background
+command that wakes you within 15 minutes, or (a subagent always) at the end of the one job you wait for: then `put` it with `until=HH:MM`.
 A decision you take alone: take your default, say so, write down what it costs if wrong, repeat it in the final report; no answer is a yes. Never for money, deleting, privacy, or what is reserved: leave it open, go on with something else.
 `SendMessage` only if it cannot wait for the lead's next look. Never end a turn on a question or an announcement. Never ask the user.
 

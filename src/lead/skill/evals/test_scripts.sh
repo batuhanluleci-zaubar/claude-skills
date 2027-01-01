@@ -111,6 +111,27 @@ nocheck "LEAD_DIR from outside the repo still sees the workers" "workers: 0" "$(
 (cd "$I/repo"; env -u LEAD_DIR bash "$B" put HEAD "for the lead"; env -u LEAD_DIR bash "$B" put MEMBER small); nocheck "with heads named, a member does not wake the lead" "MEMBER" "$(listen_ 99 0 HEAD)"; listen_ 99 0 >/dev/null
 printf '09:00 | BLOCKED | a%s\n' "$(printf 'ü%.0s' $(seq 200))" > "$I/repo/.lead/inbox/UML.md"; check "a cut umlaut does not kill the listener" "^UML: .*BLOCKED" "$(LC_ALL=C listen_ 99 0 2>&1)"
 
+# a worker that hangs, two workers in one file
+hung() { LISTEN_HUNG="$1" listen_ 8 0; }
+tree stuck; row stuck m 60 tool_use; check "a worker whose tool hangs is named" "^! HUNG (59|60|61)m stuck" "$(hung 45)"; nocheck "and once" "HUNG" "$(hung 45)"
+tree slow; row slow m 30 tool_use; nocheck "one that works for 30 minutes is not" "m slow" "$(hung 45)"
+tree wait; row wait m 60 tool_use; put_ WAIT wait "render | until=$(python3 -c 'import time; print(time.strftime("%H:%M", time.localtime(time.time()+3600)))')"; nocheck "nor one that said until when" "HUNG .* wait:" "$(hung 45)"
+ci() { git -C "$I/$1" -c user.name=t -c user.email=t@t commit -qm x; }
+for w in ov1 ov2 ov3; do tree $w; row $w m 1 tool_use; echo $w > "$I/$w/only_$w"; git -C "$I/$w" add .; done
+echo 1 > "$I/ov1/same.py"; git -C "$I/ov1" add .; ci ov1; echo 2 > "$I/ov2/same.py"; git -C "$I/ov2" add .; out=$(listen_ 99 0)
+check "two workers in one file are named, one of them not committed yet" "^! OVERLAP ov1 \+ ov2: same\.py: " "$out"; nocheck "one with files of its own is not" "OVERLAP.*ov3" "$out"; nocheck "an overlap is told once" "OVERLAP" "$(listen_ 99 0)"
+
+# the plugin's hook: the lead's turn does not end unheard, and its page comes back after a compaction
+G="$here/../plugin/hooks/lead_guard.py"; [[ -e "$G" ]] || G="$here/../../hooks/lead_guard.py"; mkdir -p "$T/plug/skills"; ln -s "$here" "$T/plug/skills/lead"
+own() { (cd "$I/repo" && env -u LEAD_DIR -u LEAD_BOX LISTEN_POLL=0.1 CLAUDE_CODE_SESSION_ID=S1 CLAUDE_CONFIG_DIR="$I/cfg" python3 "$S/listen.py" "$@" >/dev/null); }
+guard() { printf '{"session_id":"%s","cwd":"%s","hook_event_name":"%s"%s}' "$1" "$I/repo" "$2" "${3:-}" | (cd / && env -u LEAD_DIR CLAUDE_CONFIG_DIR="$I/cfg" CLAUDE_PLUGIN_ROOT="$T/plug" python3 "$G" 2>&1); echo "exit $?"; }
+check "a session that never listened ends freely" "^exit 0$" "$(guard S1 Stop)"; own 99 0
+out=$(guard S1 Stop); check "the lead does not end its turn unheard" "^exit 2$" "$out"; check "and is told the command" "start listen\.py in the background" "$out"
+check "another session ends freely" "^exit 0$" "$(guard S2 Stop)"; check "it is asked once, never in a circle" "^exit 0$" "$(guard S1 Stop ',"stop_hook_active":true')"
+own 99 0.05 & sleep 0.8; check "with a listener running it ends" "^exit 0$" "$(guard S1 Stop)"; wait $!
+echo "GOAL word for word" > "$I/repo/.lead/START-HERE.md"; check "after a compaction the page comes back" "^GOAL word for word$" "$(guard S1 SessionStart)"; nocheck "to the lead only" "GOAL" "$(guard S2 SessionStart)"
+own off; check "listen.py off ends it" "^exit 0$" "$(guard S1 Stop)"; check "broken input stops nobody" "^0$" "$(echo x | python3 "$G" >/dev/null 2>&1; echo $?)"
+
 # drift: a file outside the brief, a file two branches change
 D="$T/drift"; mkdir -p "$D"; g() { git -C "$D" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
 g init -b main; echo x > "$D/a.py"; g add a.py; g commit -m a; base=$(git -C "$D" rev-parse HEAD)
@@ -121,6 +142,8 @@ out=$(cd "$D" && python3 "$S/drift.py" "$T/d.json" 2>&1); check "a file outside 
 one() { python3 "$S/drift.py" --repo "$D" --base "$base" "$@" 2>&1; }
 g switch -c ren "$base"; g mv a.py b.py; g commit -m r; check "a file moved away counts at its old path" "OUTSIDE BRIEF ren: a\.py" "$(one --branch ren --paths b.py)"
 g switch -c uml "$base"; mkdir -p "$D/net"; echo x > "$D/net/grün.py"; g add .; g commit -m u; check "a path with an umlaut is inside its folder" "^clean" "$(one --branch uml --paths net)"
+g switch -c t0 "$base"; mkdir -p "$D/tests"; echo 1 > "$D/tests/test_a.py"; g add .; g commit -m t; tb=$(git -C "$D" rev-parse HEAD); nocheck "a new test is no changed check" "CHECK CHANGED" "$(one --branch t0 --paths tests)"
+g switch -c t1; echo 2 > "$D/tests/test_a.py"; g add .; g commit -m t; check "an old test that was edited is named" "^CHECK CHANGED t1: M tests/test_a\.py" "$(python3 "$S/drift.py" --repo "$D" --base "$tb" --branch t1 --paths tests 2>&1)"
 one --branch one >/dev/null; [[ $? == 2 ]] && ok "a brief without paths is no clean result" || bad "drift says clean without paths"
 echo '{}' | python3 "$S/drift.py" >/dev/null 2>&1; [[ $? == 2 ]] && ok "empty input is an input error, not drift" || bad "empty input is not exit 2"
 

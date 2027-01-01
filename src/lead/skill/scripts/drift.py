@@ -13,9 +13,11 @@
 # }
 # Usage: drift.py tasks.json [--repo PATH] [--json]
 # Single branch: drift.py --repo PATH --base SHA --branch NAME --paths src/net docs/net.md
+# CHECK CHANGED names old tests, fixtures and gates a branch edited or deleted: read that diff first; it does not change the exit code.
 # Exit 0 = clean, 1 = drift or overlap found, 2 = input or git error.
 
 import json
+import re
 import subprocess
 import sys
 
@@ -39,12 +41,22 @@ def changed_files(repo, base, branch):
     return [line for line in out.stdout.split("\0") if line]
 
 
+CHECKS = re.compile(r"(^|/)(tests?|evals|__tests__|fixtures?|golden|\.github)/|(^|/)test_|[._]test\.|conftest|threshold", re.I)
+
+
+def old_checks(repo, base, branch):
+    """Tests, fixtures, gates that were there before and were changed or deleted: a pass may come from that."""
+    out = subprocess.run(["git", "-C", repo, "diff", "--name-status", "--no-renames", "--diff-filter=MD", f"{base}...{branch}"], capture_output=True, text=True).stdout
+    return [" ".join(l.split("\t")) for l in out.splitlines() if CHECKS.search(l.split("\t")[-1])]
+
+
 def check(data, repo):
     hot_spots = data.get("hot_spots", [])
-    touched, report = {}, {"outside": {}, "overlaps": [], "hot_spots": []}
+    touched, report = {}, {"outside": {}, "overlaps": [], "hot_spots": [], "checks": {}}
     for task in data["tasks"]:
         files = changed_files(repo, task["base"], task["branch"])
         touched[task["id"]] = set(files)
+        report["checks"][task["id"]] = old_checks(repo, task["base"], task["branch"])
         declared = task.get("paths", [])
         outside = [f for f in files if declared and not any(under(f, p) for p in declared)]
         if outside:
@@ -110,6 +122,9 @@ def main(argv):
     else:
         for task_id, count in report["counts"].items():
             print(f"{task_id}: {count} files changed")
+        for task_id, files in report["checks"].items():
+            if files:
+                print(f"CHECK CHANGED {task_id}: " + ", ".join(files[:10]) + ": read that diff first")
         for task_id, files in report["outside"].items():
             print(f"OUTSIDE BRIEF {task_id}: " + ", ".join(files[:10]) + (" ..." if len(files) > 10 else ""))
         for o in report["overlaps"]:
