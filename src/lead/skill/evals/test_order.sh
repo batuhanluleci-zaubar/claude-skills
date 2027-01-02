@@ -71,6 +71,18 @@ echo 'SKIN=1k' > sw.txt; check "a switch changed since the proof ends the token"
 printf 'SKIN=4k\nHAIR=grown\n' > sw.txt; echo 2 > co/f; check "an edit in the checkout ends it too" "co has uncommitted changes" "$("${O[@]}" token V)"
 }
 
+builds() { fresh; echo photo > a.png; mkdir -p "$LEAD_DIR/runs" src
+# 2 January 2027: two solves ran with a plugin two minutes too old, and the program ignored the new switch without a word
+bu() { printf 'source: a.png\ninput: a.png\nstart: m\nreal: m\nlate: true\ncommit: none: t\nkept: none\nwant: SOFT=24\neffective: echo SOFT=24\nbuilt: lib.so from src\n%b' "$1" > "$LEAD_DIR/runs/B.run"; "${O[@]}" preflight B; }
+echo old > lib.so; touch -t 202701020052 lib.so; echo new > src/a.cpp; out=$(bu ""); code "a source newer than the build: no start" 1 $?; check "it is named" "src/a.cpp is newer than lib.so" "$out"
+touch lib.so; touch -t 202701020052 src/a.cpp; bu "" >/dev/null; code "a build newer than its source may start" 0 $?
+check "the end says when nobody looked" "NOT SHOWN that the program used the wanted values" "$("${O[@]}" end B)"
+echo SOFT=0 > told; bu "reached: cat told\n" >/dev/null; out=$("${O[@]}" end B); code "a switch the program passed over is no clean end" 1 $?; check "both values are told" "wanted 24, the result was made with 0" "$out"
+echo SOFT=24 > told; "${O[@]}" end B >/dev/null; code "a switch that arrived ends clean" 0 $?
+echo other > lib.so; check "a build replaced in the run is told" "lib.so was replaced since the start" "$("${O[@]}" end B)"; check "and ends the token" "changed since the proof: .*lib.so" "$("${O[@]}" token B)"
+check "a build that is not there is no build" "no such build or source" "$(bu "built: gone.so from src\n")"
+}
+
 lists() { fresh
 # 78: lists, colleagues, claims
 bash "$B" add G "cure the hem | 3 of 3"; bash "$B" add G "cut sleeves | 0.7 cm"
@@ -141,5 +153,5 @@ check "a repository on master shows its open branches" "^feat " "$(cd pg && bash
 echo junk > pg/.git/index; check "a state that cannot be read is not clean" "^NOT READABLE" "$(cd pg && bash "$S/preflight.sh")"
 }
 
-for p in card runs versions lists claims looks claims2 forms preflights; do part $p; done
+for p in card runs versions builds lists claims looks claims2 forms preflights; do part $p; done
 finish "all order tests passed"

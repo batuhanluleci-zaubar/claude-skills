@@ -130,6 +130,8 @@ def main():
                     answer.write_text(said + "\n", encoding="utf8")
             green = said.startswith("GREEN")
             tail = log.read_text(encoding="utf8", errors="replace").rstrip().splitlines()[-3 if green else -15:]      # green too: were there cases at all?
+            if not before and time.time() - start > float(os.environ.get("GATE_SLOW", 10)):      # seen live: three branches one after the other, 20 s each, the lead waiting at every one
+                tail.append("slow check: run the next gate in the background and go on; all branches ready by then go into one call; what builds on them starts now on their merged branches")
             print("\n".join([f"{said}{before or f', {time.time() - start:.0f} s'}: {what}: {log}", *tail]))
         return 0 if green else 1
     finally:

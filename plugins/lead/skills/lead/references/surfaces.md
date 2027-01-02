@@ -9,7 +9,7 @@
   is `"head"` (your local HEAD). Either way the brief's first step checks the base.
 - Seen in the app, 2026-12: a running timer can make the app refuse `start_session`: end it, start, set it again.
 - What wakes you: `listen.py`; a worker's `SendMessage`; the turn-end note when none of yours still works. `SendMessage` with `notify_when_idle: true` gives one notice when a session on this machine goes
-  idle, within 12 hours, perhaps only waiting for its own job: a backup.
+  idle, within 12 hours, perhaps only waiting for its own job.
 - A turn started by a note, timer or other session may be refused a start (seen 2026-12): propose with `own_initiative`, or a background subagent in its own worktree when it cannot wait.
 - A message to a working session is read after its current tool call, at the latest at the end of its turn. Only when the running step itself is wrong: `stop_session`, then ONE message that says the interrupt
   was yours and which orders are void.
@@ -37,7 +37,7 @@ that refuses it is right. A leave they gave in writing is quoted word for word w
 
 ## Another account goes on
 
-Read `get_usage` at start and every few hours. More used per day than (100 - used) / days left: no new workers.
+`get_usage` every few hours. More used per day than (100 - used) / days left: no new workers.
 
 | Weekly use | You |
 | --- | --- |
@@ -46,4 +46,4 @@ Read `get_usage` at start and every few hours. More used per day than (100 - use
 | 97 % | read both files once as the new lead would, send the prompt, end your timers |
 
 `RESUME_PROMPT.md`: the folder to open and a line that proves it is the current version, the pages to read, the first deed, the authority the user gave. The two files name each number once
-and the same. No key, password or private picture in them.
+and the same. No key or password in them.
