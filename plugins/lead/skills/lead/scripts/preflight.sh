@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints what a lead must know before starting a wave: git state, worktrees, branches, disk, cores, memory, API budget.
-# --page writes an empty state page, .lead/START-HERE.md, if there is none.
+# --page writes, if there is none, an empty state page, .lead/START-HERE.md, and the workers' preface, .lead/PREFACE.md, with the paths of this machine.
 # --hosts h1,h2 (or LEAD_HOSTS) adds load, cores, memory and free disk of each SSH host, read in one call per host.
 set -uo pipefail
 
@@ -32,10 +32,26 @@ done
 state="${LEAD_DIR:-$main_checkout/.lead}/START-HERE.md"
 if [[ -n "$page" && ! -e "$state" ]] && mkdir -p "$(dirname "$state")"; then
   printf '# State, true now\n'  > "$state"
-  for h in "The user's goals, word for word, in their order" "First deed of the next lead" "Workers: name, session, model, branch, base, piece, next" "What one piece makes and another uses: maker, user, exact form" \
+  for h in "The user's goals, in their order, each: - [ ] their words | what proves it" "First deed of the next lead" "Workers: name, session, model, branch, base, piece, next" "What one piece makes and another uses: maker, user, exact form" \
     "What runs where: log, since when" "Limits" "Standing orders, word for word" "Decided for the user, with its evidence" "Off, and why"; do printf '\n## %s\nnone\n' "$h" >> "$state"; done
   echo "written: $state"
 fi
+preface="$(dirname "$state")/PREFACE.md"; skill="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tools="$(printf '%q/' "$skill/scripts")"; checkout="$main_checkout"; [[ "$(git -C "$checkout" rev-parse --is-inside-work-tree 2>/dev/null)" == true ]] || checkout="$repo"      # beside a bare repository
+if [[ -n "$page" && ! -e "$preface" ]]; then
+  lead="$(cd "$(dirname "$state")" && pwd)"; with=; [[ -n "${LEAD_DIR:-}" ]] && with="$(printf 'LEAD_DIR=%q ' "$lead")"
+  { [[ -n "$(git remote)" ]] || echo "This repository has no remote: leave out every fetch and push; \"pushed\" means committed."
+    TOOLS="$with$tools" REPO="$checkout" LEAD="$lead" awk '/^```text/ { on = 1; next } /^```/ && on { exit } on {
+      n = split("box.sh claim.sh order.py", tool, " "); for (i = 1; i <= n; i++) put("<" tool[i] " path>", ENVIRON["TOOLS"] tool[i])
+      put("<repo>/.lead", ENVIRON["LEAD"]); put("<path>", ENVIRON["REPO"]); put("<repo>", ENVIRON["REPO"]); print }
+      function put(a, b,   at, done) { done = ""; while (at = index($0, a)) { done = done substr($0, 1, at - 1) b; $0 = substr($0, at + length(a)) } $0 = done $0 }' "$skill/references/brief-template.md"
+    echo "Tools: $tools"
+  } > "$preface"; echo "written: $preface"
+elif [[ -n "$page" ]]; then      # the plugin was updated: its folder has another name now; only the path written here is exchanged
+  NEW="$tools" python3 -c 'import os, re, sys; p = sys.argv[1]; s = open(p).read(); old = re.findall(r"^Tools: (.+)$", s, re.M)
+if old and old[-1] != os.environ["NEW"]: open(p, "w").write(s.replace(old[-1], os.environ["NEW"]))' "$preface"
+fi
+main_checkout="$checkout"      # the state's place is known; from here on it is asked about its files
 # our own folder is no uncommitted change: a merge waits for a clean checkout. In this clone only, never in a commit
 if [[ -n "$page" && -z "${LEAD_DIR:-}" ]] && ! git -C "$main_checkout" check-ignore -q .lead/x && [[ -z "$(git -C "$main_checkout" ls-files .lead | head -1)" ]]; then
   mkdir -p "$common/info" && printf '\n/.lead/\n' >> "$common/info/exclude"

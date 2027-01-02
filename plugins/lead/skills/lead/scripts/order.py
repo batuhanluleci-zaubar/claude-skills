@@ -206,8 +206,10 @@ differs: <a part of the command that differs> because <reason>
 want: <NAME=VALUE, one line for every switch this run is about, or none: why>
 effective: <a command that prints the switches as the program itself resolves them, NAME=VALUE a line>
 commit: <sha> in <checkout the run uses, or none: why>
+built: <the built program on the machine that runs it> from <its source files or folder; or none: why>
 kept: <a file kept from an earlier run instead of made anew; one line each, or none>
 late: <a command that runs one check of the last steps on the real strings, exit 0 = good; one line each, or none: why>
+reached: <a command that reads the wanted values out of the RESULT, NAME=VALUE a line; or none: why>
 """
 
 
@@ -227,11 +229,44 @@ def run_shell(cmd):
         return 1, "", "over 60 s"
 
 
+def built_gaps(s):
+    """`built: FILE from SOURCE ...`: a build older than its source is the old program, or one that is still being made."""
+    bad = []
+    for x in re.findall(r"^built:[ \t]*(.+)$", s, re.M):
+        if re.match(r"none:\s*\S", x):
+            continue
+        f, _, src = x.partition(" from ")
+        files = [os.path.join(d, n) for a in shlex.split(src) for d, _, ns in os.walk(a) for n in ns] + [a for a in shlex.split(src) if os.path.isfile(a)]
+        if not os.path.isfile(f.strip()) or not files:
+            bad.append(f"built: {f.strip()} from {src.strip() or '(no source)'}: no such build or source"); continue
+        new = max(files, key=os.path.getmtime)
+        if os.path.getmtime(new) > os.path.getmtime(f.strip()):
+            bad.append(f"built: {new} is newer than {f.strip()}: a build is missing or under way")
+    return bad
+
+
+def reached_gaps(s):
+    """`reached: COMMAND` prints NAME=VALUE out of the RESULT: a program can pass over a switch without a word."""
+    want = [w.strip() for w in re.findall(r"^want:[ \t]*(.+)$", s, re.M) if not re.match(r"none:\s*\S", w)]
+    cmd = re.findall(r"^reached:[ \t]*(.+)$", s, re.M)
+    if not want:
+        return [], []
+    if not cmd or re.match(r"none:\s*\S", cmd[0]):
+        return [], ["NOT SHOWN that the program used the wanted values: " + (cmd[0] if cmd else "no `reached:` command reads them from the result")]
+    rc, out, tail = run_shell(cmd[0])
+    if rc:
+        return [f"reached failed: {tail}"], []
+    has = dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in out.splitlines() if "=" in x))
+    pairs = [[t.strip() for t in w.split("=", 1)] for w in want if "=" in w]
+    return ([f"switch {k}: wanted {v}, the result was made with {has[k]}" for k, v in pairs if k in has and has[k] != v],
+            [f"NOT SHOWN that {k}={v} reached the program" for k, v in pairs if k not in has])
+
+
 def version_gaps(s):
-    """Wanted against effective: the switches, and the commit of the checkout. Used for the proof and again at the start (token)."""
+    """Wanted against effective: the switches, the commit of the checkout, the build. Used for the proof and again at the start (token)."""
     get = lambda k: [x.strip() for x in re.findall(r"^%s:[ \t]*(.+)$" % k, s, re.M)]
     none = lambda xs: len(xs) == 1 and re.match(r"none:\s*\S", xs[0])
-    bad, want, eff, commit = [], get("want"), get("effective"), get("commit")
+    bad, want, eff, commit = built_gaps(s), get("want"), get("effective"), get("commit")
     if not none(want):
         if not want or not eff or any("=" not in w for w in want):
             bad.append("want (NAME=VALUE) and effective (the command that prints them) are needed, or want: none: <why>")
@@ -262,11 +297,14 @@ def preflight(run):
     bad, seen = [], {"run": hashlib.sha256(s.encode()).hexdigest()}
     keys = re.findall(r"^(\w+): ", RUN_FORM, re.M)
     bad += [f"line not understood: {x}" for x in s.splitlines() if x.strip() and x.split(":")[0] not in keys]
-    bad += [f"{k} stands {len(get(k))} times, only one is read" for k in ("source", "start", "real", "effective", "commit") if len(get(k)) > 1]
+    bad += [f"{k} stands {len(get(k))} times, only one is read" for k in ("source", "start", "real", "effective", "commit", "reached") if len(get(k)) > 1]
     src = (get("source") or [""])[0]
     if not os.path.isfile(src):
         return [f"source {src or '(none)'} is no file"], seen
     want = seen[src] = sha(src)
+    for f in (x.partition(" from ")[0].strip() for x in get("built")):
+        if os.path.isfile(f):
+            seen[f] = sha(f)
     kept = [k for k in get("kept") if not re.match(r"none(:|\s*$)", k)]
     inputs = get("input") + kept
     for i in inputs:
@@ -341,7 +379,11 @@ def main(argv):
         fell = [x.split(" ", 1)[1] for x in text(log).splitlines() if int(x.split()[0]) >= int(t["at"])]
         print("\n".join(re.findall(r"^(?:want|commit|kept):.*", s, re.M)))
         bad = (["the form was changed after the proof"] if hashlib.sha256(s.encode()).hexdigest() != t["seen"]["run"] else []) + version_gaps(s)
-        print("\n".join(["FELL BACK " + x for x in fell] + ["NOT AS PROVEN " + x for x in bad]) or "fell back: nothing recorded"); return 1 if fell or bad else 0
+        bad += [f"{f} was replaced since the start: which build ran is not known" for f in (x.partition(" from ")[0].strip() for x in re.findall(r"^built:[ \t]*(.+)$", s, re.M))
+                if f in t["seen"] and (not os.path.isfile(f) or sha(f) != t["seen"][f])]
+        off, unseen = reached_gaps(s)
+        bad += off
+        print("\n".join(["FELL BACK " + x for x in fell] + ["NOT AS PROVEN " + x for x in bad] + ([] if fell or bad else ["fell back: nothing recorded"]) + unseen)); return 1 if fell or bad else 0
     if cmd in ("preflight", "token"):
         run, ok = (os.path.join(sd, "runs", name + x) for x in (".run", ".ok"))
         if cmd == "token":

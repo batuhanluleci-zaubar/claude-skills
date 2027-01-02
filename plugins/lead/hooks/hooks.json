@@ -27,6 +27,21 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/mail.sh\" ] || exit 0; sh \"${CLAUDE_PLUGIN_ROOT}/hooks/mail.sh\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          { "type": "command", "command": "[ -r \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lead_guard.py\"", "timeout": 20 }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

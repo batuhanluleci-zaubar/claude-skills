@@ -24,6 +24,24 @@ def inbox(lead):
     return Path(os.environ.get("LEAD_BOX") or lead / "inbox")
 
 
+def goals(lead):
+    """The goals of START-HERE.md still open: lines `- [ ] <goal> | <proof>` under the heading that names goals (without one: on the whole page).
+    `- [x]` is proven, `- [!]` waits for what the line names, `- [-]` the user stopped."""
+    try:
+        page = (lead / "START-HERE.md").read_text(encoding="utf8", errors="replace")
+    except OSError:
+        return []
+    page, named, level = re.sub(r"^```.*?^```", "", page, flags=re.M | re.S), [], 0
+    for line in page.splitlines():
+        head = re.match(r"(#+) ", line)
+        if head and not 0 < level < len(head[1]):      # a sub-heading stays inside
+            level = len(head[1]) if re.search(r"\bgoals?\b", line, re.I) else 0
+            named += [line] if level else []
+        elif level:
+            named.append(line)
+    return re.findall(r"^\s*(?:[-*+]|\d+\.)\s+\[ \] *(\S.*)", "\n".join(named) or page, re.M)
+
+
 def projects():
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
 
